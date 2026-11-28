@@ -14,7 +14,7 @@
       "AEG-C04": 1,
       "AEG-D01": 46,
       "AEG-D02": 5,
-      "AEG-D03": 1,
+      "AEG-D03": 3,
       "AEG-D04": 7,
       "AEG-D05": 3,
       "AEG-D06": 3,
@@ -62,7 +62,7 @@
   },
   "androgoat": {
     "commit": "77996f239587a8ed2691629777374b5f4a364589",
-    "score": 42,
+    "score": 2,
     "failed": {
       "AEG-A02": 1,
       "AEG-A04": 2,
@@ -169,7 +169,7 @@
   },
   "dvma-apk": {
     "commit": "",
-    "score": 4,
+    "score": 3,
     "failed": {
       "AEG-A12": 3,
       "AEG-B02": 1,
@@ -183,7 +183,7 @@
   },
   "dvma-aab": {
     "commit": "",
-    "score": 4,
+    "score": 3,
     "failed": {
       "AEG-A12": 3,
       "AEG-B02": 1,
@@ -216,7 +216,7 @@
   },
   "androgoat-apk": {
     "commit": "",
-    "score": 4,
+    "score": 3,
     "failed": {
       "AEG-A12": 2,
       "AEG-B02": 1,
