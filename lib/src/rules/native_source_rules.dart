@@ -9,7 +9,12 @@ import '../project/native_files.dart';
 import 'package:path/path.dart' as p;
 import '../util.dart';
 import 'dart_rules.dart'
-    show knownSecretPatterns, pemBodyFollows, isSecretName, jwtRole;
+    show
+        knownSecretPatterns,
+        pemBodyFollows,
+        isSecretName,
+        jwtRole,
+        namesItself;
 import 'rule.dart';
 
 /// Language-independent lexical checks. These are source findings, not claims
@@ -89,7 +94,8 @@ class NativeSourceRule extends Rule {
                         caseSensitive: false)
                     .hasMatch(value) &&
                 shannonEntropy(value) >= 3.0 &&
-                RegExp(r'[0-9!@#%^&*+=]').hasMatch(value)) {
+                RegExp(r'[0-9!@#%^&*+=]').hasMatch(value) &&
+                !namesItself(value, name)) {
               kind = name;
             }
           }

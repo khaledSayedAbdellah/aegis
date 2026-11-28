@@ -68,6 +68,17 @@ bool _isWordLike(String v) =>
     RegExp(r'^[A-Za-z]+([_\-. ][A-Za-z]+)*$').hasMatch(v) ||
     RegExp(r'^[a-z][a-zA-Z0-9]*$').hasMatch(v) && !RegExp(r'\d').hasMatch(v);
 
+/// A value that names something rather than hides it: the constant's own
+/// name (`otpCode = 'otpCode'`) or a translation key path in capitals
+/// (`'AUTH.OTP.ERROR.CODE_4_DIGITS_REQUIRED'`). Both are common in string
+/// tables, where a name like `invalidOtp...` would otherwise read as a
+/// secret.
+bool namesItself(String v, String name) {
+  String norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[_\-.]'), '');
+  if (norm(v) == norm(name.split('.').last)) return true;
+  return RegExp(r'^[A-Z][A-Z0-9_]*(\.[A-Z][A-Z0-9_]*)+$').hasMatch(v);
+}
+
 class SecretPattern {
   const SecretPattern(this.name, this.re, this.severity);
   final String name;
@@ -190,6 +201,7 @@ class HardcodedSecretRule extends Rule {
         if (f.tokens[i].interpolated) continue;
         if (v.contains(' ') || (v.contains('/') && !v.contains('+'))) continue;
         if (_looksLikePlaceholder(v) || _isWordLike(v)) continue;
+        if (namesItself(v, name)) continue;
         if (shannonEntropy(v) < 3.0) continue;
         out.add(at(f, i, En.dartRulesPossibleSecretAssignedTo(name: name),
             messageAr: Ar.dartRulesPossibleSecretAssignedTo(name: name),

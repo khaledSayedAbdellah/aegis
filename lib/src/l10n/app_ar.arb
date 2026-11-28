@@ -547,7 +547,7 @@
   "protectionRulesTheseCallbacksOnlyLogOrDoNothing": "الـ callbacks دي بتعمل log بس أو مش بتعمل حاجة: {value1}.",
   "protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot": "firebase_core مستخدم بس firebase_app_check مش موجود.",
   "protectionRulesIsUsedWithoutAKdebugmodeGuard": "{value1}{value2} مستخدم من غير شرط kDebugMode.",
-  "protectionRulesSecuritycontextLoadsYourCertificateButKeepsTrustingSystem": "الـ SecurityContext بيحمّل الشهادة بتاعتك بس لسه بيثق في شهادات النظام (withTrustedRoots مش false)، فأي CA موثوقة هتشتغل.",
+  "protectionRulesSecuritycontextLoadsYourCertificateButKeepsTrustingSystem": "الـ SecurityContext بيحمّل الشهادة بتاعتك بس لسه بيثق في شهادات النظام (withTrustedRoots: true)، فأي CA موثوقة هتشتغل.",
   "protectionRulesNoCertificatePinningFoundForAnAppThat": "مفيش certificate pinning في تطبيق بيعمل network calls.",
   "protectionRulesBiometricResultIsUsedAsAPlainBoolean": "نتيجة البصمة مستخدمة كـ true/false بس (مش مربوطة بمفتاح).",
   "protectionRulesAuthenticateAllowsFallingBackToDevicePinPasscodeBiometriconly": "authenticate() بيسمح بالرجوع للـ PIN بتاع الجهاز (biometricOnly مش true).",

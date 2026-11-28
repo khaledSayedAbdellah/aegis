@@ -1,3 +1,12 @@
+## 1.0.2
+
+Fewer false positives where a rule judged a value it could not read, found by auditing a production app.
+
+* `AEG-P03` reads `packageName`, `bundleIds` and `teamId` only from a string literal or a constant holding one (a list constant for `bundleIds` too). Before, it took the first string anywhere in the expression, so `packageName: idFor('prod')` or `teamId: Env.get('TEAM_ID')` was reported as the value `prod` / `TEAM_ID`. `signingCertHashes` given as a call or a lookup is no longer read either.
+* `AEG-P07`: `SecurityContext()` without `withTrustedRoots` counts as pinning, as Dart's default is `false`. Only `withTrustedRoots: true` is reported; a value aegis can't read is not.
+* `AEG-P08` checks only `authenticate()` calls on local_auth's `LocalAuthentication`, not an app method of the same name (`_service.authenticate()` on a `BiometricService`). `biometricOnly` given as a variable is read from its default (`{bool biometricOnly = true}`), and one aegis can't read is not reported.
+* `AEG-D01` and `AEG-N08` no longer report a constant whose value is its own name (`otpCode = 'otpCode'`) or a translation key in capitals (`'AUTH.OTP.ERROR.CODE_4_DIGITS_REQUIRED'`) because the name mentions an OTP or a token.
+
 ## 1.0.1
 
 * Fixed: `AEG-P03` reported `signingCertHashes` as empty when its elements were not string literals, such as `[hashConverter.fromSha256toBase64(kSha256)]` or a function of the app's. It now counts the list's elements, and reads freeRASP's `hashConverter.fromSha256toBase64(...)` of a literal or a constant (adjacent literals joined) the way the package encodes it, so a hex fingerprint passed through it is not reported as hex either. `AEG-B10` compares that value with the APK's certificate, and gives no verdict when an element can't be read, instead of reporting the certificate as missing.

@@ -988,4 +988,136 @@ class Api {
       expect(Baseline.load(file).entries.keys, [Baseline.fingerprint(f)]);
     });
   });
+
+  group('values that are not literals (1.0.2)', () {
+    const pubspec = 'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n'
+        '  freerasp: ^7.0.0\n  local_auth: ^3.0.0\n  http: any\n';
+
+    Future<List<String>> messages(String id, Map<String, String> files) async {
+      final r = await audit({'pubspec.yaml': pubspec, ...files});
+      return result(r, id).findings.map((f) => f.message).toList();
+    }
+
+    test('AEG-P03 reads packageName, bundleIds and teamId only from literals',
+        () async {
+      const native = {
+        'android/app/build.gradle.kts':
+            'android { defaultConfig { applicationId = "com.acme.bank" } }',
+        'ios/Runner.xcodeproj/project.pbxproj':
+            'PRODUCT_BUNDLE_IDENTIFIER = com.acme.bank;\n',
+      };
+      String rasp(String pkg, String ids, String team) => '''
+import 'package:freerasp/freerasp.dart';
+const kIds = ['com.acme.other'];
+final config = TalsecConfig(
+  androidConfig: AndroidConfig(packageName: $pkg),
+  iosConfig: IOSConfig(bundleIds: $ids, teamId: $team),
+  watcherMail: 'security@acme.com',
+);
+''';
+      // A string inside a call is its argument, not the value.
+      final calls = await messages('AEG-P03', {
+        ...native,
+        'lib/rasp.dart': rasp(
+            "idFor('prod')", "[Env.get('IOS_BUNDLE')]", "Env.get('TEAM_ID')"),
+      });
+      expect(calls, isNot(contains(contains('prod'))));
+      expect(calls, isNot(contains(contains('IOS_BUNDLE'))));
+      expect(calls, isNot(contains(contains('TEAM_ID'))));
+
+      // Literals and constants are still checked.
+      final wrong = await messages('AEG-P03', {
+        ...native,
+        'lib/rasp.dart': rasp("'com.acme.other'", 'kIds', "'ABC'"),
+      });
+      expect(wrong, contains(contains('packageName "com.acme.other"')));
+      expect(wrong, contains(contains('bundle id "com.acme.other"')));
+      expect(wrong, contains(contains('teamId "ABC"')));
+    });
+
+    test('AEG-P07: SecurityContext() does not trust system roots', () async {
+      Future<List<String>> p07(String args) => messages('AEG-P07', {
+            'lib/pin.dart': '''
+import 'dart:io';
+final ctx = SecurityContext($args)..setTrustedCertificatesBytes(pem);
+''',
+          });
+      expect(await p07(''), isEmpty);
+      expect(await p07('withTrustedRoots: false'), isEmpty);
+      expect(await p07('withTrustedRoots: kTrustRoots'), isEmpty);
+      expect(await p07('withTrustedRoots: true'),
+          [contains('withTrustedRoots: true')]);
+    });
+
+    test('AEG-P08 reads local_auth calls and their biometricOnly', () async {
+      Future<List<String>> p08(String code) => messages('AEG-P08', {
+            'lib/bio.dart':
+                "import 'package:local_auth/local_auth.dart';\n$code\n",
+          });
+      bool fallback(List<String> m) =>
+          m.any((x) => x.contains('biometricOnly is not true'));
+
+      // The app's own `authenticate` is not local_auth's, and a parameter
+      // defaulting to true is true.
+      final wrapper = await p08('''
+class Svc {
+  final _auth = LocalAuthentication();
+  Future<bool> authenticate({bool biometricOnly = true}) =>
+      _auth.authenticate(localizedReason: 'x', biometricOnly: biometricOnly);
+}
+class Notifier {
+  Notifier(this._service);
+  final Svc _service;
+  Future<bool> unlock() => _service.authenticate();
+}
+Future<bool> other(Svc s) => s.authenticate();
+Future<bool> made() => Svc().authenticate();
+''');
+      expect(fallback(wrapper), isFalse, reason: wrapper.join('\n'));
+
+      final off = await p08('''
+class Svc {
+  final LocalAuthentication _auth = LocalAuthentication();
+  Future<bool> authenticate({bool biometricOnly = false}) =>
+      _auth.authenticate(localizedReason: 'x', biometricOnly: biometricOnly);
+}
+''');
+      expect(fallback(off), isTrue);
+
+      expect(
+          fallback(await p08(
+              "f() => LocalAuthentication().authenticate(localizedReason: 'x');")),
+          isTrue);
+      // An injected object of unknown type is still taken as local_auth.
+      expect(
+          fallback(
+              await p08("f(auth) => auth.authenticate(localizedReason: 'x');")),
+          isTrue);
+      expect(
+          fallback(await p08('f(auth) => auth.authenticate('
+              "localizedReason: 'x', options: const AuthenticationOptions("
+              'biometricOnly: true));')),
+          isFalse);
+    });
+
+    test('AEG-D01 and AEG-N08 skip values that name themselves', () async {
+      final r = await audit({
+        'lib/strings.dart': '''
+class Strings {
+  static const String pleaseEnterValid6DigitOTPCode =
+      'pleaseEnterValid6DigitOTPCode';
+  static const String invalidOtpPleaseEnterValid4Digit =
+      'AUTH.OTP.ERROR.CODE_4_DIGITS_REQUIRED';
+  static const String apiToken = 'k3Jd9Qx7Lm2Pz8Rv';
+}
+''',
+        'ios/Runner/Strings.swift':
+            'let invalidOtp4Digit = "AUTH.OTP.ERROR.CODE_4_DIGITS"\n'
+                'let sessionToken = "k3Jd9Qx7Lm2Pz8Rv"\n',
+      });
+      expect(result(r, 'AEG-D01').findings.map((f) => f.message),
+          ['Possible secret assigned to "apiToken".']);
+      expect(result(r, 'AEG-N08').findings.map((f) => f.line), [2]);
+    });
+  });
 }

@@ -5179,7 +5179,7 @@ abstract final class En {
   static const protectionRulesReleaseBuildsWithoutObfuscate =
       "Release builds without --obfuscate";
   static const protectionRulesSecuritycontextLoadsYourCertificateButKeepsTrustingSystem =
-      "SecurityContext loads your certificate but keeps trusting system roots (withTrustedRoots is not false), so any trusted CA still works.";
+      "SecurityContext loads your certificate but keeps trusting system roots (withTrustedRoots: true), so any trusted CA still works.";
   static const protectionRulesSelectTheProviderWithKdebugmodeEGAndroidproviderKdebugmode =
       "Select the provider with kDebugMode, e.g. androidProvider: kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity.";
   static const protectionRulesSensitiveScreensBalancesOtpsCardsCanBeCaptured =
@@ -7737,7 +7737,7 @@ abstract final class Ar {
   static const protectionRulesReleaseBuildsWithoutObfuscate =
       "بيلد الـ release من غير --obfuscate";
   static const protectionRulesSecuritycontextLoadsYourCertificateButKeepsTrustingSystem =
-      "الـ SecurityContext بيحمّل الشهادة بتاعتك بس لسه بيثق في شهادات النظام (withTrustedRoots مش false)، فأي CA موثوقة هتشتغل.";
+      "الـ SecurityContext بيحمّل الشهادة بتاعتك بس لسه بيثق في شهادات النظام (withTrustedRoots: true)، فأي CA موثوقة هتشتغل.";
   static const protectionRulesSelectTheProviderWithKdebugmodeEGAndroidproviderKdebugmode =
       "اختار الـ provider حسب kDebugMode، مثلاً: androidProvider: kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity.";
   static const protectionRulesSensitiveScreensBalancesOtpsCardsCanBeCaptured =

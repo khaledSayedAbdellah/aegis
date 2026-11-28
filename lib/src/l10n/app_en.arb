@@ -2757,7 +2757,7 @@
       }
     }
   },
-  "protectionRulesSecuritycontextLoadsYourCertificateButKeepsTrustingSystem": "SecurityContext loads your certificate but keeps trusting system roots (withTrustedRoots is not false), so any trusted CA still works.",
+  "protectionRulesSecuritycontextLoadsYourCertificateButKeepsTrustingSystem": "SecurityContext loads your certificate but keeps trusting system roots (withTrustedRoots: true), so any trusted CA still works.",
   "@protectionRulesSecuritycontextLoadsYourCertificateButKeepsTrustingSystem": {
     "description": "rules/protection_rules.dart: localized message."
   },

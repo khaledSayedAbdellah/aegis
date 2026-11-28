@@ -144,8 +144,9 @@ Set<String> iosBundleIds(Project p) {
 /// `hashConverter.fromSha256toBase64(...)` of either, converted here the way
 /// the package does. An element built any other way (a function of the
 /// app's, a getter) still counts but has no value, so [count] can be larger
-/// than `values.length`. When the argument is not a list, [literal] is false
-/// and [values] holds whatever strings it mentions.
+/// than `values.length`. When the argument is not a list (a call, a map
+/// lookup), [literal] is false and nothing is read: a string inside such an
+/// expression is an argument or a key, not a hash.
 ({List<String> values, int count, bool literal}) signingHashes(
     Project project, DartFile f, Arg a) {
   var start = a.start;
@@ -176,8 +177,7 @@ Set<String> iosBundleIds(Project p) {
       return _hashList(project, decl.file, open);
     }
   }
-  final values = _stringList(f, a);
-  return (values: values, count: values.length, literal: false);
+  return (values: const <String>[], count: 0, literal: false);
 }
 
 ({List<String> values, int count, bool literal}) _hashList(
@@ -199,13 +199,8 @@ Set<String> iosBundleIds(Project p) {
 String? _hashValue(Project project, DartFile f, int start, int end,
     {int depth = 0}) {
   if (depth > 4) return null;
-  final s = _stringValue(f, start, end);
+  final s = _constString(project, f, start, end);
   if (s != null) return s;
-  if (start == end && f.tokens[start].isIdent) {
-    final decl = _declaration(project, f, f.tokens[start].text,
-        accept: (file, s, e) => _stringValue(file, s, e) != null);
-    return decl == null ? null : _stringValue(decl.file, decl.start, decl.end);
-  }
   // `hashConverter.fromSha256toBase64(x)` or `HashConverter()...(x)`.
   if (f.tokens[end].isPunct(')')) {
     final open = f.matchOf(end);
@@ -229,6 +224,59 @@ String? _hashValue(Project project, DartFile f, int start, int end,
     }
   }
   return null;
+}
+
+/// The string tokens [start]..[end] stand for: plain string literals
+/// (adjacent ones joined) or one identifier declared as such, in any file of
+/// the project. Null for anything else: a call such as `idFor('prod')` or
+/// `Env.get('TEAM_ID')` is not its argument.
+String? _constString(Project project, DartFile f, int start, int end) {
+  final s = _stringValue(f, start, end);
+  if (s != null) return s;
+  if (start == end && f.tokens[start].isIdent) {
+    final decl = _declaration(project, f, f.tokens[start].text,
+        accept: (file, s, e) => _stringValue(file, s, e) != null);
+    return decl == null ? null : _stringValue(decl.file, decl.start, decl.end);
+  }
+  return null;
+}
+
+/// The strings of a `[...]` / `const <String>[...]` argument whose elements
+/// [_constString] can read, or of a single such value. Elements it can't
+/// read are left out.
+List<String> _constStrings(Project project, DartFile f, Arg a) {
+  var start = a.start;
+  if (f.tokens[start].isIdent && f.tokens[start].text == 'const') start++;
+  if (f.at(start)?.isPunct('<') ?? false) {
+    while (start <= a.end && !f.tokens[start].isPunct('>')) {
+      start++;
+    }
+    start++;
+  }
+  if (start <= a.end && f.tokens[start].isPunct('[')) {
+    final out = <String>[];
+    for (final e in f.args(start)) {
+      final v = _constString(project, f, e.start, e.end);
+      if (v != null) out.add(v);
+    }
+    return out;
+  }
+  final v = _constString(project, f, a.start, a.end);
+  if (v != null) return [v];
+  // A list constant: `bundleIds: kIds`.
+  if (a.start == a.end && f.tokens[a.start].isIdent) {
+    final decl = _declaration(project, f, f.tokens[a.start].text,
+        accept: (file, s, e) =>
+            file.tokens[s].isPunct('[') ||
+            (file.tokens[s].isIdent &&
+                file.tokens[s].text == 'const' &&
+                s < e &&
+                file.tokens[s + 1].isPunct('[')));
+    if (decl != null) {
+      return _constStrings(project, decl.file, Arg(null, decl.start, decl.end));
+    }
+  }
+  return const [];
 }
 
 /// The text of tokens [start]..[end] when they are only plain string
@@ -269,15 +317,6 @@ String? _stringValue(DartFile f, int start, int end) {
     }
   }
   return null;
-}
-
-List<String> _stringList(DartFile f, Arg a) {
-  final out = <String>[];
-  for (var k = a.start; k <= a.end; k++) {
-    final t = f.tokens[k];
-    if (t.isString) out.add(t.value ?? '');
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -809,14 +848,13 @@ class FreeRaspConfigRule extends Rule {
       final args = f.args(c.open);
       final pkg = f.namedArg(args, 'packageName');
       if (pkg != null) {
-        final values = _stringList(f, pkg);
-        final v = values.isEmpty ? '' : values.first;
-        if (values.isNotEmpty && _placeholder(v)) {
+        final v = _constString(project, f, pkg.start, pkg.end);
+        if (v != null && _placeholder(v)) {
           out.add(at(f, pkg.start,
               En.protectionRulesPackagenameLooksLikeAPlaceholderOr(v: v),
               messageAr:
                   Ar.protectionRulesPackagenameLooksLikeAPlaceholderOr(v: v)));
-        } else if (values.isNotEmpty && appId != null && v != appId) {
+        } else if (v != null && appId != null && v != appId) {
           out.add(at(
               f,
               pkg.start,
@@ -873,8 +911,7 @@ class FreeRaspConfigRule extends Rule {
       final args = f.args(c.open);
       final ids = f.namedArg(args, 'bundleIds') ?? f.namedArg(args, 'bundleId');
       if (ids != null) {
-        final values = _stringList(f, ids);
-        for (final v in values) {
+        for (final v in _constStrings(project, f, ids)) {
           if (_placeholder(v)) {
             out.add(at(f, ids.start,
                 En.protectionRulesBundleidsContainsPlaceholder(v: v),
@@ -893,16 +930,12 @@ class FreeRaspConfigRule extends Rule {
       }
       final team = f.namedArg(args, 'teamId');
       if (team != null) {
-        final values = _stringList(f, team);
-        if (values.isNotEmpty &&
-            (_placeholder(values.first) || values.first.length != 10)) {
-          out.add(at(
-              f,
-              team.start,
-              En.protectionRulesTeamidIsNotAValid10Character(
-                  value1: values.first),
-              messageAr: Ar.protectionRulesTeamidIsNotAValid10Character(
-                  value1: values.first)));
+        final v = _constString(project, f, team.start, team.end);
+        if (v != null && (_placeholder(v) || v.length != 10)) {
+          out.add(at(f, team.start,
+              En.protectionRulesTeamidIsNotAValid10Character(value1: v),
+              messageAr:
+                  Ar.protectionRulesTeamidIsNotAValid10Character(value1: v)));
         }
       }
     }
@@ -1150,13 +1183,16 @@ class PinningRule extends Rule {
       if (f.source.contains('CertPinShield')) evidence = true;
       for (final c in f.calls({'SecurityContext'})) {
         final args = f.args(c.open);
+        // `SecurityContext({bool withTrustedRoots = false})`: left out, the
+        // system roots are off. Only a literal `true` keeps them; a value
+        // aegis can't read is given the benefit of the doubt.
         final roots = f.namedArg(args, 'withTrustedRoots');
-        final rootsOff =
-            roots != null && f.text(roots.start, roots.end).trim() == 'false';
+        final rootsOn =
+            roots != null && f.text(roots.start, roots.end).trim() == 'true';
         final loadsCert = f.source.contains('setTrustedCertificates');
-        if (loadsCert && rootsOff) {
+        if (loadsCert && !rootsOn) {
           evidence = true;
-        } else if (loadsCert && !rootsOff) {
+        } else if (loadsCert && rootsOn) {
           out.add(at(f, c.nameIndex,
               En.protectionRulesSecuritycontextLoadsYourCertificateButKeepsTrustingSystem,
               messageAr: Ar
@@ -1223,7 +1259,10 @@ class LocalAuthRule extends Rule {
     final out = <Finding>[];
     final calls = <(DartFile, CallSite)>[];
     for (final f in filesImporting(project, 'local_auth')) {
-      calls.addAll(f.calls({'authenticate'}).map((c) => (f, c)));
+      calls.addAll(f
+          .calls({'authenticate'})
+          .where((c) => _isLocalAuth(f, c))
+          .map((c) => (f, c)));
     }
     if (calls.isEmpty) {
       return RuleCheck.notApplicable(
@@ -1237,8 +1276,7 @@ class LocalAuthRule extends Rule {
           messageAr: Ar.protectionRulesBiometricResultIsUsedAsAPlainBoolean));
     }
     for (final (f, c) in calls) {
-      final txt = f.text(c.open, c.close).replaceAll(RegExp(r'\s+'), '');
-      if (!txt.contains('biometricOnly:true')) {
+      if (_biometricOnly(f, c) == false) {
         out.add(at(f, c.nameIndex,
             En.protectionRulesAuthenticateAllowsFallingBackToDevicePinPasscodeBiometriconly,
             messageAr: Ar
@@ -1247,6 +1285,91 @@ class LocalAuthRule extends Rule {
     }
     return RuleCheck(out);
   }
+}
+
+/// Whether `x.authenticate(...)` is called on local_auth's
+/// `LocalAuthentication`, not on the app's own service with a method of the
+/// same name. A receiver declared with another type in the file is the
+/// app's; one whose type can't be seen here (injected, read from a
+/// provider) is taken as local_auth's.
+bool _isLocalAuth(DartFile f, CallSite c) {
+  final r = c.receiver;
+  if (r == null) return false;
+  if (r == 'LocalAuthentication()') return true;
+  // `Service().authenticate()` is the app's; `read(provider).authenticate()`
+  // can't be told apart.
+  if (r.endsWith('()')) {
+    final first = r[0];
+    return !(first != '_' && first.toUpperCase() == first && first != '(');
+  }
+  const notTypes = {
+    'final', 'var', 'late', 'const', 'static', 'required', 'covariant', //
+    'this', 'return', 'await', 'new', 'in', 'is', 'as', 'external',
+  };
+  final t = f.tokens;
+  for (var k = 1; k + 1 < t.length; k++) {
+    if (!t[k].isIdent || t[k].text != r || t[k - 1].isPunct('.')) continue;
+    final next = t[k + 1];
+    // `_auth = LocalAuthentication()` / `_auth = Service()`.
+    if (next.isPunct('=') && k + 2 < t.length) {
+      var v = k + 2;
+      while (v < t.length &&
+          t[v].isIdent &&
+          (t[v].text == 'const' || t[v].text == 'new')) {
+        v++;
+      }
+      if (v + 1 < t.length && t[v].isIdent && t[v + 1].isPunct('(')) {
+        final name = t[v].text;
+        if (name == 'LocalAuthentication') return true;
+        if (name[0].toUpperCase() == name[0] && name[0] != '_') return false;
+      }
+    }
+    // `LocalAuthentication _auth;` / `final Service? _service,`.
+    final declared = next.isPunct(';') ||
+        next.isPunct('=') ||
+        next.isPunct(',') ||
+        next.isPunct(')') ||
+        next.isPunct('}');
+    if (!declared) continue;
+    var ty = k - 1;
+    if (t[ty].isPunct('?')) ty--;
+    if (ty < 0 || !t[ty].isIdent || notTypes.contains(t[ty].text)) continue;
+    return t[ty].text == 'LocalAuthentication';
+  }
+  return true;
+}
+
+/// The `biometricOnly` given to the call, also inside local_auth 2's
+/// `AuthenticationOptions(...)`: false when it is left out (the default),
+/// null when it is an expression aegis can't read. A variable is read from
+/// the nearest `name = true|false` before the call, such as a parameter
+/// default `{bool biometricOnly = true}`.
+bool? _biometricOnly(DartFile f, CallSite c) {
+  final t = f.tokens;
+  for (var j = c.open + 1; j + 2 < c.close; j++) {
+    if (!t[j].isIdent ||
+        t[j].text != 'biometricOnly' ||
+        !t[j + 1].isPunct(':')) {
+      continue;
+    }
+    final v = t[j + 2];
+    final end = t[j + 3];
+    if (!(end.isPunct(',') || end.isPunct(')'))) return null;
+    if (v.isIdent && v.text == 'true') return true;
+    if (v.isIdent && v.text == 'false') return false;
+    if (!v.isIdent) return null;
+    for (var k = c.nameIndex - 3; k >= 0; k--) {
+      if (t[k].isIdent &&
+          t[k].text == v.text &&
+          t[k + 1].isPunct('=') &&
+          t[k + 2].isIdent &&
+          (t[k + 2].text == 'true' || t[k + 2].text == 'false')) {
+        return t[k + 2].text == 'true';
+      }
+    }
+    return null;
+  }
+  return false;
 }
 
 class ScreenProtectionRule extends Rule {
