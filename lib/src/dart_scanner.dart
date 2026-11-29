@@ -351,6 +351,17 @@ class DartFile {
   }
 
   /// The value range of named argument [name], or null.
+  /// Whether collection element [e] is one value, not a `for`, `if` or
+  /// spread (`...`, `...?`) element that adds any number of them.
+  bool isPlainElement(Arg e) {
+    final t = tokens[e.start];
+    if (t.isIdent && (t.text == 'for' || t.text == 'if')) return false;
+    if (t.isIdent && t.text == 'await' && (at(e.start + 1)?.text == 'for')) {
+      return false;
+    }
+    return !(t.isPunct('...') || t.isPunct('...?'));
+  }
+
   Arg? namedArg(List<Arg> args, String name) {
     for (final a in args) {
       if (a.name == name) return a;

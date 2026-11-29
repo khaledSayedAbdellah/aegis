@@ -1,3 +1,11 @@
+## 1.0.3
+
+Source checks judge a value only when they can read it for certain; otherwise they accept that it is set. Values are written in too many shapes to guess.
+
+* `AEG-P03`: a `signingCertHashes` list built at run time, with a `for`, `if` or spread element (`[for (final h in kHashes) hashConverter.fromSha256toBase64(h)]`), only needs to be there. Before, the `for` element counted as one hash and was reported as "Only one signing hash". `AEG-B10` gives no verdict for such a list.
+* Constants are read only from a `const` or `final` declaration, so an assignment such as `hash = '...'` elsewhere in the project is no longer taken as the value of a variable of the same name.
+* `AEG-P08`: `biometricOnly` given as a variable or parameter is not reported, since its default is not what every caller passes. A literal `biometricOnly: false`, or none at all, still is.
+
 ## 1.0.2
 
 Fewer false positives where a rule judged a value it could not read, found by auditing a production app.

@@ -565,6 +565,20 @@ class Rasp {
 
       expect(await p03('[]'), contains(contains('empty')));
       expect(await p03('const <String>[]'), contains(contains('empty')));
+
+      // Lists built at run time are there; their size and values are not
+      // read, so nothing about them is reported.
+      for (final built in [
+        '[\n  for (final hash in _list)\n    hashConverter.fromSha256toBase64(hash),\n]',
+        '[if (prod) _sha]',
+        '[..._list]',
+        '[_sha, ...?_extra]',
+        '_list.map(hashConverter.fromSha256toBase64).toList()',
+      ]) {
+        expect(await p03(built), isEmpty, reason: built);
+      }
+      // A local `hash = ...` elsewhere is not the loop variable's value.
+      expect(await p03('[for (final hash in _list) hash]'), isEmpty);
     });
   });
 
@@ -1082,7 +1096,12 @@ class Svc {
       _auth.authenticate(localizedReason: 'x', biometricOnly: biometricOnly);
 }
 ''');
-      expect(fallback(off), isTrue);
+      // The default is only the default: callers may pass true.
+      expect(fallback(off), isFalse, reason: off.join('\n'));
+      expect(
+          fallback(await p08('f() => LocalAuthentication()'
+              ".authenticate(localizedReason: 'x', biometricOnly: false);")),
+          isTrue);
 
       expect(
           fallback(await p08(

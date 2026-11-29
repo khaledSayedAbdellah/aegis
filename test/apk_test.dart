@@ -227,6 +227,10 @@ final config = TalsecConfig(
       final unknown = await withHashes(
           "'mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k=', loadHash()");
       expect(result(unknown, 'AEG-B10').status, RuleStatus.notApplicable);
+      final built =
+          await withHashes("'mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k=', "
+              'for (final h in kHashes) hashConverter.fromSha256toBase64(h)');
+      expect(result(built, 'AEG-B10').status, RuleStatus.notApplicable);
     });
   });
 

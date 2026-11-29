@@ -144,9 +144,10 @@ Set<String> iosBundleIds(Project p) {
 /// `hashConverter.fromSha256toBase64(...)` of either, converted here the way
 /// the package does. An element built any other way (a function of the
 /// app's, a getter) still counts but has no value, so [count] can be larger
-/// than `values.length`. When the argument is not a list (a call, a map
-/// lookup), [literal] is false and nothing is read: a string inside such an
-/// expression is an argument or a key, not a hash.
+/// than `values.length`. When the argument is not a list literal of plain
+/// elements (a call, a map lookup, a list built with `for`, `if` or `...`),
+/// [literal] is false and nothing is read: the hashes are there, and their
+/// number and values are only known at run time.
 ({List<String> values, int count, bool literal}) signingHashes(
     Project project, DartFile f, Arg a) {
   var start = a.start;
@@ -186,6 +187,11 @@ Set<String> iosBundleIds(Project p) {
     return (values: const <String>[], count: 0, literal: true);
   }
   final elements = f.args(open);
+  // `for`, `if` and spread elements build the list at run time: the list is
+  // there, but how many hashes it holds and which is not read.
+  if (!elements.every(f.isPlainElement)) {
+    return (values: const <String>[], count: elements.length, literal: false);
+  }
   final values = <String>[];
   for (final e in elements) {
     final v = _hashValue(project, f, e.start, e.end);
@@ -291,6 +297,20 @@ String? _stringValue(DartFile f, int start, int end) {
   return b.toString();
 }
 
+/// Whether the declaration of the name at [k] is `const` or `final`
+/// (`static const String _x =`, `final x =`): an assignment such as `x = y;`
+/// or a mutable variable says nothing about the value at the call.
+bool _immutable(List<Tok> tokens, int k) {
+  for (var j = k - 1; j >= 0 && k - j <= 6; j--) {
+    final t = tokens[j];
+    if (t.isPunct(';') || t.isPunct('{') || t.isPunct('}') || t.isPunct('(')) {
+      return false;
+    }
+    if (t.isIdent && (t.text == 'const' || t.text == 'final')) return true;
+  }
+  return false;
+}
+
 /// The initializer of `name = ...;` in [f] or any other Dart file of the
 /// project, as a token range, for the first declaration [accept] agrees
 /// with.
@@ -305,6 +325,7 @@ String? _stringValue(DartFile f, int start, int end) {
         continue;
       }
       if (tokens[k - 1].isPunct('.')) continue;
+      if (!_immutable(tokens, k)) continue;
       var e = k + 2;
       while (e < tokens.length && !tokens[e].isPunct(';')) {
         final m = tokens[e].kind == TokKind.punct ? file.matchOf(e) : null;
@@ -1357,16 +1378,7 @@ bool? _biometricOnly(DartFile f, CallSite c) {
     if (!(end.isPunct(',') || end.isPunct(')'))) return null;
     if (v.isIdent && v.text == 'true') return true;
     if (v.isIdent && v.text == 'false') return false;
-    if (!v.isIdent) return null;
-    for (var k = c.nameIndex - 3; k >= 0; k--) {
-      if (t[k].isIdent &&
-          t[k].text == v.text &&
-          t[k + 1].isPunct('=') &&
-          t[k + 2].isIdent &&
-          (t[k + 2].text == 'true' || t[k + 2].text == 'false')) {
-        return t[k + 2].text == 'true';
-      }
-    }
+    // A variable or parameter: set, with a value only the caller knows.
     return null;
   }
   return false;
