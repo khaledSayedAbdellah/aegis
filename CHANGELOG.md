@@ -1,4 +1,6 @@
-## Unreleased
+## 1.0.5
+
+The probe closes the emulators it started, and says when Android Studio holds the app's debugger.
 
 * Probe: when it finishes, it shuts down the emulators it started, and waits until adb no longer sees them. An emulator that was already running is left alone. `keep_emulators: true` in `aegis.yaml` keeps them running, so the next run skips the boot. Before, every emulator stayed running headless after `aegis run` or `aegis probe`. `aegis init` writes the new key.
 * Probe, debugger check: when the app's JDWP connection closes before the handshake, the inconclusive result now says that another debugger, usually Android Studio, is probably attached, and to close it and run the probe again (in English and Arabic). The VM accepts one debugger per process, so an open Android Studio left this check inconclusive with only "JDWP closed before the VM replied".
