@@ -596,6 +596,7 @@
   "androidControlRestoreFailed": "تعذّر استعادة بيئة الاختبار المرجعية بعد Frida.",
   "androidSetupFailed": "فشل تجهيز الفحص أو التشغيل المرجعي: {error}",
   "androidProcessUnavailable": "عملية التطبيق غير متاحة: {detail}",
+  "androidDebuggerHeld": "اتصال JDWP بالتطبيق أُغلق قبل المصافحة. على الأرجح يوجد debugger آخر متصل به بالفعل، غالبًا Android Studio: أغلقه ثم أعد تشغيل الـprobe.",
   "androidFridaBaselineFailed": "التطبيق لم يوفّر حالة مرجعية سليمة لاختبار Frida على المحاكي بصلاحيات root.",
   "androidConflictingOutcomes": "التطبيق أصدر نتائج متعارضة للحالة دي.",
   "androidProcessAliveVerified": "نفس عملية التطبيق فضلت شغالة بعد التحقق من الحالة المختبَرة.",

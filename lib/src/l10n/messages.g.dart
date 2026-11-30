@@ -95,6 +95,8 @@ class L10n {
       isArabic ? Ar.androidControlStopped : En.androidControlStopped;
   String get androidControlVerdict =>
       isArabic ? Ar.androidControlVerdict : En.androidControlVerdict;
+  String get androidDebuggerHeld =>
+      isArabic ? Ar.androidDebuggerHeld : En.androidDebuggerHeld;
   String get androidDedicatedAvdsRequired => isArabic
       ? Ar.androidDedicatedAvdsRequired
       : En.androidDedicatedAvdsRequired;
@@ -3082,6 +3084,8 @@ abstract final class En {
       "the app did not stay alive in the control launch";
   static const androidControlVerdict =
       "The app emitted a verdict for this condition during the control launch.";
+  static const androidDebuggerHeld =
+      "The app's JDWP connection closed before the handshake. Another debugger is probably attached already, usually Android Studio: close it and run the probe again.";
   static const androidDedicatedAvdsRequired =
       "Use distinct, dedicated aegis-probe emulator names.";
   static const androidExitUnattributed =
@@ -5676,6 +5680,8 @@ abstract final class Ar {
       "التطبيق مكملش تشغيل في التجربة المرجعية";
   static const androidControlVerdict =
       "التطبيق أصدر نتيجة للحالة دي أثناء التشغيل المرجعي.";
+  static const androidDebuggerHeld =
+      "اتصال JDWP بالتطبيق أُغلق قبل المصافحة. على الأرجح يوجد debugger آخر متصل به بالفعل، غالبًا Android Studio: أغلقه ثم أعد تشغيل الـprobe.";
   static const androidDedicatedAvdsRequired =
       "استخدم أسماء محاكيات aegis-probe مختلفة ومخصصة للفحص.";
   static const androidExitUnattributed =

@@ -1,3 +1,7 @@
+## Unreleased
+
+* Probe, debugger check: when the app's JDWP connection closes before the handshake, the inconclusive result now says that another debugger, usually Android Studio, is probably attached, and to close it and run the probe again (in English and Arabic). The VM accepts one debugger per process, so an open Android Studio left this check inconclusive with only "JDWP closed before the VM replied".
+
 ## 1.0.4
 
 `aegis setup` reuses the emulator images you already have instead of always downloading Android 14.

@@ -11,6 +11,7 @@ library;
 import 'dart:convert';
 import 'dart:isolate';
 import 'package:path/path.dart' as p;
+import '../l10n/messages.g.dart';
 import '../security/android_platform.dart';
 
 import 'host.dart';
@@ -591,6 +592,7 @@ class Device implements ProbeDevice, PlatformObserver {
     final pid = await pidOf(package);
     if (pid == null) return 'App process is unavailable for JDWP';
     var error = 'Could not forward the app JDWP port';
+    var refused = false;
     // ADB can allocate the forward before ART has registered its transport.
     // Reopen it on a failed handshake instead of keeping a stale connection.
     for (var attempt = 0; attempt < 3; attempt++) {
@@ -606,11 +608,12 @@ class Device implements ProbeDevice, PlatformObserver {
         _debugger = await JdwpSession.connect(port);
         return null;
       } catch (e) {
+        refused = e is JdwpHandshakeRefused;
         error = 'JDWP attachment could not be verified: $e';
         await clearDebugApp();
       }
     }
-    return error;
+    return refused ? En.androidDebuggerHeld : error;
   }
 
   @override

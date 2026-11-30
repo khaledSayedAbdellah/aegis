@@ -319,7 +319,11 @@ class ProbeRunner {
       await dev.clearLogcat();
       final error = await apply();
       if (error != null) {
-        return ProbeResult(check, ProbeStatus.inconclusive, note: error);
+        return ProbeResult(check, ProbeStatus.inconclusive,
+            note: error,
+            noteAr: error == En.androidDebuggerHeld
+                ? Ar.androidDebuggerHeld
+                : null);
       }
     }
     if (settleAfterApply && pid != null) await _sleep(wait);

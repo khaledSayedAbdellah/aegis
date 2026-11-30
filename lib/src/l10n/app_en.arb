@@ -3047,6 +3047,10 @@
       }
     }
   },
+  "androidDebuggerHeld": "The app's JDWP connection closed before the handshake. Another debugger is probably attached already, usually Android Studio: close it and run the probe again.",
+  "@androidDebuggerHeld": {
+    "description": "Authored incomplete-check or probe explanation; technical values remain unchanged."
+  },
   "androidFridaBaselineFailed": "The app did not establish a clean Frida baseline on the rooted emulator.",
   "@androidFridaBaselineFailed": {
     "description": "Authored incomplete-check or probe explanation; technical values remain unchanged."

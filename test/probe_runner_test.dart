@@ -1,3 +1,4 @@
+import 'package:aegis/src/l10n/messages.g.dart';
 import 'package:aegis/src/probe/device.dart';
 import 'package:aegis/src/probe/probe_model.dart';
 import 'package:aegis/src/probe/probe_runner.dart';
@@ -337,6 +338,16 @@ void main() {
     final r = await run(d, only: {'hooking'});
     expect(statusOfId(r, 'hooking'), ProbeStatus.inconclusive);
     expect(r.scored.single.note, contains('transport disconnected'));
+  });
+
+  test('a debugger already attached elsewhere is explained in both languages',
+      () async {
+    final r = await run(FakeDevice()..debuggerError = En.androidDebuggerHeld,
+        only: {'debugger'});
+    final res = r.scored.single;
+    expect(res.status, ProbeStatus.inconclusive);
+    expect(res.note, contains('Android Studio'));
+    expect(res.noteAr, Ar.androidDebuggerHeld);
   });
 
   test('the app can report an allowed operation after a verified attachment',

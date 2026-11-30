@@ -5,6 +5,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+/// The VM closed the connection without answering the handshake. ART allows
+/// one debugger per process, so this usually means another debugger
+/// (Android Studio, for one) is already attached.
+class JdwpHandshakeRefused extends SocketException {
+  const JdwpHandshakeRefused() : super('JDWP closed before the VM replied');
+}
+
 class JdwpSession {
   JdwpSession._(this._socket, this._input);
 
@@ -23,6 +30,7 @@ class JdwpSession {
     Future<void> readThrough(int end) async {
       while (received.length < end) {
         if (!await input.moveNext()) {
+          if (received.isEmpty) throw const JdwpHandshakeRefused();
           throw const SocketException('JDWP closed before the VM replied');
         }
         received.addAll(input.current);
