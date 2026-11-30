@@ -19,8 +19,16 @@ const buildToolsVersion = '36.0.0';
 /// Oldest build-tools that has a usable apksigner (v2/v3 signing).
 const minBuildToolsMajor = 30;
 
-/// Android 14, Google APIs image (allows `adb root`; Play images don't).
+/// Android 14: the API level setup downloads when the SDK has no usable
+/// emulator image yet. The rooted AVD uses the Google APIs image (allows
+/// `adb root`; Play images don't), the control AVD the Google Play one.
 const systemImageApi = 34;
+
+/// Installed API levels setup reuses instead of downloading
+/// [systemImageApi]. The newest is the newest Android that [fridaVersion]
+/// supports; raise it with Frida, after a probe run on the new level.
+const minSystemImageApi = 30;
+const maxSystemImageApi = 36;
 
 const bundletoolVersion = '1.18.3';
 

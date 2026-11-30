@@ -144,11 +144,16 @@ class Toolchain {
   /// Frida's name for the same architecture.
   String get fridaArch => host.arch == 'arm64' ? 'arm64' : 'x86_64';
 
+  /// API level of both emulator images: the one [checkSystemImage] picked
+  /// from what the SDK already has, else [pins.systemImageApi].
+  int get imageApi => _imageApi ?? pins.systemImageApi;
+  int? _imageApi;
+
   String get systemImagePackage => _systemImagePackage(false);
   String get controlImagePackage => _systemImagePackage(true);
 
-  String _systemImagePackage(bool control) =>
-      'system-images;android-${pins.systemImageApi};'
+  String _systemImagePackage(bool control, [int? api]) =>
+      'system-images;android-${api ?? imageApi};'
       '${control ? 'google_apis_playstore' : 'google_apis'};$abi';
 
   String get fridaServerPath =>
@@ -508,14 +513,48 @@ class Toolchain {
       {bool control = false}) async {
     final id = control ? 'control-image' : 'system-image';
     if (sdkRoot != null) {
-      final dir =
-          _p.joinAll([sdkRoot, ..._systemImagePackage(control).split(';')]);
-      if (host.fileExists(_p.join(dir, 'system.img')) &&
-          host.fileExists(_p.join(dir, 'source.properties'))) {
+      _imageApi = _chooseImageApi(sdkRoot);
+      final dir = _imageDir(sdkRoot, control, imageApi);
+      if (_imageInstalled(dir)) {
         return ToolCheck(id, ToolState.present, path: dir);
       }
     }
     return ToolCheck(id, ToolState.installable, issue: Issue.missing);
+  }
+
+  String _imageDir(String sdkRoot, bool control, int api) =>
+      _p.joinAll([sdkRoot, ..._systemImagePackage(control, api).split(';')]);
+
+  bool _imageInstalled(String dir) =>
+      host.fileExists(_p.join(dir, 'system.img')) &&
+      host.fileExists(_p.join(dir, 'source.properties'));
+
+  /// The API level to use for both images, so the rooted and control runs
+  /// differ only in root. Among installed levels from
+  /// [pins.minSystemImageApi] to [pins.maxSystemImageApi], the one that already has more of the two
+  /// images (less to download), the newest on a tie; [pins.systemImageApi]
+  /// when none has either. Previews (`android-Baklava`, `android-36.1`) are
+  /// skipped.
+  int _chooseImageApi(String sdkRoot) {
+    var best = pins.systemImageApi;
+    var bestCount = 0;
+    for (final d in host.listDir(_p.join(sdkRoot, 'system-images'))) {
+      final m = RegExp(r'^android-(\d+)$').firstMatch(_p.basename(d));
+      if (m == null) continue;
+      final api = int.parse(m[1]!);
+      if (api < pins.minSystemImageApi || api > pins.maxSystemImageApi) {
+        continue;
+      }
+      final count = [false, true]
+          .where((control) => _imageInstalled(_imageDir(sdkRoot, control, api)))
+          .length;
+      if (count > bestCount ||
+          (count > 0 && count == bestCount && api > best)) {
+        best = api;
+        bestCount = count;
+      }
+    }
+    return best;
   }
 
   /// Where the aegis AVDs live: `$ANDROID_AVD_HOME`, else `~/.android/avd`.

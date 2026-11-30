@@ -1,3 +1,9 @@
+## 1.0.4
+
+`aegis setup` reuses the emulator images you already have instead of always downloading Android 14.
+
+* `aegis setup --android` and `aegis doctor`: both AVDs use one API level from Android 11 (API 30) to Android 16 (API 36), the newest that the pinned Frida supports: the one that already has more of the Google APIs and Google Play images, the newest on a tie. Android 14 is downloaded only when no such level is installed. AVDs created earlier keep their image.
+
 ## 1.0.3
 
 Source checks judge a value only when they can read it for certain; otherwise they accept that it is set. Values are written in too many shapes to guess.

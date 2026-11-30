@@ -2107,11 +2107,11 @@
   "@toolEmulator": {
     "description": "iOS probe prerequisite or observation."
   },
-  "toolSystemImage": "Android 14 Google APIs system image",
+  "toolSystemImage": "Android Google APIs system image",
   "@toolSystemImage": {
     "description": "iOS probe prerequisite or observation."
   },
-  "toolControlImage": "Android 14 Google Play system image",
+  "toolControlImage": "Android Google Play system image",
   "@toolControlImage": {
     "description": "iOS probe prerequisite or observation."
   },

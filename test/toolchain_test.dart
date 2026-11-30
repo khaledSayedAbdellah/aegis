@@ -194,6 +194,56 @@ void main() {
       expect((await other.checkFridaServer()).state, ToolState.installable);
     });
 
+    group('emulator images', () {
+      void image(FakeHost h, String level, String tag) => h
+        ..addFile('$sdk/system-images/$level/$tag/arm64-v8a/system.img')
+        ..addFile('$sdk/system-images/$level/$tag/arm64-v8a/source.properties');
+
+      test('reuse the level that already has both images', () async {
+        final h = studioMac();
+        image(h, 'android-34', 'google_apis');
+        image(h, 'android-34', 'google_apis_playstore');
+        image(h, 'android-36', 'google_apis');
+        final t = Toolchain(h);
+        final checks = await t.checkAll();
+        expect(pick(checks, 'system-image').ok, isTrue);
+        expect(pick(checks, 'control-image').ok, isTrue);
+        expect(t.imageApi, 34);
+      });
+
+      test('the newest installed level wins a tie; only its gap is installed',
+          () async {
+        final h = studioMac();
+        image(h, 'android-35', 'google_apis');
+        image(h, 'android-36', 'google_apis');
+        final t = Toolchain(h);
+        final checks = await t.checkAll();
+        expect(pick(checks, 'system-image').path,
+            '$sdk/system-images/android-36/google_apis/arm64-v8a');
+        expect(pick(checks, 'control-image').state, ToolState.installable);
+        expect(t.controlImagePackage,
+            'system-images;android-36;google_apis_playstore;arm64-v8a');
+      });
+
+      test(
+          'too old, too new, preview and half-installed levels fall back '
+          'to the pin', () async {
+        final h = studioMac();
+        image(h, 'android-29', 'google_apis');
+        image(h, 'android-37', 'google_apis');
+        image(h, 'android-37', 'google_apis_playstore');
+        image(h, 'android-Baklava', 'google_apis');
+        image(h, 'android-36.1', 'google_apis');
+        h.addFile('$sdk/system-images/android-35/google_apis/arm64-v8a/'
+            'source.properties'); // download interrupted: no system.img
+        final t = Toolchain(h);
+        final checks = await t.checkAll();
+        expect(pick(checks, 'system-image').state, ToolState.installable);
+        expect(t.systemImagePackage,
+            'system-images;android-34;google_apis;arm64-v8a');
+      });
+    });
+
     test('Intel machines get x86_64 image and frida-server', () {
       final t = Toolchain(FakeHost(arch: 'x86_64'));
       expect(t.abi, 'x86_64');

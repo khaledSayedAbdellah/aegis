@@ -18,7 +18,7 @@ Most scanners ask *"do you have RASP?"*. aegis also asks *"is it started, config
 `aegis run` writes this report as HTML and PDF next to the terminal output:
 
 ```text
-🛡  Aegis security audit  ·  aegis 1.0.3
+🛡  Aegis security audit  ·  aegis 1.0.4
 ────────────────────────────────────────────────────────────────
 Project: my_bank
 MAS profile: L2+R
@@ -103,7 +103,7 @@ Other sources, when you need them:
 
 ```bash
 # A specific released version
-dart pub global activate aegis 1.0.3
+dart pub global activate aegis 1.0.4
 
 # Your local clone: every change in the clone is used right away, no reinstall
 dart pub global activate --source path ~/path/to/aegis
@@ -256,7 +256,7 @@ aegis doctor               # lists each tool: present, aegis can install it, or 
 aegis setup --android      # Android tools + both emulators + bundletool; --yes skips installation confirmation
 ```
 
-`aegis setup --android` uses the Android SDK and JDK from your Flutter setup. It installs the emulator and Android 14 Google APIs and Google Play images through the SDK, then creates `aegis-probe` and `aegis-probe-control`. It also installs Frida and its server under `~/.aegis`. The Android SDK tools prompt for any required licenses. Repeat setup to install missing items. It includes bundletool for AAB/`.apks` support. The old `--aab` flag remains a compatibility alias for `--android`. `aegis setup --remove` removes Aegis tools and AVDs it created while retaining SDK packages and a manually created control AVD.
+`aegis setup --android` uses the Android SDK and JDK from your Flutter setup. It installs the emulator and the Google APIs and Google Play images through the SDK, reusing an Android 11–16 level you already have (preferring one with both images, then the newest) and downloading Android 14 only when there is none, then creates `aegis-probe` and `aegis-probe-control`. It also installs Frida and its server under `~/.aegis`. The Android SDK tools prompt for any required licenses. Repeat setup to install missing items. It includes bundletool for AAB/`.apks` support. The old `--aab` flag remains a compatibility alias for `--android`. `aegis setup --remove` removes Aegis tools and AVDs it created while retaining SDK packages and a manually created control AVD.
 
 * Tools missing or the emulator unavailable: `aegis run` does the static checks only and the report says why the probe was skipped.
 * `--no-probe` skips it on purpose (static checks only).
@@ -698,12 +698,12 @@ resources:
     type: github
     endpoint: <your GitHub service connection>
     name: khaledSayedAbdellah/aegis
-    ref: refs/tags/v1.0.3
+    ref: refs/tags/v1.0.4
 
 steps:
 - template: ci/azure-pipelines/aegis-steps.yml@aegis
   parameters:
-    aegisVersion: 1.0.3   # installed from pub.dev; keep it equal to the ref above
+    aegisVersion: 1.0.4   # installed from pub.dev; keep it equal to the ref above
     failOn: high
 ```
 

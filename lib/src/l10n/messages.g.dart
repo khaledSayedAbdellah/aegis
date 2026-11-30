@@ -5546,7 +5546,7 @@ abstract final class En {
   static const toolCmdlineTools = "SDK command-line tools";
   static String toolControlAvd({required Object? control}) =>
       "AVD \"" + control.toString() + "\"";
-  static const toolControlImage = "Android 14 Google Play system image";
+  static const toolControlImage = "Android Google Play system image";
   static const toolEmulator = "Emulator";
   static const toolFlutter = "Flutter";
   static const toolFrida = "Frida";
@@ -5556,7 +5556,7 @@ abstract final class En {
   static const toolJava = "Java (JDK 17+)";
   static const toolPlatformTools = "platform-tools (adb)";
   static const toolPython = "Python 3";
-  static const toolSystemImage = "Android 14 Google APIs system image";
+  static const toolSystemImage = "Android Google APIs system image";
   static const toolXcode = "Xcode";
   static String toolsMissing(
           {required Object? command, required Object? count}) =>
@@ -8105,7 +8105,7 @@ abstract final class Ar {
   static const toolCmdlineTools = "SDK command-line tools";
   static String toolControlAvd({required Object? control}) =>
       "AVD \"" + control.toString() + "\"";
-  static const toolControlImage = "Android 14 Google Play system image";
+  static const toolControlImage = "Android Google Play system image";
   static const toolEmulator = "Emulator";
   static const toolFlutter = "Flutter";
   static const toolFrida = "Frida";
@@ -8115,7 +8115,7 @@ abstract final class Ar {
   static const toolJava = "Java (JDK 17+)";
   static const toolPlatformTools = "platform-tools (adb)";
   static const toolPython = "Python 3";
-  static const toolSystemImage = "Android 14 Google APIs system image";
+  static const toolSystemImage = "Android Google APIs system image";
   static const toolXcode = "Xcode";
   static String toolsMissing(
           {required Object? command, required Object? count}) =>
