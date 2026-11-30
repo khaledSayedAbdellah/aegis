@@ -102,6 +102,10 @@ ipa: <path-to-file>
 probe_apk: <path-to-file>
 probe_cert_sha256: <sha256-fingerprint>
 
+# Android probe emulators: false shuts down the ones the probe started when it
+# finishes; true keeps them running so the next run skips the boot.
+keep_emulators: false
+
 # Physical iOS targets. For stock-device Frida, use a Development IPA
 # and run aegis setup --ios. Choose simulator or device for each IPA run.
 ios_control_device: <stock-device-udid>

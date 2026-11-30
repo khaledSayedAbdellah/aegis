@@ -69,4 +69,15 @@ probe_cert_sha256: " AB:CD "
       expect(c.aab, 'b.aab');
     });
   });
+
+  test('keep_emulators is off unless set to true', () {
+    expect(AegisConfig.parse('profile: l1\n').keepEmulators, isFalse);
+    expect(AegisConfig.parse('keep_emulators: true\n').keepEmulators, isTrue);
+    expect(AegisConfig.parse('keep_emulators: false\n').keepEmulators, isFalse);
+    expect(
+        AegisConfig.parse('keep_emulators: true\n')
+            .copyWith(lang: 'ar')
+            .keepEmulators,
+        isTrue);
+  });
 }

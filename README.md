@@ -260,6 +260,7 @@ aegis setup --android      # Android tools + both emulators + bundletool; --yes 
 
 * Tools missing or the emulator unavailable: `aegis run` does the static checks only and the report says why the probe was skipped.
 * `--no-probe` skips it on purpose (static checks only).
+* When the probe finishes, it shuts down the emulators it started. One that was already running stays running. Set `keep_emulators: true` in `aegis.yaml` to keep them for the next run, which then skips the boot (about 30–60 s per emulator). They run headless, so close them with `adb -s <serial> emu kill` when you are done.
 * Plain `aegis` (CI) never runs the probe, even with `--apk`.
 * For an AAB, supply a signed APK or a bundletool-format `.apks` archive from the same build using `--probe-apk` or `probe_apk` in `aegis.yaml`. Aegis selects the first-install APKs for each emulator and installs its base and splits together. It checks the package name and version code of each selected APK and verifies that all selected APKs have the same signers. The probe covers first-install modules. For a Play release, use Play-signed artifacts and set `probe_cert_sha256` or `--probe-cert-sha256` to the **App signing key certificate** fingerprint (plain or colon-separated SHA-256 hex). The report lists the verified signer and the split files selected for each emulator. YAML paths are relative to the project, and CLI flags override YAML. Without a companion artifact, the AAB receives static checks and the runtime probe is incomplete.
 
@@ -578,6 +579,7 @@ apk: build/app/outputs/flutter-apk/app-release.apk          # for aegis run --mo
 aab: build/app/outputs/bundle/release/app-release.aab       # for aegis run --mode aab
 # probe_apk: dist/app-release.apks                        # signed .apk, .apks, or APK directory for an AAB
 # probe_cert_sha256: "<app signing certificate SHA-256>"
+keep_emulators: false  # true keeps the probe's emulators running for the next run
 rasp:                  # AEG-P01, see "Where AEG-P01 looks for runtime protection"
   packages: [my_guard, com.acme.guard., AcmeShield]
   not_protection: [onesignal_flutter, com.onesignal., OneSignal]

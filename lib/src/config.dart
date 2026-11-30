@@ -38,6 +38,7 @@ class AegisConfig {
     this.iosXcodeConfiguration,
     this.probeApk,
     this.probeCertSha256,
+    this.keepEmulators = false,
     this.trackerSignatures,
     this.runtimeSecurity = const {},
     this.raspPackages = const [],
@@ -96,6 +97,11 @@ class AegisConfig {
 
   /// Expected SHA-256 fingerprint of the companion APK's signing certificate.
   final String? probeCertSha256;
+
+  /// `keep_emulators: true` leaves the emulators the probe started running
+  /// when it finishes, so the next run skips the boot. By default they are
+  /// shut down; an emulator that was already running is always left alone.
+  final bool keepEmulators;
   final String? trackerSignatures;
   final Map<String, Object?> runtimeSecurity;
 
@@ -194,6 +200,7 @@ class AegisConfig {
       iosXcodeConfiguration: _path(doc['ios_xcode_configuration']),
       probeApk: _path(doc['probe_apk']),
       probeCertSha256: _path(doc['probe_cert_sha256']),
+      keepEmulators: doc['keep_emulators'] == true,
       trackerSignatures: _path(doc['tracker_signatures']),
       runtimeSecurity: _runtime(doc['runtime_security']),
       raspPackages: _names(doc['rasp'], 'packages'),
@@ -272,6 +279,7 @@ class AegisConfig {
         iosXcodeConfiguration: iosXcodeConfiguration,
         probeApk: probeApk,
         probeCertSha256: probeCertSha256,
+        keepEmulators: keepEmulators,
         trackerSignatures: trackerSignatures,
         runtimeSecurity: runtimeSecurity,
         raspPackages: raspPackages,

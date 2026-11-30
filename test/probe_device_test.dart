@@ -98,6 +98,38 @@ void main() {
           '/Users/dev/.android/avd');
     });
 
+    test('shuts down only an emulator it started', () async {
+      // Already running before bootEmulator (setUp): left alone.
+      expect(await d.shutdownIfStarted(), isFalse);
+      expect(h.ran.where((c) => c.contains('emu kill')), isEmpty);
+
+      final host = FakeHost()..installed.addAll(['/adb', '/emu']);
+      host.answer('/adb', ['devices'], stdout: 'List of devices attached\n');
+      host.answer('/emu', ['-list-avds'], stdout: 'aegis-probe\n');
+      // The spawned emulator shows up once the AVD list has been read.
+      host.runEffects['/emu'] = (_, __) {
+        host.answer('/adb', ['devices'],
+            stdout: 'List of devices attached\nemulator-5560\tdevice');
+        host.answer('/adb', ['-s', 'emulator-5560', 'emu', 'avd', 'name'],
+            stdout: 'aegis-probe\nOK');
+        host.answer('/adb',
+            ['-s', 'emulator-5560', 'shell', 'getprop', 'sys.boot_completed'],
+            stdout: '1');
+      };
+      // Gone from adb once killed.
+      host.runEffects['/adb'] = (args, _) {
+        if (args.contains('kill')) {
+          host.answer('/adb', ['-s', 'emulator-5560', 'get-state'], code: 1);
+        }
+      };
+      final started = Device(host, fakeTools());
+      expect(await started.bootEmulator(timeoutSeconds: 1), isNull);
+      expect(await started.shutdownIfStarted(), isTrue);
+      expect(host.ran, contains('/adb -s emulator-5560 emu kill'));
+      expect(host.ran, contains('/adb -s emulator-5560 get-state'));
+      expect(await started.shutdownIfStarted(), isFalse);
+    });
+
     test('install, launch, pidOf', () async {
       h.answer('/adb', ['-s', 'emulator-5556', 'shell', 'pidof', 'com.x'],
           stdout: '9123\n');

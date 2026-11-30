@@ -119,10 +119,10 @@ Future<ProbeOutcome> runAndroidProbe(
     return const ProbeOutcome.skipped(En.androidProbeLockUnavailable,
         skippedAr: Ar.androidProbeLockUnavailable);
   }
+  final device = Device(host, tools, avdName: controlAvd);
+  final rootDevice =
+      rootAvd == null ? null : Device(host, tools, avdName: rootAvd);
   try {
-    final device = Device(host, tools, avdName: controlAvd);
-    final rootDevice =
-        rootAvd == null ? null : Device(host, tools, avdName: rootAvd);
     ProbeApkIdentity? apkIdentity;
     var installed = companion ?? input;
     var runtimePath = installed.path;
@@ -206,6 +206,18 @@ Future<ProbeOutcome> runAndroidProbe(
         log: log);
     return ProbeOutcome.ran(report);
   } finally {
+    // Before the lock is released, so the next probe cannot find them half
+    // shut down.
+    if (!config.keepEmulators) {
+      for (final d in [device, rootDevice].whereType<Device>()) {
+        try {
+          if (await d.shutdownIfStarted()) {
+            log?.call('closed the ${d.avdName} emulator '
+                '(keep_emulators: true in aegis.yaml keeps it running)');
+          }
+        } catch (_) {}
+      }
+    }
     guard.closeSync();
     try {
       work.deleteSync(recursive: true);

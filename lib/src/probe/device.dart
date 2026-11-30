@@ -123,6 +123,10 @@ class Device implements ProbeDevice, PlatformObserver {
   final ProbeTools tools;
 
   String? _serial;
+
+  /// Whether [bootEmulator] started the emulator, rather than finding it
+  /// running; only then does [shutdownIfStarted] stop it.
+  bool _startedEmulator = false;
   JdwpSession? _debugger;
   int? _debuggerPort;
 
@@ -288,6 +292,7 @@ class Device implements ProbeDevice, PlatformObserver {
           ],
           environment: avdEnv,
           logPath: logPath);
+      _startedEmulator = true;
     }
     for (var i = 0; i * 3 < timeoutSeconds; i++) {
       await Future<void>.delayed(const Duration(seconds: 3));
@@ -313,6 +318,25 @@ class Device implements ProbeDevice, PlatformObserver {
       }
     }
     return buf.toString();
+  }
+
+  /// Stops the emulator if [bootEmulator] started it, and waits up to 30s for
+  /// adb to lose it, so a probe right after can boot the same AVD again. An
+  /// emulator that was already running is left alone. Returns whether it
+  /// stopped one.
+  Future<bool> shutdownIfStarted() async {
+    final serial = _serial;
+    if (!_startedEmulator || serial == null || tools.adb == null) return false;
+    _startedEmulator = false;
+    await _run([tools.adb!, '-s', serial, 'emu', 'kill']);
+    for (var i = 0; i < 30; i++) {
+      final state = await _run([tools.adb!, '-s', serial, 'get-state'],
+          timeout: const Duration(seconds: 5));
+      if (state?.ok != true) break;
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    _serial = null;
+    return true;
   }
 
   /// True once `sys.boot_completed` is 1 (adb returns non-zero while there is
