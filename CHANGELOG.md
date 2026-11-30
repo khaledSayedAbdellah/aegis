@@ -1,3 +1,7 @@
+## Unreleased
+
+* `AEG-P05` reports a missing App Check only when the app uses a Firebase service that App Check protects: Firestore, Realtime Database, Storage, Callable Functions, Auth, AI Logic or Data Connect. An app that uses Firebase only for Cloud Messaging, Analytics, Crashlytics and the like gets no finding, since App Check has no enforcement for those. It now also runs on native Android, native iOS and cross-platform projects, where it used to say "Firebase not used": it reads Gradle files and version catalogs, the Podfile and its lock, Xcode projects and `Package.swift`, React Native and Capacitor Firebase packages, and imports of the Firebase web SDK. The finding names the services it found and points at the file that declares the first one.
+
 ## 1.0.5
 
 The probe closes the emulators it started, and says when Android Studio holds the app's debugger.

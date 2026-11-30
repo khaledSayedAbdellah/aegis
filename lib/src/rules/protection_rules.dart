@@ -17,6 +17,7 @@ import '../model.dart';
 import '../project.dart';
 import '../project/package_roots.dart';
 import '../security/evidence.dart';
+import '../security/firebase_usage.dart';
 import '../security/rasp_binary.dart';
 import '../security/rasp_detection.dart';
 import '../util.dart';
@@ -1069,15 +1070,22 @@ class AppCheckMissingRule extends Rule {
 
   @override
   RuleCheck check(Project project, ProfileSet profile) {
-    if (!project.usesPackage('firebase_core')) {
-      return RuleCheck.notApplicable('Firebase not used');
+    final firebase = firebaseUsage(project);
+    if (firebase.services.isEmpty) {
+      return firebase.any
+          ? RuleCheck.notApplicableLocalized(
+              En.protectionRulesNoAppCheckProtectedService,
+              Ar.protectionRulesNoAppCheckProtectedService)
+          : RuleCheck.notApplicable('Firebase not used');
     }
-    if (project.usesPackage('firebase_app_check')) return RuleCheck([]);
+    if (firebase.appCheck != null) return RuleCheck([]);
+    final services = [
+      for (final key in firebase.services.keys) appCheckProtectedServices[key]!
+    ].join(', ');
     return RuleCheck([
-      inFile('pubspec.yaml', null,
-          En.protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot,
-          messageAr:
-              Ar.protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot)
+      inFile(firebase.services.values.first, null,
+          En.protectionRulesAppCheckMissingFor(services: services),
+          messageAr: Ar.protectionRulesAppCheckMissingFor(services: services))
     ]);
   }
 }

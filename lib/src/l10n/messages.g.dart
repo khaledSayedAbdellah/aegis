@@ -2486,6 +2486,10 @@ class L10n {
   String get protectionRulesAppCheckDebugProviderCanReachRelease => isArabic
       ? Ar.protectionRulesAppCheckDebugProviderCanReachRelease
       : En.protectionRulesAppCheckDebugProviderCanReachRelease;
+  String protectionRulesAppCheckMissingFor({required Object? services}) =>
+      isArabic
+          ? Ar.protectionRulesAppCheckMissingFor(services: services)
+          : En.protectionRulesAppCheckMissingFor(services: services);
   String get protectionRulesAuthenticateAllowsFallingBackToDevicePinPasscodeBiometriconly =>
       isArabic
           ? Ar.protectionRulesAuthenticateAllowsFallingBackToDevicePinPasscodeBiometriconly
@@ -2517,10 +2521,6 @@ class L10n {
       isArabic
           ? Ar.protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat
           : En.protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat;
-  String get protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot =>
-      isArabic
-          ? Ar.protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot
-          : En.protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot;
   String get protectionRulesFirebaseUsedWithoutAppCheck => isArabic
       ? Ar.protectionRulesFirebaseUsedWithoutAppCheck
       : En.protectionRulesFirebaseUsedWithoutAppCheck;
@@ -2564,6 +2564,9 @@ class L10n {
   String get protectionRulesMissingFreeraspStartupWiring => isArabic
       ? Ar.protectionRulesMissingFreeraspStartupWiring
       : En.protectionRulesMissingFreeraspStartupWiring;
+  String get protectionRulesNoAppCheckProtectedService => isArabic
+      ? Ar.protectionRulesNoAppCheckProtectedService
+      : En.protectionRulesNoAppCheckProtectedService;
   String get protectionRulesNoCertificatePinningFoundForAnAppThat => isArabic
       ? Ar.protectionRulesNoCertificatePinningFoundForAnAppThat
       : En.protectionRulesNoCertificatePinningFoundForAnAppThat;
@@ -5091,11 +5094,14 @@ abstract final class En {
   static const protectionRulesAddARaspSdkSuchAsFreeraspStart =
       "Use a RASP package or SDK such as freerasp and start it in main(), or check for root/jailbreak, debuggers and hooking (Frida/Xposed) in Dart or native code; then react to threats (block sensitive features, wipe secrets, notify the backend).";
   static const protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp =
-      "Add firebase_app_check with Play Integrity (Android) and App Attest with DeviceCheck fallback (iOS), monitor metrics, then enable enforcement.";
+      "Add Firebase App Check (firebase_app_check, firebase-appcheck-playintegrity, FirebaseAppCheck, @react-native-firebase/app-check or firebase/app-check) with Play Integrity on Android and App Attest with DeviceCheck fallback on iOS, monitor metrics, then enable enforcement.";
   static const protectionRulesAndroidconfigHasNoSigningcerthashes =
       "AndroidConfig has no signingCertHashes.";
   static const protectionRulesAppCheckDebugProviderCanReachRelease =
       "App Check debug provider can reach release";
+  static String protectionRulesAppCheckMissingFor(
+          {required Object? services}) =>
+      "" + services.toString() + " used without Firebase App Check.";
   static const protectionRulesAuthenticateAllowsFallingBackToDevicePinPasscodeBiometriconly =
       "authenticate() allows falling back to device PIN/passcode (biometricOnly is not true).";
   static const protectionRulesBindBiometricsToAKeyUseBiometricStorageOr =
@@ -5118,8 +5124,6 @@ abstract final class En {
       "bundleIds contains placeholder \"" + v.toString() + "\".";
   static const protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat =
       "Detection without reaction is not protection. Callbacks that are missing, empty, or only print/log mean a rooted device, Frida or a repackaged app keeps full access.";
-  static const protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot =
-      "firebase_core is used but firebase_app_check is not.";
   static const protectionRulesFirebaseUsedWithoutAppCheck =
       "Firebase used without App Check";
   static const protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive =
@@ -5150,6 +5154,8 @@ abstract final class En {
       "local_auth returns true/false. With Frida that result is flipped in one line, so biometrics that do not unlock a Keystore/Keychain key can be bypassed.";
   static const protectionRulesMissingFreeraspStartupWiring =
       "Missing freeRASP startup wiring";
+  static const protectionRulesNoAppCheckProtectedService =
+      "Firebase is used only for services App Check does not protect, such as Cloud Messaging, Analytics or Crashlytics.";
   static const protectionRulesNoCertificatePinningFoundForAnAppThat =
       "No certificate pinning found for an app that makes network calls.";
   static const protectionRulesNoEffectiveCertificatePinning =
@@ -7652,11 +7658,14 @@ abstract final class Ar {
   static const protectionRulesAddARaspSdkSuchAsFreeraspStart =
       "استخدم مكتبة أو SDK للـ RASP زي freerasp وشغّلها في main()، أو افحص الـ root/jailbreak والـ debugger والـ hooking (Frida/Xposed) في كود Dart أو الكود الـ native، وبعدين اعمل رد فعل حقيقي (اقفل الخصائص الحساسة، امسح الأسرار، بلّغ السيرفر).";
   static const protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp =
-      "ضيف firebase_app_check بـ Play Integrity على Android و App Attest مع DeviceCheck على iOS، راقب الأرقام، وبعدين فعّل الـ enforcement.";
+      "ضيف Firebase App Check (firebase_app_check أو firebase-appcheck-playintegrity أو FirebaseAppCheck أو @react-native-firebase/app-check أو firebase/app-check) بـ Play Integrity على Android و App Attest مع DeviceCheck على iOS، راقب الأرقام، وبعدين فعّل الـ enforcement.";
   static const protectionRulesAndroidconfigHasNoSigningcerthashes =
       "AndroidConfig مفيهوش signingCertHashes.";
   static const protectionRulesAppCheckDebugProviderCanReachRelease =
       "الـ debug provider بتاع App Check ممكن يوصل للـ release";
+  static String protectionRulesAppCheckMissingFor(
+          {required Object? services}) =>
+      "" + services.toString() + " مستخدمة من غير Firebase App Check.";
   static const protectionRulesAuthenticateAllowsFallingBackToDevicePinPasscodeBiometriconly =
       "authenticate() بيسمح بالرجوع للـ PIN بتاع الجهاز (biometricOnly مش true).";
   static const protectionRulesBindBiometricsToAKeyUseBiometricStorageOr =
@@ -7679,8 +7688,6 @@ abstract final class Ar {
       "bundleIds فيها قيمة مؤقتة \"" + v.toString() + "\".";
   static const protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat =
       "الكشف من غير رد فعل مش حماية. لو الـ callbacks مش موجودة أو فاضية أو بتعمل print بس، الجهاز الـ rooted أو Frida أو التطبيق المعدّل هيفضل ليه كل الصلاحيات.";
-  static const protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot =
-      "firebase_core مستخدم بس firebase_app_check مش موجود.";
   static const protectionRulesFirebaseUsedWithoutAppCheck =
       "Firebase مستخدم من غير App Check";
   static const protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive =
@@ -7710,6 +7717,8 @@ abstract final class Ar {
       "local_auth بيرجع true أو false بس. بـ Frida النتيجة دي بتتقلب في سطر واحد، فالبصمة اللي مش بتفتح مفتاح في الـ Keystore أو الـ Keychain ممكن تتخطى.";
   static const protectionRulesMissingFreeraspStartupWiring =
       "استدعاءات تشغيل freeRASP ناقصة";
+  static const protectionRulesNoAppCheckProtectedService =
+      "Firebase مستخدم بس لخدمات App Check مش بيحميها، زي Cloud Messaging أو Analytics أو Crashlytics.";
   static const protectionRulesNoCertificatePinningFoundForAnAppThat =
       "مفيش certificate pinning في تطبيق بيعمل network calls.";
   static const protectionRulesNoEffectiveCertificatePinning =

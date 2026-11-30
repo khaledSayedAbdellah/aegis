@@ -1462,7 +1462,7 @@
   "@protectionRulesWithoutAppCheckScriptsAndModifiedAppsCan": {
     "description": "rules/protection_rules.dart: localized message."
   },
-  "protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp": "Add firebase_app_check with Play Integrity (Android) and App Attest with DeviceCheck fallback (iOS), monitor metrics, then enable enforcement.",
+  "protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp": "Add Firebase App Check (firebase_app_check, firebase-appcheck-playintegrity, FirebaseAppCheck, @react-native-firebase/app-check or firebase/app-check) with Play Integrity on Android and App Attest with DeviceCheck fallback on iOS, monitor metrics, then enable enforcement.",
   "@protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp": {
     "description": "rules/protection_rules.dart: localized message."
   },
@@ -2741,8 +2741,17 @@
       }
     }
   },
-  "protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot": "firebase_core is used but firebase_app_check is not.",
-  "@protectionRulesFirebaseCoreIsUsedButFirebaseAppCheckIsNot": {
+  "protectionRulesAppCheckMissingFor": "{services} used without Firebase App Check.",
+  "@protectionRulesAppCheckMissingFor": {
+    "description": "rules/protection_rules.dart: localized message.",
+    "placeholders": {
+      "services": {
+        "type": "Object"
+      }
+    }
+  },
+  "protectionRulesNoAppCheckProtectedService": "Firebase is used only for services App Check does not protect, such as Cloud Messaging, Analytics or Crashlytics.",
+  "@protectionRulesNoAppCheckProtectedService": {
     "description": "rules/protection_rules.dart: localized message."
   },
   "protectionRulesIsUsedWithoutAKdebugmodeGuard": "{value1}{value2} is used without a kDebugMode guard.",

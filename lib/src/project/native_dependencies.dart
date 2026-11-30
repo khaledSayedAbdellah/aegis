@@ -30,19 +30,21 @@ bool _isExact(String v) =>
     !v.contains('+') &&
     !v.toUpperCase().contains('SNAPSHOT');
 
+const _versionFiles = {
+  'build.gradle',
+  'build.gradle.kts',
+  'libs.versions.toml',
+  'gradle.lockfile',
+  'package-lock.json',
+  'yarn.lock',
+  'Package.resolved',
+  'gradle.properties',
+};
+
 /// Files named for dependencies under [root] (within six folders), as
-/// (relative path, text).
-List<(String, String)> dependencyFiles(String root) {
-  const names = {
-    'build.gradle',
-    'build.gradle.kts',
-    'libs.versions.toml',
-    'gradle.lockfile',
-    'package-lock.json',
-    'yarn.lock',
-    'Package.resolved',
-    'gradle.properties',
-  };
+/// (relative path, text). [names] defaults to the files that pin versions.
+List<(String, String)> dependencyFiles(String root,
+    {Set<String> names = _versionFiles}) {
   final out = <(String, String)>[];
   var visited = 0;
   void visit(Directory dir, int depth) {

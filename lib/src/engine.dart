@@ -40,7 +40,7 @@ import 'rules/platform_protection_rules.dart';
 import 'rules/native_security_rules.dart';
 import 'rules/native_source_rules.dart';
 import 'rules/probe_rules.dart';
-import 'rules/protection_rules.dart' show RaspPresenceRule;
+import 'rules/protection_rules.dart' show AppCheckMissingRule, RaspPresenceRule;
 import 'rules/ios_rules.dart';
 import 'rules/ipa_rules.dart';
 import 'rules/registry.dart';
@@ -447,6 +447,7 @@ Future<AuditReport> runAudit(
           ...androidRules,
           ...iosRules,
           const RaspPresenceRule(),
+          const AppCheckMissingRule(),
           ...backendRules,
           ...debugToolRules,
           const ClipboardRule(),

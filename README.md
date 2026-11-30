@@ -747,7 +747,7 @@ A release build shrunk by R8 only keeps code that is called, so an SDK found in 
 | AEG-P02 | freeRASP installed but not running | RESILIENCE-1 |
 | AEG-P03 | freeRASP misconfigured (package name, hashes, bundle ids, team id, isProd) | RESILIENCE-2 |
 | AEG-P04 | Threats detected but no reaction | RESILIENCE-1/2/4 |
-| AEG-P05 | Firebase without App Check *(L2, R)* | RESILIENCE-2 |
+| AEG-P05 | Firestore, Database, Storage, Functions, Auth, AI Logic or Data Connect without App Check *(L2, R)* | RESILIENCE-2 |
 | AEG-P06 | App Check debug provider reachable in release | RESILIENCE-2 |
 | AEG-P07 | No effective certificate pinning *(L2)* | NETWORK-2 |
 | AEG-P08 | Biometrics as a plain boolean *(L2)* | AUTH-2 |

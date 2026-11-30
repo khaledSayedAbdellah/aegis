@@ -279,6 +279,44 @@ void _log() { print('tampered'); }
               contains('onAppIntegrity'), contains('onDebug')));
     });
 
+    group('AEG-P05 App Check', () {
+      String pubspec(List<String> packages) =>
+          'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n'
+          '${packages.map((p) => '  $p: any\n').join()}';
+
+      test('does not apply when Firebase only sends notifications', () async {
+        final r = await audit({
+          'pubspec.yaml': pubspec(
+              ['firebase_core', 'firebase_messaging', 'firebase_analytics']),
+        });
+        final p05 = result(r, 'AEG-P05');
+        expect(p05.status, RuleStatus.notApplicable);
+        expect(p05.note, contains('Cloud Messaging'));
+      });
+
+      test('names each protectable service used without App Check', () async {
+        final r = await audit({
+          'pubspec.yaml': pubspec([
+            'firebase_core',
+            'firebase_messaging',
+            'cloud_firestore',
+            'firebase_auth'
+          ]),
+        });
+        expect(failedIds(r), contains('AEG-P05'));
+        expect(result(r, 'AEG-P05').findings.single.message,
+            'Cloud Firestore, Firebase Authentication used without Firebase App Check.');
+      });
+
+      test('passes once App Check is added', () async {
+        final r = await audit({
+          'pubspec.yaml': pubspec(
+              ['firebase_core', 'cloud_firestore', 'firebase_app_check']),
+        });
+        expect(result(r, 'AEG-P05').status, RuleStatus.passed);
+      });
+    });
+
     test('App Check debug provider must be guarded', () async {
       const pubspec =
           'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  firebase_core: any\n  firebase_app_check: any\n';
