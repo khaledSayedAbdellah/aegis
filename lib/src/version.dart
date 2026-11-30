@@ -1,2 +1,2 @@
 /// Keep in sync with pubspec.yaml.
-const aegisVersion = '1.0.5';
+const aegisVersion = '1.0.6';
