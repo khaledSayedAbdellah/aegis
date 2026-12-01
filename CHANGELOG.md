@@ -1,3 +1,12 @@
+## 1.0.7
+
+AEG-C01 rates each vulnerable dependency by its advisory, and libraries that only build the app no longer cap the score.
+
+* `AEG-C01`: each finding takes its advisory's severity from GitHub's rating on OSV, at most high. An advisory without a rating, or whose record cannot be read, stays high. Before, every advisory was high, so a moderate one held the score in the 40–69 band.
+* `AEG-C01`: libraries used only to build the app, never packaged in it (the Gradle `buildscript` classpath, `kapt`, `ksp`, `compileOnly`), are low: their advisories concern the build machine. The report says how many there are. Before, an advisory on the Kotlin Gradle plugin of a Flutter plugin counted as a high problem in the app.
+* `AEG-C01`: a Flutter plugin's library version is not looked up when the app's own Gradle files under `android/` ask for a higher one, since Gradle ships the highest version requested. Forcing a fixed version in `android/app/build.gradle` now clears the finding.
+* `AEG-C01`: Gradle findings show the line and the declaration. Messages are unchanged, so existing baselines keep matching.
+
 ## 1.0.6
 
 AEG-P05 judges App Check only for the Firebase services it protects, and now on native and cross-platform apps too.
