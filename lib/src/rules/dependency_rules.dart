@@ -55,11 +55,13 @@ class VulnerableDependencyRule extends Rule {
       }
       return RuleCheck.notApplicable('No locked hosted dependencies');
     }
-    // (ecosystem, name, version, file); Pub first, as before.
+    // Pub first, as before.
     final queries = [
-      for (final p in pub) ('Pub', p.name, p.version, 'pubspec.lock'),
-      for (final d in native) (d.ecosystem, d.name, d.version, d.file),
+      for (final p in pub)
+        NativeDependency('Pub', p.name, p.version, 'pubspec.lock'),
+      ...native,
     ];
+    final vulnerable = <(NativeDependency, List<String>)>[];
 
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
@@ -72,8 +74,8 @@ class VulnerableDependencyRule extends Rule {
           'queries': [
             for (final q in batch)
               {
-                'package': {'name': q.$2, 'ecosystem': q.$1},
-                'version': q.$3,
+                'package': {'name': q.name, 'ecosystem': q.ecosystem},
+                'version': q.version,
               }
           ]
         });
@@ -115,13 +117,39 @@ class VulnerableDependencyRule extends Rule {
             return RuleCheck.incompleteLocalized(
                 En.osvAdvisoryInvalid, Ar.osvAdvisoryInvalid, out);
           }
-          final (ecosystem, name, version, file) = batch[k];
-          // Pub keeps its original message, so existing baselines match.
-          final label = ecosystem == 'Pub' ? name : '$ecosystem $name';
-          out.add(inFile(file, null,
-              '$label $version: ${ids.join(', ')} (https://osv.dev/vulnerability/${ids.first})',
-              messageAr: '$label $version عليها: ${ids.join(', ')}'));
+          vulnerable.add((batch[k], ids));
         }
+      }
+      final severities = await _advisorySeverities(client, [
+        for (final (d, ids) in vulnerable)
+          if (!d.buildOnly) ...ids
+      ]);
+      var buildOnly = 0;
+      String? buildOnlyFile;
+      for (final (d, ids) in vulnerable) {
+        if (d.buildOnly) {
+          buildOnly++;
+          buildOnlyFile ??= d.file;
+        }
+        // Pub keeps its original message, so existing baselines match.
+        final label =
+            d.ecosystem == 'Pub' ? d.name : '${d.ecosystem} ${d.name}';
+        out.add(inFile(d.file, d.line,
+            '$label ${d.version}: ${ids.join(', ')} (https://osv.dev/vulnerability/${ids.first})',
+            messageAr: '$label ${d.version} عليها: ${ids.join(', ')}',
+            snippet: d.snippet,
+            severity: dependencySeverity(
+                buildOnly: d.buildOnly,
+                advisories: [for (final id in ids) severities[id]])));
+      }
+      if (buildOnly > 0) {
+        project.securityEvidence.add(SecurityEvidence(
+            meta.id,
+            buildOnlyFile!,
+            Bilingual(En.buildOnlyAdvisories(count: buildOnly),
+                Ar.buildOnlyAdvisories(count: buildOnly)),
+            status: 'facts',
+            data: {'buildOnly': buildOnly}));
       }
     } on Object catch (e) {
       return RuleCheck.incompleteLocalized(
@@ -158,6 +186,39 @@ class VulnerableDependencyRule extends Rule {
       }
     }
     return parseNativeDependencies(files);
+  }
+
+  /// The severity of each advisory in [ids], from its OSV record; an
+  /// advisory whose record cannot be read is left out.
+  static Future<Map<String, Severity>> _advisorySeverities(
+      HttpClient client, List<String> ids) async {
+    final out = <String, Severity>{};
+    final unique = ids.toSet().toList();
+    for (var i = 0; i < unique.length; i += 8) {
+      await Future.wait([
+        for (final id in unique.skip(i).take(8))
+          () async {
+            try {
+              final req = await client
+                  .getUrl(Uri.https(
+                      'api.osv.dev', '/v1/vulns/${Uri.encodeComponent(id)}'))
+                  .timeout(const Duration(seconds: 15));
+              final res =
+                  await req.close().timeout(const Duration(seconds: 20));
+              final text = await res
+                  .transform(utf8.decoder)
+                  .join()
+                  .timeout(const Duration(seconds: 20));
+              if (res.statusCode != 200) return;
+              final severity = advisorySeverity(jsonDecode(text));
+              if (severity != null) out[id] = severity;
+            } on Object {
+              // Unknown: the finding keeps the rule's severity.
+            }
+          }(),
+      ]);
+    }
+    return out;
   }
 
   /// CocoaPods has no OSV data: say so instead of passing silently.
@@ -220,6 +281,37 @@ class UnpinnedDependencyRule extends Rule {
     }
     return RuleCheck(out);
   }
+}
+
+/// The severity an OSV record gives its advisory: GitHub's rating in
+/// `database_specific.severity`. Null when the record has none.
+Severity? advisorySeverity(Object? record) {
+  if (record is! Map) return null;
+  final specific = record['database_specific'];
+  final rating = specific is Map ? specific['severity'] : null;
+  return switch (rating?.toString().toUpperCase()) {
+    'CRITICAL' => Severity.critical,
+    'HIGH' => Severity.high,
+    'MODERATE' || 'MEDIUM' => Severity.medium,
+    'LOW' => Severity.low,
+    _ => null,
+  };
+}
+
+/// The severity of one vulnerable dependency. A library used only to build
+/// the app is low: its advisories are about the build machine, not the app.
+/// Otherwise the worst of its advisories, never above the rule's high (an
+/// advisory shows a vulnerable version, not that the app reaches the flaw);
+/// an advisory without a rating counts as high.
+Severity dependencySeverity(
+    {required bool buildOnly, required List<Severity?> advisories}) {
+  if (buildOnly) return Severity.low;
+  var worst = Severity.low;
+  for (final a in advisories) {
+    final s = a == null || a > Severity.high ? Severity.high : a;
+    if (s > worst) worst = s;
+  }
+  return worst;
 }
 
 const dependencyRules = <Rule>[

@@ -1304,6 +1304,7 @@
   "a11yLeak": "حقول فيها أرقام كروت أو هوية ممكن خدمات الـaccessibility تقراها، محتاجة مراجعة: {places}.",
   "plainEntityField": "الـ{store} entity {entity} بيخزّن {field} من غير تشفير.",
   "podsNotChecked": "الـpods بتاعة CocoaPods مش بتتفحص للثغرات المعروفة، لأن OSV مفيهوش بيانات CocoaPods. الـpods اللي ليها Swift package بتتفحص عن طريق Package.resolved.",
+  "buildOnlyAdvisories": "{count} من المكتبات دي بتُستخدم في الـbuild بس (buildscript classpath في Gradle، وkapt وksp وcompileOnly) ومش بتتحط جوّه التطبيق، فبتتحسب low: الثغرات بتاعتها بتخص جهاز الـbuild. باقي الملاحظات بتاخد درجة الخطورة بتاعة الـadvisory بتاعها، وأقصاها high.",
   "oldLibraryApkTitle": "مكتبة C قديمة جوّه الـAPK",
   "oldLibraryApkPass": "مفيش مكتبات C قديمة في الـAPK",
   "oldLibraryIpaTitle": "مكتبة C قديمة جوّه الـIPA",

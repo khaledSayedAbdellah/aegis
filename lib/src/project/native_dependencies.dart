@@ -11,7 +11,8 @@ import 'package:path/path.dart' as p;
 import 'native_files.dart' show nativeIgnoredDirectories;
 
 class NativeDependency {
-  NativeDependency(this.ecosystem, this.name, this.version, this.file);
+  NativeDependency(this.ecosystem, this.name, this.version, this.file,
+      {this.buildOnly = false, this.line, this.snippet});
 
   /// OSV ecosystem: `Maven`, `npm` or `SwiftURL`.
   final String ecosystem;
@@ -20,7 +21,21 @@ class NativeDependency {
 
   /// Where it was found, relative to the project.
   final String file;
+
+  /// Used only to build the app, never packaged in it: the Gradle
+  /// `buildscript` classpath (Gradle and Kotlin plugins), annotation
+  /// processors (`kapt`, `ksp`) and `compileOnly` libraries.
+  final bool buildOnly;
+
+  /// Line of the declaration in [file], when it is a Gradle build file.
+  final int? line;
+
+  /// The declaration itself, when it is a Gradle build file.
+  final String? snippet;
 }
+
+/// Gradle configurations whose libraries never reach the app.
+const _buildOnlyConfigurations = {'classpath', 'kapt', 'ksp', 'compileOnly'};
 
 /// Exact versions only: ranges, `+`, variables and snapshots are skipped.
 final _exact = RegExp(r'^\d+(?:\.\d+)*(?:[-.][\w.]+)?$');
@@ -83,11 +98,20 @@ List<(String, String)> dependencyFiles(String root,
 /// The dependencies declared in [files] (from [dependencyFiles]).
 List<NativeDependency> parseNativeDependencies(List<(String, String)> files) {
   final out = <NativeDependency>[];
-  final seen = <String>{};
-  void add(String ecosystem, String name, String version, String file) {
+  final seen = <String, int>{};
+  void add(String ecosystem, String name, String version, String file,
+      {bool buildOnly = false, int? line, String? snippet}) {
     if (name.isEmpty || !_isExact(version)) return;
-    if (seen.add('$ecosystem|$name|$version')) {
-      out.add(NativeDependency(ecosystem, name, version, file));
+    final d = NativeDependency(ecosystem, name, version, file,
+        buildOnly: buildOnly, line: line, snippet: snippet);
+    final key = '$ecosystem|$name|$version';
+    final at = seen[key];
+    if (at == null) {
+      seen[key] = out.length;
+      out.add(d);
+    } else if (out[at].buildOnly && !buildOnly) {
+      // The same version is also shipped: that is the one that matters.
+      out[at] = d;
     }
   }
 
@@ -118,14 +142,23 @@ List<NativeDependency> parseNativeDependencies(List<(String, String)> files) {
     switch (name) {
       case 'build.gradle' || 'build.gradle.kts':
         for (final m in RegExp(
-                r'''\b(?:implementation|api|compileOnly|runtimeOnly|kapt|ksp|classpath|releaseImplementation|platform)\s*\(?\s*["']([\w.\-]+):([\w.\-]+):([^"'\s]+)["']''')
+                r'''\b(implementation|api|compileOnly|runtimeOnly|kapt|ksp|classpath|releaseImplementation|platform)\s*\(?\s*["']([\w.\-]+):([\w.\-]+):([^"'\s]+)["']''')
             .allMatches(text)) {
-          var version = m[3]!;
+          var version = m[4]!;
           // `$okhttpVersion`, `${okhttp_version}`, `${rootProject.ext.okhttp}`.
           final ref =
               RegExp(r'^\$\{?(?:[\w]+\.)*(\w+)\}?$').firstMatch(version);
           if (ref != null) version = variables[ref[1]!] ?? '';
-          add('Maven', '${m[1]}:${m[2]}', version, file);
+          final start = text.lastIndexOf('\n', m.start) + 1;
+          final end = text.indexOf('\n', m.end);
+          final declaration =
+              text.substring(start, end < 0 ? text.length : end).trim();
+          add('Maven', '${m[2]}:${m[3]}', version, file,
+              buildOnly: _buildOnlyConfigurations.contains(m[1]),
+              line: '\n'.allMatches(text.substring(0, m.start)).length + 1,
+              snippet: declaration.length > 140
+                  ? '${declaration.substring(0, 137)}...'
+                  : declaration);
         }
       case 'gradle.lockfile':
         for (final m
@@ -145,7 +178,59 @@ List<NativeDependency> parseNativeDependencies(List<(String, String)> files) {
         _packageResolved(text).forEach((n, v) => add('SwiftURL', n, v, file));
     }
   }
-  return out;
+  return _withoutOverriddenPluginVersions(out);
+}
+
+/// Gradle ships one version of a library: the highest one asked for. So when
+/// the Flutter app's own Gradle files (under `android/`) ask for a library a
+/// plugin also uses, at a higher version, the plugin's lower version never
+/// reaches the app and is not looked up.
+List<NativeDependency> _withoutOverriddenPluginVersions(
+    List<NativeDependency> deps) {
+  bool shipped(NativeDependency d) =>
+      d.ecosystem == 'Maven' &&
+      !d.buildOnly &&
+      p.basename(d.file).startsWith('build.gradle');
+  final appVersion = <String, String>{};
+  for (final d in deps) {
+    if (!shipped(d) || !d.file.startsWith('android/')) continue;
+    final current = appVersion[d.name];
+    if (current == null || compareVersions(d.version, current) > 0) {
+      appVersion[d.name] = d.version;
+    }
+  }
+  if (appVersion.isEmpty) return deps;
+  return [
+    for (final d in deps)
+      if (!(shipped(d) &&
+          d.file.startsWith('package:') &&
+          appVersion[d.name] != null &&
+          compareVersions(d.version, appVersion[d.name]!) < 0))
+        d
+  ];
+}
+
+/// Compares Maven-style versions part by part: `33.5.0-android` <
+/// `33.7.2-android`, `1.10` > `1.9`. Numbers sort before words.
+int compareVersions(String a, String b) {
+  final pa = a.split(RegExp(r'[.\-]'));
+  final pb = b.split(RegExp(r'[.\-]'));
+  for (var i = 0; i < pa.length || i < pb.length; i++) {
+    // A missing part is 0: `1.10` == `1.10.0`.
+    final xa = i < pa.length ? pa[i] : '0';
+    final xb = i < pb.length ? pb[i] : '0';
+    final na = int.tryParse(xa);
+    final nb = int.tryParse(xb);
+    final c = na != null && nb != null
+        ? na.compareTo(nb)
+        : na != null
+            ? -1
+            : nb != null
+                ? 1
+                : xa.compareTo(xb);
+    if (c != 0) return c;
+  }
+  return 0;
 }
 
 /// `[libraries]` of a Gradle version catalog, with `version.ref` resolved.

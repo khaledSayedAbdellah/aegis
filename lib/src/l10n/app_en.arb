@@ -5082,6 +5082,15 @@
   "@podsNotChecked": {
     "description": "rules/dependency_rules.dart: AEG-C01 CocoaPods note."
   },
+  "buildOnlyAdvisories": "{count} of these dependencies are used only to build the app (Gradle buildscript classpath, kapt, ksp, compileOnly) and are not packaged in it, so they count as low: their advisories concern the build machine. The other findings take the severity of their advisory, at most high.",
+  "@buildOnlyAdvisories": {
+    "description": "rules/dependency_rules.dart: AEG-C01 note on build-only dependencies.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
   "oldLibraryApkTitle": "Outdated C library inside the APK",
   "@oldLibraryApkTitle": {
     "description": "rules/native_library_rules.dart: old C libraries."

@@ -1,4 +1,6 @@
+import 'package:aegis/src/model.dart';
 import 'package:aegis/src/project/native_dependencies.dart';
+import 'package:aegis/src/rules/dependency_rules.dart';
 import 'package:test/test.dart';
 
 List<String> parse(String file, String text) => [
@@ -120,5 +122,113 @@ dependencies {
       'com.google.code.gson:gson 2.8.5',
       'com.squareup.okio:okio 2.8.0',
     ]);
+  });
+
+  test('Gradle: build-only configurations, line and declaration', () {
+    final deps = parseNativeDependencies([
+      (
+        'package:sensors_plus/android/build.gradle.kts',
+        '''
+buildscript {
+    dependencies {
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.0")
+    }
+}
+dependencies {
+    implementation("com.google.guava:guava:33.5.0-android")
+    kapt("com.google.dagger:dagger-compiler:2.50")
+    ksp("androidx.room:room-compiler:2.6.1")
+    compileOnly("javax.annotation:jsr250-api:1.0")
+}
+'''
+      ),
+    ]);
+    expect([
+      for (final d in deps) '${d.name} ${d.buildOnly}'
+    ], [
+      'org.jetbrains.kotlin:kotlin-gradle-plugin true',
+      'com.google.guava:guava false',
+      'com.google.dagger:dagger-compiler true',
+      'androidx.room:room-compiler true',
+      'javax.annotation:jsr250-api true',
+    ]);
+    expect(deps.first.line, 3);
+    expect(deps.first.snippet,
+        'classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.0")');
+    expect(deps[1].line, 7);
+  });
+
+  test('Gradle: a version also shipped is not build-only', () {
+    final deps = parseNativeDependencies([
+      ('a/build.gradle', "classpath 'com.example:lib:1.0.0'\n"),
+      ('b/build.gradle', "implementation 'com.example:lib:1.0.0'\n"),
+    ]);
+    expect(deps.single.buildOnly, isFalse);
+    expect(deps.single.file, 'b/build.gradle');
+  });
+
+  test('Gradle: the app asking for a higher version hides the plugin one', () {
+    List<String> run(String app) => [
+          for (final d in parseNativeDependencies([
+            (
+              'package:camera_android_camerax/android/build.gradle',
+              '''
+buildscript { dependencies { classpath "com.example:tool:1.0.0" } }
+dependencies {
+    implementation("com.google.guava:guava:33.5.0-android")
+    implementation("com.example:other:2.0.0")
+}
+'''
+            ),
+            ('android/app/build.gradle', app),
+          ]))
+            '${d.file.split('/').first} ${d.name} ${d.version}'
+        ];
+    // Higher in the app: the plugin's version never ships.
+    expect(
+        run('dependencies {\n'
+            '  implementation("com.google.guava:guava:33.7.2-android")\n'
+            '  classpath "com.example:tool:2.0.0"\n'
+            '}\n'),
+        [
+          'package:camera_android_camerax com.example:tool 1.0.0',
+          'package:camera_android_camerax com.example:other 2.0.0',
+          'android com.google.guava:guava 33.7.2-android',
+          'android com.example:tool 2.0.0',
+        ]);
+    // Lower or equal in the app: Gradle still picks the plugin's version.
+    expect(
+        run('implementation("com.google.guava:guava:33.0.0-android")\n'),
+        contains('package:camera_android_camerax com.google.guava:guava '
+            '33.5.0-android'));
+  });
+
+  test('compareVersions', () {
+    expect(compareVersions('33.5.0-android', '33.7.2-android'), lessThan(0));
+    expect(compareVersions('1.10', '1.9'), greaterThan(0));
+    expect(compareVersions('1.10', '1.10.0'), 0);
+    expect(compareVersions('2.0.0', '2.0.0'), 0);
+  });
+
+  test('AEG-C01 severity from the advisory', () {
+    Map<String, Object?> record(String? rating) => {
+          'id': 'GHSA-x',
+          if (rating != null) 'database_specific': {'severity': rating}
+        };
+    expect(advisorySeverity(record('MODERATE')), Severity.medium);
+    expect(advisorySeverity(record('critical')), Severity.critical);
+    expect(advisorySeverity(record('LOW')), Severity.low);
+    expect(advisorySeverity(record(null)), isNull);
+    expect(advisorySeverity('nope'), isNull);
+
+    Severity sev(List<Severity?> a, {bool buildOnly = false}) =>
+        dependencySeverity(buildOnly: buildOnly, advisories: a);
+    expect(sev([Severity.medium]), Severity.medium);
+    expect(sev([Severity.low, Severity.medium]), Severity.medium);
+    // Never above the rule's high; an unrated advisory counts as high.
+    expect(sev([Severity.critical]), Severity.high);
+    expect(sev([null, Severity.low]), Severity.high);
+    // Build tools are low whatever their advisory says.
+    expect(sev([Severity.critical], buildOnly: true), Severity.low);
   });
 }
