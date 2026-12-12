@@ -1,3 +1,9 @@
+## 2.0.1
+
+Documentation only: the rules, the score and the CLI are those of 2.0.0.
+
+* The report screenshots on GitHub and pub.dev show a current report. The old ones were from 0.12.0 and listed rules that 2.0.0 removed.
+
 ## 2.0.0
 
 Runtime protection (RASP) is judged only by running the app, never by reading code. Options that had no effect are gone.

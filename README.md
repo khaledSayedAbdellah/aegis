@@ -11,14 +11,14 @@ Most scanners look for a RASP package in your code. aegis runs the app you ship 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/main/doc/images/report-dark.png">
-    <img src="https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/main/doc/images/report-light.png" alt="aegis HTML report: a security score of 40 (D), the score of each MASVS category, and the findings with where they are, why they matter and how to fix them" width="760">
+    <img src="https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/main/doc/images/report-light.png" alt="aegis HTML report: a security score of 44 (D), the score of each MASVS category, and the findings with where they are, why they matter and how to fix them" width="760">
   </picture>
 </p>
 
 `aegis run` writes this report as HTML and PDF next to the terminal output:
 
 ```text
-🛡  Aegis security audit  ·  aegis 2.0.0
+🛡  Aegis security audit  ·  aegis 2.0.1
 ────────────────────────────────────────────────────────────────
 Project: my_bank
 MAS profile: L2+R
@@ -98,7 +98,7 @@ Other sources, when you need them:
 
 ```bash
 # A specific released version
-dart pub global activate aegis 2.0.0
+dart pub global activate aegis 2.0.1
 
 # Your local clone: every change in the clone is used right away, no reinstall
 dart pub global activate --source path ~/path/to/aegis
@@ -702,12 +702,12 @@ resources:
     type: github
     endpoint: <your GitHub service connection>
     name: khaledSayedAbdellah/aegis
-    ref: refs/tags/v2.0.0
+    ref: refs/tags/v2.0.1
 
 steps:
 - template: ci/azure-pipelines/aegis-steps.yml@aegis
   parameters:
-    aegisVersion: 2.0.0   # installed from pub.dev; keep it equal to the ref above
+    aegisVersion: 2.0.1   # installed from pub.dev; keep it equal to the ref above
     failOn: high
 ```
 
