@@ -21,8 +21,8 @@ class SigningCert {
 
   late final List<int> _sha256 = sha256.convert(der).bytes;
 
-  /// Base64 of the SHA-256 digest: the format freeRASP expects in
-  /// `signingCertHashes`.
+  /// Base64 of the SHA-256 digest: the form RASP packages take the
+  /// signing certificate in.
   String get sha256Base64 => base64.encode(_sha256);
 
   /// `AB:CD:...` form, as shown by keytool and the Play Console.

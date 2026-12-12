@@ -56,7 +56,7 @@ class SetupPlan {
   /// Missing, only the person can install them.
   final List<ToolCheck> manual;
 
-  /// Not needed now (bundletool without `--aab`).
+  /// Not needed now (bundletool, unless Android setup asks for it).
   final List<ToolCheck> optional;
 
   /// Installable, but a dependency is missing and not installed this run:

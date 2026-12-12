@@ -45,9 +45,6 @@ void main() {
               'AEG-D16', 'AEG-D17', 'AEG-D19', 'AEG-D20',
             }.contains(r.meta.id)),
         isFalse);
-    // Native apps get the runtime protection rule too: this one has none.
-    expect(result(r, 'AEG-P01').findings.single.message,
-        startsWith('Android: no RASP package or SDK'));
   });
   test('native Swift, Objective-C, Objective-C++ and plist need no pubspec',
       () async {

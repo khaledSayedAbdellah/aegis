@@ -76,7 +76,7 @@ ArgParser auditParser({bool run = false}) => _iosOptions(
           defaultsTo: true,
           help:
               'Run "flutter pub get" (or "dart pub get") when the dependencies are not resolved, '
-              'so AEG-P01 can read the native code of the packages. With a pubspec.lock it runs '
+              'so AEG-C01 can read the native dependencies of the packages. With a pubspec.lock it runs '
               'with --enforce-lockfile and never changes it.')
       ..addFlag('verbose',
           abbr: 'v',
@@ -151,10 +151,6 @@ ArgParser initParser() => ArgParser()
 
 ArgParser toolsParser({bool setup = false}) {
   final a = ArgParser()
-    ..addOption('lang',
-        abbr: 'l',
-        allowed: ['en', 'ar'],
-        help: 'Compatibility option; terminal output is always English.')
     ..addFlag('ios',
         negatable: false,
         help: 'Check or prepare the iOS probe tools on macOS.')
@@ -172,9 +168,6 @@ ArgParser toolsParser({bool setup = false}) {
       ..addFlag('both',
           negatable: false,
           help: 'Prepare Android first, then iOS (requires macOS for iOS).')
-      ..addFlag('aab',
-          negatable: false,
-          help: 'Compatibility alias for --android (includes bundletool).')
       ..addFlag('remove',
           negatable: false,
           help: "Delete what aegis installed under ~/.aegis and exit.");
@@ -211,14 +204,11 @@ ArgParser _iosOptions(ArgParser parser, {bool hide = false}) => parser
           'Matching Simulator .app (automatically built from the Flutter project when missing or mismatched).');
 
 ArgParser probeParser() => _iosOptions(ArgParser()
-  ..addOption('lang',
-      abbr: 'l',
-      allowed: ['en', 'ar'],
-      help: 'Compatibility option; terminal output is always English.')
   ..addOption('project',
       help:
           "The app's Flutter project, for its aegis.yaml (default: found from the APK's location).")
   ..addOption('profile',
+      abbr: 'p',
       help: "MAS profile (default: the project's aegis.yaml, else L1).")
   ..addOption('probe-cert-sha256',
       help: 'Expected app signing certificate SHA-256 for --probe-apk (hex).')

@@ -1,3 +1,43 @@
+## 2.0.0
+
+Runtime protection (RASP) is judged only by running the app, never by reading code. Options that had no effect are gone.
+
+* Removed the rules that looked for runtime protection in the source or in the classes of the built app: `AEG-P01` (RASP present), `AEG-P02` (freeRASP startup), `AEG-P03` (freeRASP configuration), `AEG-P04` (freeRASP callbacks) and `AEG-B10` (freeRASP signing hashes). There are many packages, and their names and APIs change: freeRASP 9.0.0 renamed `signingCertHashes`, `bundleIds` and `teamId`, so a correct setup was reported as a high problem. The resilience probe (`AEG-R01`–`AEG-R08`) is unchanged and gives the verdict. Scores can go up after this update when the probe does not run.
+* New manual check `AEG-M09`: a MAS-R report without a probe result says that runtime protection was not tested and how to test it. Its score is marked provisional, unless the probe was turned off with `--no-probe`. `--strict` and exit codes don't change.
+* `rasp:` in `aegis.yaml` is not read any more and can be deleted: aegis says so when it finds it. The removed rule ids are ignored in `aegis.yaml`, with a message, and in baselines.
+
+Fixed:
+
+* Healthy apps no longer end as an incomplete audit, which made `--strict` fail and `--update-baseline` refuse to write:
+  * `AEG-A12` knows the protection level of Android's own permissions and of the Google Play services ones. Every Flutter release APK has a component protected by `android.permission.DUMP`, which was reported as unknown. It also reports exported components protected only by a normal or dangerous platform permission such as `INTERNET`.
+  * `AEG-S01`: the `windows/` and `linux/` runners of a Flutter project are outside the mobile audit.
+  * `AEG-A13`: App Links are listed as not tested, instead of incomplete, without the signed APK or with `--offline`. A `*.example.com` host is checked on `example.com`, and up to 32 hosts are checked instead of 8.
+  * `AEG-A02`: backup rules are listed for review.
+  * `AEG-A01`: Flutter plugin packages have no Android app to read.
+* `AEG-P12` and `AEG-P15`: a `//` inside a string of a Firebase rules file (`'https://...'`) hid the rules after it, so rules open to everyone could pass. In `database.rules.json` it made the file unreadable.
+* `--update-baseline` names the incomplete checks when it refuses.
+* `aegis probe` uses the same two emulators as `aegis run`. It started only the rooted one, so the root check (`AEG-R01`) never reached a verdict unless `--control-avd` and `--root-avd` were given.
+* `AEG-P10` judges only commands that build a release. Comments, text that mentions the command (`echo`, a step's `name:`) and `--debug`, `--profile` and `--simulator` builds were reported too, often with the line of another command, and only the first of several commands on one line was read.
+* `AEG-C01`:
+  * The names of private packages are no longer sent to OSV. Packages that a lock file says come from a host that isn't public (a company pub server or npm registry) are listed as not checked, with their hosts. `AEG-C03` doesn't ask pub.dev about them either. New in `aegis.yaml`: `private_packages`, for names that are never sent, and `package_mirrors`, for hosts that mirror pub.dev or npm. If your lock files point at a company proxy, add it to `package_mirrors` to keep its packages checked.
+  * npm: every installed version of a package is looked up, not only the last one in the lock file, which could hide a vulnerable copy. Packages that `package-lock.json` marks `dev` are low, like other build-only libraries. A package installed under another name is looked up by its real one.
+  * Gradle: commented-out dependencies are not read. They were reported, and a higher version in a comment hid the one a plugin really ships. The same for Firebase libraries in `AEG-P05`.
+* Findings point at the right line when a comment, another build type or another element has the same text, so `aegis:ignore` and `--changed-since` work for them: `AEG-A01` to `AEG-A10` and `AEG-A17` in the manifest, `build.gradle` and the network security config, and `AEG-I01`, `AEG-I02` and `AEG-I04` in `Info.plist`.
+* `AEG-A15` and `AEG-A17` read `targetSdk` and `minSdk` from a commented-out line of `build.gradle`, so a problem could be reported that isn't there, or a real one missed. `AEG-A01` did the same with `android:debuggable` in a comment of the release manifest.
+* `--changed-since`: an added line starting with `++ ` was read as a file name, and git's `diff.mnemonicPrefix` setting hid every changed file.
+
+Mistakes that were ignored are errors now (exit code 2), since they could turn a CI check off without a word:
+
+* `aegis.yaml`: an unknown setting (`fial_on:`), a `fail_on`, `min_score`, `lang` or rule severity that isn't valid, and `scan_packages` or `keep_emulators` that isn't `true` or `false`. `fail_on` also takes `none`.
+* An option written before the command, such as `aegis --fail-on high run`: write it after `run`. The same for an option the command doesn't have.
+
+Removed, so check scripts that use them:
+
+* Dart API: `raspPackages` and `notProtection` of `AegisConfig`.
+* `aegis setup --aab`: use `--android`, which did the same.
+* `--lang` on `aegis setup`, `aegis doctor` and `aegis probe`: it had no effect, their output is always English. It stays on `aegis`, `aegis run` and `aegis init`, for the report files.
+* GitHub Action: 2.x releases move the tag `v2`. `aegis-action@v1` stays on aegis 1.0.7; use `@v2` to update.
+
 ## 1.0.7
 
 AEG-C01 rates each vulnerable dependency by its advisory, and libraries that only build the app no longer cap the score.

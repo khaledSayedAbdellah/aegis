@@ -68,7 +68,9 @@ are 30,000 entries, directory depth 24, 4 MiB per file and 64 MiB total.
 
 Vue/Svelte single-file components and C#/F#/C++/QML are currently unsupported:
 .NET MAUI/Xamarin, Unity and Qt must not be described as fully supported. Their
-discovered inputs make AEG-S01 incomplete, so the score is provisional. Supporting
+discovered inputs make AEG-S01 incomplete, so the score is provisional. The
+`windows/` and `linux/` runners next to a `pubspec.yaml` are outside the mobile
+audit: they are listed, and don't make it incomplete. Supporting
 a framework's JS/TS files does not mean all its templates/configuration are parsed.
 npm/pnpm/yarn, Gradle/Maven and CocoaPods/SPM vulnerability advisories are not
 covered by the existing Pub dependency audit. The coverage note states this.

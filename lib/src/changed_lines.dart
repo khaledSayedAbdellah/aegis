@@ -55,7 +55,8 @@ class ChangedLines {
             'count as changes.';
     final diff = git([
       'diff', '--relative', '--unified=0', '--no-color', '--no-ext-diff', //
-      '--no-renames', from, '--',
+      // Whatever diff.mnemonicPrefix or diff.noprefix say.
+      '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', from, '--',
     ]);
     if (diff.exitCode != 0) {
       throw FormatException(
@@ -82,28 +83,34 @@ class ChangedLines {
     final out = <String, Set<int>?>{};
     String? file;
     var isNew = false;
+    // After the first hunk, a line starting with `+++ ` is an added line whose
+    // own text starts with `++ `, not a file name.
+    var inHunks = false;
     final hunk = RegExp(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@');
     for (final line in diff.split('\n')) {
       if (line.startsWith('diff --git ')) {
         file = null;
         isNew = false;
+        inHunks = false;
       } else if (line.startsWith('new file mode')) {
         isNew = true;
-      } else if (line.startsWith('+++ ')) {
+      } else if (line.startsWith('@@ ')) {
+        inHunks = true;
+        final lines = out[file];
+        final m = hunk.firstMatch(line);
+        if (lines == null || m == null) continue;
+        final start = int.parse(m[1]!);
+        final count = m[2] == null ? 1 : int.parse(m[2]!);
+        for (var i = 0; i < count; i++) {
+          lines.add(start + i);
+        }
+      } else if (!inHunks && line.startsWith('+++ ')) {
         final path = line.substring(4).trim();
         if (path == '/dev/null') {
           file = null;
         } else {
           file = path.startsWith('b/') ? path.substring(2) : path;
           out[file] = isNew ? null : <int>{};
-        }
-      } else if (file != null && out[file] != null) {
-        final m = hunk.firstMatch(line);
-        if (m == null) continue;
-        final start = int.parse(m[1]!);
-        final count = m[2] == null ? 1 : int.parse(m[2]!);
-        for (var i = 0; i < count; i++) {
-          out[file]!.add(start + i);
         }
       }
     }

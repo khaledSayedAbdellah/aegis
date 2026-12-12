@@ -68,7 +68,7 @@ void main() {
         containsAll(['android-sdk', 'cmdline-tools']));
   });
 
-  test('bundletool only when --aab made it installable', () async {
+  test('bundletool only when Android setup asks for it', () async {
     final without = Setup(Toolchain(studioMac()))
         .buildPlan(await Toolchain(studioMac()).checkAll());
     expect(without.steps.map((s) => s.id), isNot(contains('bundletool')));

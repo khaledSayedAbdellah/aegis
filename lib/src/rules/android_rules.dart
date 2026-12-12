@@ -10,24 +10,38 @@ import 'package:xml/xml.dart';
 
 import '../model.dart';
 import '../project.dart';
+import '../security/xml_lines.dart';
 import '../util.dart';
 import 'rule.dart';
 
 const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
 
-/// Body of `buildTypes { release { ... } }` (Groovy or Kotlin DSL).
-String? _releaseBlock(String gradle) {
+/// Body of `buildTypes { release { ... } }` (Groovy or Kotlin DSL) without its
+/// comments, and the offset in [gradle] where it starts.
+({String body, int offset})? _releaseBlock(String gradle) {
   final text = stripCComments(gradle);
   final buildTypes = findBlock(text, 'buildTypes');
   if (buildTypes == null) return null;
   final bt = buildTypes.body;
   final direct = findBlock(bt, 'release');
-  if (direct != null) return direct.body;
+  if (direct != null) {
+    return (body: direct.body, offset: buildTypes.offset + direct.offset);
+  }
   final m =
       RegExp(r'''getByName\s*\(\s*["']release["']\s*\)\s*\{''').firstMatch(bt);
   if (m == null) return null;
   final close = matchingBrace(bt, m.end - 1);
-  return close == null ? null : bt.substring(m.end, close);
+  return close == null
+      ? null
+      : (body: bt.substring(m.end, close), offset: buildTypes.offset + m.end);
+}
+
+/// Line of the first [pattern] in the release build type, or null. The same
+/// setting may also be in a comment or in another build type.
+int? _releaseLine(String gradle, RegExp pattern) {
+  final release = _releaseBlock(gradle);
+  final m = release == null ? null : pattern.firstMatch(release.body);
+  return m == null ? null : lineAt(gradle, release!.offset + m.start);
 }
 
 class DebuggableRule extends Rule {
@@ -57,6 +71,9 @@ class DebuggableRule extends Rule {
     if (m == null && !project.hasAndroid) {
       return RuleCheck.notApplicable('No Android project');
     }
+    if (m == null && project.isFlutterPlugin) {
+      return RuleCheck.notApplicable('A Flutter plugin has no Android app');
+    }
     if (m == null ||
         project.androidManifestXml?.rootElement.name.local != 'manifest') {
       return RuleCheck.incompleteLocalized(
@@ -65,7 +82,7 @@ class DebuggableRule extends Rule {
     final out = <Finding>[];
     final app = firstElement(project.androidManifestXml!, 'application');
     if (app != null && androidAttr(app, 'debuggable') == 'true') {
-      out.add(inFile(m.path, lineOfFirst(m.text, 'android:debuggable'),
+      out.add(inFile(m.path, xmlLine(m.text, app, 'debuggable'),
           En.androidRulesAndroidDebuggableTrueIsSetInTheMainManifest,
           messageAr:
               Ar.androidRulesAndroidDebuggableTrueIsSetInTheMainManifest));
@@ -77,12 +94,15 @@ class DebuggableRule extends Rule {
       final file = File(p.join(project.root, rel));
       if (file.existsSync()) {
         final text = file.readAsStringSync();
-        final line =
-            RegExp(r'android:debuggable\s*=\s*"true"').firstMatch(text);
-        if (line != null) {
-          out.add(inFile(
-              rel,
-              '\n'.allMatches(text.substring(0, line.start)).length + 1,
+        XmlElement? release;
+        try {
+          release = firstElement(XmlDocument.parse(text), 'application');
+        } on XmlException {
+          return RuleCheck.incompleteLocalized(
+              En.androidManifestUnreadable, Ar.androidManifestUnreadable, out);
+        }
+        if (release != null && androidAttr(release, 'debuggable') == 'true') {
+          out.add(inFile(rel, xmlLine(text, release, 'debuggable'),
               En.releaseManifestDebuggable,
               messageAr: Ar.releaseManifestDebuggable));
         }
@@ -90,14 +110,11 @@ class DebuggableRule extends Rule {
     }
     final g = project.appGradle;
     if (g != null) {
-      final release = _releaseBlock(g.text);
-      if (release != null &&
-          RegExp(r'(isDebuggable\s*=\s*true|debuggable\s*(=\s*)?true)')
-              .hasMatch(release)) {
+      final line = _releaseLine(g.text,
+          RegExp(r'(isDebuggable\s*=\s*true|debuggable\s*(=\s*)?true)'));
+      if (line != null) {
         out.add(inFile(
-            g.path,
-            lineOfFirst(g.text, RegExp(r'[dD]ebuggable\s*(=\s*)?true')),
-            En.androidRulesTheReleaseBuildTypeIsDebuggable,
+            g.path, line, En.androidRulesTheReleaseBuildTypeIsDebuggable,
             messageAr: Ar.androidRulesTheReleaseBuildTypeIsDebuggable));
       }
     }
@@ -139,12 +156,14 @@ class AllowBackupRule extends Rule {
     final hasRules = androidAttr(app, 'dataExtractionRules') != null ||
         androidAttr(app, 'fullBackupContent') != null;
     if (hasRules) {
-      return RuleCheck.incompleteLocalized(
+      // Which files are sensitive is the app's knowledge: the rules are listed
+      // by AEG-N05 for review, which is not an unfinished check.
+      return RuleCheck.evidenceOnly(
           En.platformBackupReferenceOnly, Ar.platformBackupReferenceOnly);
     }
     if (v == 'true') {
       return RuleCheck([
-        inFile(m.path, lineOfFirst(m.text, 'android:allowBackup'),
+        inFile(m.path, xmlLine(m.text, app, 'allowBackup'),
             En.androidRulesAndroidAllowbackupTrueWithoutBackupRules,
             messageAr: Ar.androidRulesAndroidAllowbackupTrueWithoutBackupRules)
       ]);
@@ -157,7 +176,7 @@ class AllowBackupRule extends Rule {
       return RuleCheck.notApplicable();
     }
     return RuleCheck([
-      inFile(m.path, lineOfFirst(m.text, '<application'),
+      inFile(m.path, xmlLine(m.text, app),
           En.androidRulesAndroidAllowbackupIsNotSetSoBackupIsEnabled,
           messageAr: Ar.androidRulesAndroidAllowbackupIsNotSetSoBackupIsEnabled)
     ]);
@@ -193,7 +212,7 @@ class CleartextManifestRule extends Rule {
     final app = firstElement(xml, 'application');
     if (app != null && androidAttr(app, 'usesCleartextTraffic') == 'true') {
       return RuleCheck([
-        inFile(m.path, lineOfFirst(m.text, 'usesCleartextTraffic'),
+        inFile(m.path, xmlLine(m.text, app, 'usesCleartextTraffic'),
             En.androidRulesAndroidUsescleartexttrafficTrueIsSet,
             messageAr: Ar.androidRulesAndroidUsescleartexttrafficTrueIsSet)
       ]);
@@ -243,7 +262,7 @@ class NetworkSecurityConfigRule extends Rule {
         if (e.getAttribute('cleartextTrafficPermitted') == 'true') {
           out.add(inFile(
               f.path,
-              lineOfFirst(f.text, 'cleartextTrafficPermitted="true"'),
+              xmlLine(f.text, e, 'cleartextTrafficPermitted'),
               En.androidRulesCleartexttrafficpermittedTrueAllowsHttp(tag: tag),
               messageAr: Ar.androidRulesCleartexttrafficpermittedTrueAllowsHttp(
                   tag: tag)));
@@ -256,7 +275,7 @@ class NetworkSecurityConfigRule extends Rule {
           .whereType<XmlElement>()
           .any((a) => a.name.local == 'debug-overrides');
       if (!inDebug) {
-        out.add(inFile(f.path, lineOfFirst(f.text, RegExp(r'src\s*=\s*"user"')),
+        out.add(inFile(f.path, xmlLine(f.text, c, 'src'),
             En.androidRulesUserInstalledCaCertificatesAreTrustedInReleaseBuilds,
             messageAr: Ar
                 .androidRulesUserInstalledCaCertificatesAreTrustedInReleaseBuilds));
@@ -301,7 +320,7 @@ class PinExpirationRule extends Rule {
       if (exp == null) continue;
       final d = DateTime.tryParse(exp);
       if (d != null && d.isBefore(now)) {
-        out.add(inFile(f.path, lineOfFirst(f.text, exp),
+        out.add(inFile(f.path, xmlLine(f.text, s, 'expiration'),
             En.androidRulesPinSetExpiredOn(exp: exp),
             messageAr: Ar.androidRulesPinSetExpiredOn(exp: exp)));
       }
@@ -350,7 +369,7 @@ class ExportedComponentRule extends Rule {
         final name = androidAttr(e, 'name') ?? tag;
         out.add(inFile(
             m.path,
-            lineOfFirst(m.text, name),
+            xmlLine(m.text, e, 'name'),
             En.androidRulesIsExportedWithoutAndroidPermission(
                 tag: tag, name: name),
             messageAr: Ar.androidRulesIsExportedWithoutAndroidPermission(
@@ -406,13 +425,11 @@ class MinifyDisabledRule extends Rule {
   RuleCheck check(Project project, ProfileSet profile) {
     final g = project.appGradle;
     if (g == null) return RuleCheck.notApplicable('No app build.gradle');
-    final release = _releaseBlock(g.text);
-    if (release == null) return RuleCheck([]);
-    final re =
-        RegExp(r'(isMinifyEnabled\s*=\s*false|minifyEnabled\s*(=\s*)?false)');
-    if (re.hasMatch(release)) {
+    final line = _releaseLine(g.text,
+        RegExp(r'(isMinifyEnabled\s*=\s*false|minifyEnabled\s*(=\s*)?false)'));
+    if (line != null) {
       return RuleCheck([
-        inFile(g.path, lineOfFirst(g.text, re),
+        inFile(g.path, line,
             En.androidRulesTheReleaseBuildTypeDisablesR8MinifyenabledFalse,
             messageAr:
                 Ar.androidRulesTheReleaseBuildTypeDisablesR8MinifyenabledFalse)
@@ -446,14 +463,12 @@ class DebugSigningRule extends Rule {
   RuleCheck check(Project project, ProfileSet profile) {
     final g = project.appGradle;
     if (g == null) return RuleCheck.notApplicable('No app build.gradle');
-    final release = _releaseBlock(g.text);
-    if (release == null) return RuleCheck([]);
     final re = RegExp(
         r'''signingConfig\s*(=\s*)?signingConfigs\s*(\.\s*debug\b|\.\s*getByName\s*\(\s*["']debug["']\s*\))''');
-    if (re.hasMatch(release)) {
+    final line = _releaseLine(g.text, re);
+    if (line != null) {
       return RuleCheck([
-        inFile(g.path, lineOfFirst(g.text, re),
-            En.androidRulesReleaseUsesSigningconfigsDebug,
+        inFile(g.path, line, En.androidRulesReleaseUsesSigningconfigsDebug,
             messageAr: Ar.androidRulesReleaseUsesSigningconfigsDebug)
       ]);
     }
@@ -548,7 +563,7 @@ class MinSdkRule extends Rule {
     final v = int.parse(m.group(3)!);
     if (v < 24) {
       return RuleCheck([
-        inFile(g.path, lineOfFirst(g.text, re), En.androidRulesMinsdkIs(v: v),
+        inFile(g.path, lineAt(g.text, m.start), En.androidRulesMinsdkIs(v: v),
             messageAr: Ar.androidRulesMinsdkIs(v: v))
       ]);
     }

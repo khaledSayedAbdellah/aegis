@@ -26,7 +26,6 @@ Future<void> main() async {
     androidProvider: AndroidProvider.debug,
   );
 
-  // AEG-P03: copied from the docs + dev mode in release.
   final config = TalsecConfig(
     androidConfig: AndroidConfig(
       packageName: 'com.aheaditec.freeraspExample',
@@ -37,7 +36,6 @@ Future<void> main() async {
     isProd: false,
   );
 
-  // AEG-P04: detection without reaction.
   final callback = ThreatCallback(
     onPrivilegedAccess: () => print('rooted'),
     onHooks: () {},
@@ -45,7 +43,6 @@ Future<void> main() async {
       debugPrint('debugger');
     },
   );
-  // AEG-P02: listener attached, but Talsec.instance.start(config) is never called.
   Talsec.instance.attachListener(callback);
 
   runApp(const MaterialApp(home: Scaffold()));
@@ -61,7 +58,8 @@ Future<void> login(String user, String password) async {
     ..badCertificateCallback = (cert, host, port) => true;
   client.close();
 
-  final res = await dio.post('/login', data: {'user': user, 'password': password});
+  final res =
+      await dio.post('/login', data: {'user': user, 'password': password});
   final token = res.data['token'] as String;
   print('login ok, token=$token');
 

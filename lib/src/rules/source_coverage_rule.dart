@@ -51,12 +51,21 @@ class SourceCoverageRule extends Rule {
           'frameworks': frameworks,
           'inspectedFilesByExtension': counts,
           'unsupportedFiles': unsupported,
+          'desktopFiles': project.desktopSources,
           'unreadableOrLimitedInputs': project.nativeSourceIssues,
           'analysis': 'lexical-patterns',
           'dependencyVulnerabilityAudit':
               project.nativeOnly ? 'not-supported' : 'pubspec-only',
           'runtimeVerified': false,
         }));
+    if (project.desktopSources.isNotEmpty) {
+      final count = project.desktopSources.length;
+      project.securityEvidence.add(SecurityEvidence(
+          meta.id,
+          project.desktopSources.first,
+          Bilingual(En.sourceDesktopSkipped(count: count),
+              Ar.sourceDesktopSkipped(count: count))));
+    }
     if (unsupported.isNotEmpty ||
         project.nativeSourceIssues.isNotEmpty ||
         counts.isEmpty) {

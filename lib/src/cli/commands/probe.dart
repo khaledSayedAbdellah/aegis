@@ -15,7 +15,7 @@ import '../../binary/locate.dart' show flutterApkDir, projectOf;
 Future<int> probeCommand(ArgResults a) async {
   if (a['help'] as bool) {
     stdout.writeln(
-        'Usage: aegis probe [app.apk|app.aab|app.ipa] [--project DIR] [--profile P] [--only root,hooking] [--lang en|ar]\n');
+        'Usage: aegis probe [app.apk|app.aab|app.ipa] [--project DIR] [--profile P] [--only root,hooking]\n');
     stdout.writeln(
         'Runs the resilience probe on an Android emulator or selected iOS target.');
     stdout.writeln(
@@ -38,6 +38,9 @@ Future<int> probeCommand(ArgResults a) async {
   } on FormatException catch (e) {
     stderr.writeln(e.message);
     return 2;
+  }
+  for (final warning in config.warnings) {
+    stderr.writeln('aegis: $warning');
   }
   final only = (a['only'] as List<String>).toSet();
   final wantsIos = only.contains('jailbreak') ||

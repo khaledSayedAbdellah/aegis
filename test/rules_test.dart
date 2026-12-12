@@ -33,6 +33,182 @@ const manifestHeader =
 
 void main() {
   group('Android', () {
+    test('Gradle findings point at the setting itself', () async {
+      const gradle = '''
+/*
+ * Signing: see the wiki.
+ */
+// minSdkVersion 19
+android {
+  defaultConfig {
+    minSdkVersion 21 // was 19
+  }
+  signingConfigs {
+    release {
+      // storePassword "changeit"
+      storePassword "swordfish-9"
+    }
+  }
+  buildTypes {
+    debug {
+      debuggable true
+      minifyEnabled false
+      signingConfig signingConfigs.debug
+    }
+    release {
+      // minifyEnabled false
+      debuggable true
+      minifyEnabled false
+      signingConfig signingConfigs.debug
+    }
+  }
+}
+''';
+      final r = await audit({
+        'android/app/src/main/AndroidManifest.xml':
+            '$manifestHeader<application/></manifest>',
+        'android/app/build.gradle': gradle,
+      });
+      List<String> lines(String id) => [
+            for (final f in result(r, id).findings)
+              if (f.line != null)
+                '${f.line} ${gradle.split('\n')[f.line! - 1].trim()}'
+          ];
+      expect(lines('AEG-A10'), ['7 minSdkVersion 21 // was 19']);
+      expect(lines('AEG-A09'), ['12 storePassword "swordfish-9"']);
+      expect(lines('AEG-A01'), ['23 debuggable true']);
+      expect(lines('AEG-A07'), ['24 minifyEnabled false']);
+      expect(lines('AEG-A08'), ['25 signingConfig signingConfigs.debug']);
+    });
+
+    test('manifest findings point at the element itself', () async {
+      const manifest = '''
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- android:allowBackup="false" android:debuggable .Open
+       <application usesCleartextTraffic -->
+  <application
+      android:label=" android:debuggable=no"
+      android:allowBackup="true"
+      android:debuggable="true"
+      android:usesCleartextTraffic="true">
+    <activity android:name=".OpenSettings" android:exported="false"/>
+    <activity
+        android:name=".Open"
+        android:exported="true"
+        android:taskAffinity="other"
+        android:launchMode="singleTask"/>
+  </application>
+</manifest>
+''';
+      final r = await audit({
+        'android/app/src/main/AndroidManifest.xml': manifest,
+        'android/app/build.gradle': '''
+android { defaultConfig {
+  // minSdkVersion 30
+  minSdkVersion 24
+} }
+''',
+      });
+      int? line(String id) => result(r, id).findings.single.line;
+      expect(line('AEG-A02'), 6);
+      expect(line('AEG-A01'), 7);
+      expect(line('AEG-A03'), 8);
+      expect(line('AEG-A06'), 11);
+      // minSdk 30 in a comment does not protect from task hijacking.
+      expect(line('AEG-A17'), 11);
+    });
+
+    test('a commented-out debuggable in the release manifest', () async {
+      Future<RuleResult> a01(String release) async => result(
+          await audit({
+            'android/app/src/main/AndroidManifest.xml':
+                '$manifestHeader<application/></manifest>',
+            'android/app/src/release/AndroidManifest.xml': release,
+          }),
+          'AEG-A01');
+      expect(
+          (await a01('$manifestHeader<application>\n'
+                  '<!-- android:debuggable="true" -->\n'
+                  '</application></manifest>'))
+              .status,
+          RuleStatus.passed);
+      final failed = await a01('$manifestHeader\n'
+          "<application\n  android:debuggable='true'/></manifest>");
+      expect(failed.findings.single.line, 3);
+      expect((await a01('<manifest')).status, RuleStatus.incomplete);
+    });
+
+    test('targetSdk in a comment is not read', () async {
+      Future<RuleStatus> a15(String gradle) async => result(
+              await audit({
+                'android/app/src/main/AndroidManifest.xml':
+                    '$manifestHeader<application/></manifest>',
+                'android/app/build.gradle': gradle,
+                'android/app/src/main/kotlin/A.kt': '''
+fun f(c: Context, i: Intent) {
+  val p = PendingIntent.getActivity(c, 0, i, 0)
+}
+''',
+              }),
+              'AEG-A15')
+          .status;
+      expect(await a15('// targetSdkVersion 29\ntargetSdkVersion 35\n'),
+          RuleStatus.passed);
+      expect(await a15('targetSdkVersion 29\n'), RuleStatus.failed);
+    });
+
+    test('network config findings point at their own element', () async {
+      final r = await audit({
+        'android/app/src/main/AndroidManifest.xml': '$manifestHeader'
+            '<application android:networkSecurityConfig="@xml/net"/></manifest>',
+        'android/app/src/main/res/xml/net.xml': '''
+<network-security-config>
+  <!-- cleartextTrafficPermitted="true" 2020-01-01 -->
+  <debug-overrides><trust-anchors>
+    <certificates src="user"/>
+  </trust-anchors></debug-overrides>
+  <base-config cleartextTrafficPermitted='true'>
+    <trust-anchors>
+      <certificates src="user"/>
+    </trust-anchors>
+  </base-config>
+  <domain-config cleartextTrafficPermitted="true">
+    <domain>example.org</domain>
+    <pin-set expiration="2020-01-01"/>
+  </domain-config>
+</network-security-config>
+''',
+      });
+      expect([for (final f in result(r, 'AEG-A04').findings) f.line],
+          unorderedEquals([6, 8, 11]));
+      expect(result(r, 'AEG-A05').findings.single.line, 13);
+    });
+
+    test('Info.plist findings point at the key itself', () async {
+      final r = await audit({
+        'ios/Runner/Info.plist': '''
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<!-- <key>UIFileSharingEnabled</key> <key>NSAllowsArbitraryLoads</key> -->
+<key>Site</key><string>old.example.org</string>
+<key>NSAppTransportSecurity</key><dict>
+  <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
+  <key>NSAllowsArbitraryLoads</key><true/>
+  <key>NSExceptionDomains</key><dict>
+    <key>old.example.org</key><dict>
+      <key>NSExceptionAllowsInsecureHTTPLoads</key><true/>
+    </dict>
+  </dict>
+</dict>
+<key>UIFileSharingEnabled</key><true/>
+</dict></plist>
+''',
+      });
+      expect([for (final f in result(r, 'AEG-I01').findings) f.line], [7, 6]);
+      expect(result(r, 'AEG-I02').findings.single.line, 9);
+      expect(result(r, 'AEG-I04').findings.single.line, 14);
+    });
+
     test('debuggable, backup and cleartext', () async {
       final r = await audit({
         'android/app/src/main/AndroidManifest.xml': '''
@@ -197,88 +373,6 @@ const url = 'http://intranet.corp/api';
   });
 
   group('Protection correctness', () {
-    const raspPubspec =
-        'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  freerasp: ^7.0.0\n';
-
-    test('freeRASP installed but never started', () async {
-      final r = await audit({
-        'pubspec.yaml': raspPubspec,
-        'lib/main.dart':
-            "import 'package:freerasp/freerasp.dart';\nvoid main() {}\n",
-      });
-      expect(result(r, 'AEG-P02').findings, hasLength(2));
-    });
-
-    test('freeRASP wired, configured and reacting', () async {
-      final r = await audit({
-        'pubspec.yaml': raspPubspec,
-        'android/app/build.gradle.kts':
-            'android { defaultConfig { applicationId = "com.acme.bank" } }',
-        'lib/main.dart': '''
-import 'package:freerasp/freerasp.dart';
-Future<void> main() async {
-  final config = TalsecConfig(
-    androidConfig: AndroidConfig(
-      packageName: 'com.acme.bank',
-      signingCertHashes: ['mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k=', 'Zx9AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcd='],
-    ),
-    isProd: kReleaseMode,
-  );
-  Talsec.instance.attachListener(ThreatCallback(
-    onPrivilegedAccess: _lock,
-    onHooks: () => _lock(),
-    onAppIntegrity: () => exit(0),
-    onDebug: () { secureStorage.deleteAll(); _lock(); },
-    onSimulator: _lock,
-    onUnofficialStore: _lock,
-    onObfuscationIssues: _lock,
-    onDeviceBinding: _lock,
-  ));
-  await Talsec.instance.start(config);
-}
-void _lock() { Navigator.of(ctx).pushReplacementNamed('/blocked'); }
-''',
-      });
-      for (final id in ['AEG-P01', 'AEG-P02', 'AEG-P03', 'AEG-P04']) {
-        expect(result(r, id).status, RuleStatus.passed, reason: id);
-      }
-    });
-
-    test('freeRASP misconfigured and log-only callbacks', () async {
-      final r = await audit({
-        'pubspec.yaml': raspPubspec,
-        'android/app/build.gradle.kts':
-            'android { defaultConfig { applicationId = "com.acme.bank" } }',
-        'lib/main.dart': '''
-import 'package:freerasp/freerasp.dart';
-Future<void> main() async {
-  final config = TalsecConfig(
-    androidConfig: AndroidConfig(packageName: 'com.acme.other', signingCertHashes: []),
-    isProd: false,
-  );
-  Talsec.instance.attachListener(ThreatCallback(
-    onPrivilegedAccess: () => print('root'),
-    onHooks: () {},
-    onAppIntegrity: _log,
-    onDebug: () { debugPrint('dbg'); },
-  ));
-  await Talsec.instance.start(config);
-}
-void _log() { print('tampered'); }
-''',
-      });
-      final cfg = result(r, 'AEG-P03');
-      expect(
-          cfg.findings.map((f) => f.message).join('\n'),
-          allOf(contains('isProd'), contains('com.acme.other'),
-              contains('empty')));
-      final reaction = result(r, 'AEG-P04');
-      expect(
-          reaction.findings.last.message,
-          allOf(contains('onPrivilegedAccess'), contains('onHooks'),
-              contains('onAppIntegrity'), contains('onDebug')));
-    });
-
     group('AEG-P05 App Check', () {
       String pubspec(List<String> packages) =>
           'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n'
@@ -336,11 +430,64 @@ f() => FirebaseAppCheck.instance.activate(
       expect(result(good, 'AEG-P06').status, RuleStatus.passed);
     });
 
+    test('AEG-P10 judges only commands that build a release', () async {
+      Future<List<String>> found(Map<String, String> files) async => [
+            for (final f in result(
+                    await audit({'lib/a.dart': 'void f() {}', ...files}),
+                    'AEG-P10')
+                .findings)
+              '${f.file}:${f.line} ${f.message}'
+          ];
+
+      expect(
+          await found({
+            'scripts/build.sh': r'''
+#!/bin/bash
+# flutter build apk is run by CI
+echo "Run flutter build apk yourself"
+flutter build apk --debug   # quick check
+flutter build ios --simulator && flutter build ipa --profile
+flutter build appbundle \
+  --obfuscate \
+  --split-debug-info=build/symbols
+flutter build apk --release # --obfuscate later
+flutter build apk --debug && flutter build ipa --export-method app-store
+''',
+            '.github/workflows/release.yml': '''
+jobs:
+  build:
+    steps:
+      - name: Run flutter build apk
+        run: flutter build apk --release --obfuscate --split-debug-info=x
+      - run: flutter build appbundle
+''',
+            'Jenkinsfile': '''
+// sh 'flutter build apk'
+sh 'flutter build apk --release'
+''',
+          }),
+          unorderedEquals([
+            'scripts/build.sh:9 "flutter build apk --release" has no --obfuscate.',
+            'scripts/build.sh:10 "flutter build ipa --export-method app-store" '
+                'has no --obfuscate.',
+            '.github/workflows/release.yml:6 "flutter build appbundle" has no '
+                '--obfuscate.',
+            'Jenkinsfile:2 "flutter build apk --release" has no --obfuscate.',
+          ]));
+
+      final none = await audit({
+        'lib/a.dart': 'void f() {}',
+        'scripts/build.sh': '# flutter build apk\nflutter build apk --debug\n',
+      });
+      expect(result(none, 'AEG-P10').status, RuleStatus.notApplicable,
+          reason: 'no release build to judge is not a pass');
+    });
+
     test('profile decides which rules run', () async {
       final l1 = await audit({'lib/a.dart': 'void f() {}'}, profile: 'l1');
-      expect(result(l1, 'AEG-P01').status, RuleStatus.outOfProfile);
+      expect(result(l1, 'AEG-P10').status, RuleStatus.outOfProfile);
       final r = await audit({'lib/a.dart': 'void f() {}'}, profile: 'l1+r');
-      expect(result(r, 'AEG-P01').status, RuleStatus.failed);
+      expect(result(r, 'AEG-P10').status, isNot(RuleStatus.outOfProfile));
     });
   });
 
@@ -354,7 +501,7 @@ f() => FirebaseAppCheck.instance.activate(
         'AEG-I01', 'AEG-I02', 'AEG-I03', 'AEG-I04', //
         'AEG-D01', 'AEG-D02', 'AEG-D03', 'AEG-D04', 'AEG-D05', 'AEG-D06', //
         'AEG-D07', 'AEG-D08', 'AEG-D09', //
-        'AEG-P02', 'AEG-P03', 'AEG-P04', 'AEG-P06', 'AEG-P07', 'AEG-P08',
+        'AEG-P06', 'AEG-P07', 'AEG-P08',
         'AEG-P09', 'AEG-P10', //
         'AEG-C02',
       ]) {

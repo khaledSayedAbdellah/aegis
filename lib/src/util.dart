@@ -125,8 +125,9 @@ bool _insideCommentOrString(String text, int offset) {
   return false;
 }
 
-/// Removes `//` and `/* */` comments from Groovy/Kotlin/Swift-like text,
-/// keeping line breaks so offsets stay on the same lines.
+/// Blanks the `//` and `/* */` comments of Groovy/Kotlin/Swift-like text with
+/// spaces. Line breaks and the length stay, so an offset in the result is the
+/// same place in [text].
 String stripCComments(String text) {
   final b = StringBuffer();
   var i = 0;
@@ -145,14 +146,15 @@ String stripCComments(String text) {
     }
     if (c == '/' && i + 1 < text.length && text[i + 1] == '/') {
       final e = text.indexOf('\n', i);
-      if (e < 0) break;
-      i = e;
+      final end = e < 0 ? text.length : e;
+      b.write(' ' * (end - i));
+      i = end;
       continue;
     }
     if (c == '/' && i + 1 < text.length && text[i + 1] == '*') {
       final e = text.indexOf('*/', i + 2);
       final end = e < 0 ? text.length : e + 2;
-      b.write('\n' * '\n'.allMatches(text.substring(i, end)).length);
+      b.write(text.substring(i, end).replaceAll(RegExp(r'[^\n]'), ' '));
       i = end;
       continue;
     }
@@ -195,4 +197,31 @@ int? parseMenuChoice(String? input, int max) {
   }));
   final n = int.tryParse(ascii);
   return n != null && n >= 1 && n <= max ? n : null;
+}
+
+/// Edit distance up to [limit] (larger distances return limit + 1), where
+/// swapping two neighbouring letters (`keychian`) counts as one edit.
+int editDistance(String a, String b, int limit) {
+  if ((a.length - b.length).abs() > limit) return limit + 1;
+  final d = List.generate(
+      a.length + 1,
+      (i) => List<int>.generate(
+          b.length + 1, (j) => i == 0 ? j : (j == 0 ? i : 0)));
+  for (var i = 1; i <= a.length; i++) {
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      var best = d[i - 1][j] + 1;
+      if (d[i][j - 1] + 1 < best) best = d[i][j - 1] + 1;
+      if (d[i - 1][j - 1] + cost < best) best = d[i - 1][j - 1] + cost;
+      if (i > 1 &&
+          j > 1 &&
+          a[i - 1] == b[j - 2] &&
+          a[i - 2] == b[j - 1] &&
+          d[i - 2][j - 2] + 1 < best) {
+        best = d[i - 2][j - 2] + 1;
+      }
+      d[i][j] = best;
+    }
+  }
+  return d[a.length][b.length];
 }

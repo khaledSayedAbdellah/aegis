@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aegis/aegis.dart';
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:aegis/src/binary/apk.dart' show ApkContext;
 
@@ -79,12 +78,8 @@ void main() {
             'AEG-B07', 'AEG-B08', 'AEG-B09', 'AEG-B11',
           ]));
       expect(result(r, 'AEG-B01').status, RuleStatus.passed);
-      expect(result(r, 'AEG-B10').status, RuleStatus.notApplicable);
       // Original source-only rules still do not run for a standalone APK.
       expect(r.results.any((x) => x.meta.id == 'AEG-D01'), isFalse);
-      // Runtime protection is read from the APK itself.
-      expect(messages(r, 'AEG-P01'),
-          'Android: no RASP SDK and no root detection was found in the APK.');
       expect(r.results.any((x) => x.meta.id == 'AEG-B12'), isTrue);
 
       final secrets = messages(r, 'AEG-B06');
@@ -125,15 +120,10 @@ void main() {
       final r = await apkOnly('secure.apk');
       for (final res in r.results.where(
           (r) => RegExp(r'^AEG-B(?:0[1-9]|1[01])$').hasMatch(r.meta.id))) {
-        if (res.meta.id == 'AEG-B10') {
-          expect(res.status, RuleStatus.notApplicable);
-        } else {
-          expect(res.status, RuleStatus.passed,
-              reason: '${res.meta.id}: ${res.findings.map((f) => f.message)}');
-        }
+        expect(res.status, RuleStatus.passed,
+            reason: '${res.meta.id}: ${res.findings.map((f) => f.message)}');
       }
-      // The fixture is hardened at build level only: it has no RASP.
-      expect(failedIds(r), {'AEG-P01'});
+      expect(failedIds(r), isEmpty);
     });
 
     test('debug build is detected', () async {
@@ -180,62 +170,10 @@ void main() {
       expect(result(r, 'AEG-B07').status, RuleStatus.failed);
       expect(r.manual.map((m) => m.id), isNot(contains('AEG-M05')));
     });
-
-    test('freeRASP signing hash must match the APK certificate', () async {
-      final hash = expected['vulnerable']['sha256Base64'] as String;
-      Future<AuditReport> withHashes(String hashes) async {
-        final dir = Directory.systemTemp.createTempSync('aegis_apk_');
-        addTearDown(() => dir.deleteSync(recursive: true));
-        File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync(
-            'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  freerasp: ^7.0.0\n');
-        final lib = Directory(p.join(dir.path, 'lib'))..createSync();
-        File(p.join(lib.path, 'main.dart')).writeAsStringSync('''
-final config = TalsecConfig(
-  androidConfig: AndroidConfig(
-    packageName: 'com.myshop.app',
-    signingCertHashes: [$hashes],
-  ),
-);
-''');
-        return runAudit(dir.path,
-            apkPath: '$fixtures/vulnerable.apk', config: l2r, offline: true);
-      }
-
-      final wrong =
-          await withHashes("'mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k='");
-      expect(result(wrong, 'AEG-B10').status, RuleStatus.failed);
-      expect(messages(wrong, 'AEG-B10'), contains(hash));
-
-      final right = await withHashes(
-          "'mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k=', '$hash'");
-      expect(result(right, 'AEG-B10').status, RuleStatus.passed);
-
-      // The printed fingerprint through freeRASP's own converter, split over
-      // adjacent literals in a constant, as keytool / Play Console show it.
-      final hex = base64Decode(hash)
-          .map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase())
-          .join(':');
-      final half = hex.length ~/ 2;
-      final converted = await withHashes(
-          "'mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k=', "
-          'hashConverter.fromSha256toBase64(_sha)],\n  ),\n);\n'
-          "const _sha = '${hex.substring(0, half)}' '${hex.substring(half)}';"
-          '\nfinal _unused = [');
-      expect(result(converted, 'AEG-B10').status, RuleStatus.passed);
-
-      // A value aegis can't evaluate might be the right one: no verdict.
-      final unknown = await withHashes(
-          "'mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k=', loadHash()");
-      expect(result(unknown, 'AEG-B10').status, RuleStatus.notApplicable);
-      final built =
-          await withHashes("'mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k=', "
-              'for (final h in kHashes) hashConverter.fromSha256toBase64(h)');
-      expect(result(built, 'AEG-B10').status, RuleStatus.notApplicable);
-    });
   });
 
   group('Reports', () {
-    test('APK facts and the freeRASP hash are shown', () async {
+    test('APK facts and the certificate hash are shown', () async {
       final r = await apkOnly('vulnerable.apk');
       final hash = expected['vulnerable']['sha256Base64'] as String;
       expect(ConsoleReporter(color: false).render(r), contains(hash));

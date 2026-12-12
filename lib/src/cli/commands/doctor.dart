@@ -14,7 +14,7 @@ Future<int> doctorCommand(ArgResults a) async {
   final ios = a['ios'] as bool;
   final m = Msg(terminalLang, ios: ios);
   if (a['help'] as bool) {
-    stdout.writeln('Usage: aegis doctor [--ios] [--lang en|ar]\n');
+    stdout.writeln('Usage: aegis doctor [--ios]\n');
     stdout.writeln(
         'Checks the tools the resilience probe needs. Changes nothing.');
     stdout.writeln('Exit code 0 when everything required is present.\n');

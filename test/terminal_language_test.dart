@@ -56,11 +56,11 @@ void main() {
     final commands = <(List<String>, int, String)>[
       (['init', dir.path, '--profile', 'l1', '--lang', 'ar'], 0, 'Wrote'),
       (['run', dir.path, '--lang', 'ar'], 2, En.runModeRequired),
-      (['setup', '--lang', 'ar'], 2, En.setupPlatformRequired),
-      (['setup', '--help', '--lang', 'ar'], 0, En.setupHelpScope),
-      (['doctor', '--help', '--lang', 'ar'], 0, 'Checks the tools'),
+      (['setup'], 2, En.setupPlatformRequired),
+      (['setup', '--help'], 0, En.setupHelpScope),
+      (['doctor', '--help'], 0, 'Checks the tools'),
       (['--list-rules', '--lang', 'ar'], 0, 'AEG-'),
-      (['probe', '--project', dir.path, '--lang', 'ar'], 2, 'Set'),
+      (['probe', '--project', dir.path], 2, 'Set'),
     ];
     for (final (args, code, message) in commands) {
       final result = await arabicHost(args);

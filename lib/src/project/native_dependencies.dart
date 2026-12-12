@@ -7,12 +7,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:yaml/yaml.dart';
 
+import '../util.dart' show stripCComments;
 import 'native_files.dart' show nativeIgnoredDirectories;
 
 class NativeDependency {
   NativeDependency(this.ecosystem, this.name, this.version, this.file,
-      {this.buildOnly = false, this.line, this.snippet});
+      {this.buildOnly = false, this.line, this.snippet, this.host});
 
   /// OSV ecosystem: `Maven`, `npm` or `SwiftURL`.
   final String ecosystem;
@@ -24,7 +26,8 @@ class NativeDependency {
 
   /// Used only to build the app, never packaged in it: the Gradle
   /// `buildscript` classpath (Gradle and Kotlin plugins), annotation
-  /// processors (`kapt`, `ksp`) and `compileOnly` libraries.
+  /// processors (`kapt`, `ksp`), `compileOnly` libraries, and npm packages
+  /// that package-lock.json marks `"dev": true`.
   final bool buildOnly;
 
   /// Line of the declaration in [file], when it is a Gradle build file.
@@ -32,6 +35,10 @@ class NativeDependency {
 
   /// The declaration itself, when it is a Gradle build file.
   final String? snippet;
+
+  /// The host the package was downloaded from, as its lock file records it.
+  /// Null when the file doesn't say, as in Gradle files.
+  final String? host;
 }
 
 /// Gradle configurations whose libraries never reach the app.
@@ -52,6 +59,7 @@ const _versionFiles = {
   'gradle.lockfile',
   'package-lock.json',
   'yarn.lock',
+  '.yarnrc.yml',
   'Package.resolved',
   'gradle.properties',
 };
@@ -95,15 +103,26 @@ List<(String, String)> dependencyFiles(String root,
   return out;
 }
 
-/// The dependencies declared in [files] (from [dependencyFiles]).
-List<NativeDependency> parseNativeDependencies(List<(String, String)> files) {
+/// The dependencies declared in [sources] (from [dependencyFiles]).
+List<NativeDependency> parseNativeDependencies(List<(String, String)> sources) {
+  // A commented-out dependency isn't one. The text keeps its length, so
+  // offsets are those of the file.
+  final files = [
+    for (final (file, text) in sources)
+      (
+        file,
+        p.basename(file).startsWith('build.gradle')
+            ? stripCComments(text)
+            : text
+      )
+  ];
   final out = <NativeDependency>[];
   final seen = <String, int>{};
   void add(String ecosystem, String name, String version, String file,
-      {bool buildOnly = false, int? line, String? snippet}) {
+      {bool buildOnly = false, int? line, String? snippet, String? host}) {
     if (name.isEmpty || !_isExact(version)) return;
     final d = NativeDependency(ecosystem, name, version, file,
-        buildOnly: buildOnly, line: line, snippet: snippet);
+        buildOnly: buildOnly, line: line, snippet: snippet, host: host);
     final key = '$ecosystem|$name|$version';
     final at = seen[key];
     if (at == null) {
@@ -137,7 +156,7 @@ List<NativeDependency> parseNativeDependencies(List<(String, String)> files) {
     }
   }
 
-  for (final (file, text) in files) {
+  for (final (i, (file, text)) in files.indexed) {
     final name = p.basename(file);
     switch (name) {
       case 'build.gradle' || 'build.gradle.kts':
@@ -151,8 +170,10 @@ List<NativeDependency> parseNativeDependencies(List<(String, String)> files) {
           if (ref != null) version = variables[ref[1]!] ?? '';
           final start = text.lastIndexOf('\n', m.start) + 1;
           final end = text.indexOf('\n', m.end);
-          final declaration =
-              text.substring(start, end < 0 ? text.length : end).trim();
+          final declaration = sources[i]
+              .$2
+              .substring(start, end < 0 ? text.length : end)
+              .trim();
           add('Maven', '${m[2]}:${m[3]}', version, file,
               buildOnly: _buildOnlyConfigurations.contains(m[1]),
               line: '\n'.allMatches(text.substring(0, m.start)).length + 1,
@@ -171,11 +192,24 @@ List<NativeDependency> parseNativeDependencies(List<(String, String)> files) {
           add('Maven', module, version, file);
         });
       case 'package-lock.json':
-        _packageLock(text).forEach((n, v) => add('npm', n, v, file));
+        for (final d in _packageLock(text)) {
+          add('npm', d.name, d.version, file, buildOnly: d.dev, host: d.host);
+        }
       case 'yarn.lock':
-        _yarnLock(text).forEach((n, v) => add('npm', n, v, file));
+        final rc = p.posix.join(p.posix.dirname(file), '.yarnrc.yml');
+        final registries = _yarnRegistries([
+          for (final (f, t) in files)
+            if (p.posix.normalize(f) == p.posix.normalize(rc)) t
+        ].firstOrNull);
+        for (final d in _yarnLock(text)) {
+          add('npm', d.name, d.version, file,
+              host: d.host ??
+                  registries[d.name.split('/').first] ??
+                  registries['']);
+        }
       case 'Package.resolved':
-        _packageResolved(text).forEach((n, v) => add('SwiftURL', n, v, file));
+        _packageResolved(text).forEach(
+            (n, v) => add('SwiftURL', n, v, file, host: n.split('/').first));
     }
   }
   return _withoutOverriddenPluginVersions(out);
@@ -278,8 +312,21 @@ Map<String, String> _catalog(String text) {
   return out;
 }
 
-Map<String, String> _packageLock(String text) {
-  final out = <String, String>{};
+/// One installed npm package. An app can hold several versions of the same
+/// package, so these are lists, not maps by name.
+typedef _NpmPackage = ({String name, String version, bool dev, String? host});
+
+/// The host of a lock file's download [url]: `registry.npmjs.org`, or the
+/// git host of `git+ssh://git@github.com/...`. Null without one.
+String? _hostOf(Object? url) {
+  if (url is! String || url.isEmpty) return null;
+  if (url.startsWith('file:')) return 'local file';
+  final host = Uri.tryParse(url)?.host;
+  return host == null || host.isEmpty ? null : host.toLowerCase();
+}
+
+List<_NpmPackage> _packageLock(String text) {
+  final out = <_NpmPackage>[];
   Object? json;
   try {
     json = jsonDecode(text);
@@ -287,14 +334,27 @@ Map<String, String> _packageLock(String text) {
     return out;
   }
   if (json is! Map) return out;
+  void add(String name, Map<Object?, Object?> value) {
+    final version = value['version'];
+    if (version is! String) return;
+    // `"my-lodash": "npm:lodash@4.17.21"` installs lodash under another name.
+    final alias = RegExp(r'^npm:(@?[^@]+)@(.+)$').firstMatch(version);
+    final real = value['name'];
+    out.add((
+      name: alias?[1] ?? (real is String ? real : name),
+      version: alias?[2] ?? version,
+      dev: value['dev'] == true,
+      host: _hostOf(value['resolved']),
+    ));
+  }
+
   final packages = json['packages'];
   if (packages is Map) {
     packages.forEach((key, value) {
       final k = key.toString();
       final i = k.lastIndexOf('node_modules/');
       if (i < 0 || value is! Map) return;
-      final v = value['version'];
-      if (v is String) out[k.substring(i + 'node_modules/'.length)] = v;
+      add(k.substring(i + 'node_modules/'.length), value);
     });
     return out;
   }
@@ -302,8 +362,7 @@ Map<String, String> _packageLock(String text) {
     if (deps is! Map) return;
     deps.forEach((name, value) {
       if (value is! Map) return;
-      final v = value['version'];
-      if (v is String) out[name.toString()] = v;
+      add(name.toString(), value);
       visit(value['dependencies']);
     });
   }
@@ -312,22 +371,75 @@ Map<String, String> _packageLock(String text) {
   return out;
 }
 
-Map<String, String> _yarnLock(String text) {
-  final out = <String, String>{};
-  String? current;
-  for (final line in text.split('\n')) {
+/// Reads yarn.lock, classic and Berry. It doesn't say which packages are
+/// only for development, so none is marked so.
+List<_NpmPackage> _yarnLock(String text) {
+  final out = <_NpmPackage>[];
+  String? name, version, host;
+  void flush() {
+    if (name != null && version != null) {
+      out.add((name: name!, version: version!, dev: false, host: host));
+    }
+    name = version = host = null;
+  }
+
+  for (final line in const LineSplitter().convert(text)) {
     if (line.isEmpty || line.startsWith('#')) continue;
-    if (!line.startsWith(' ') && line.trimRight().endsWith(':')) {
-      final spec = line.split(',').first.trim().replaceAll('"', '');
-      final at = spec.lastIndexOf('@');
-      current = at > 0 ? spec.substring(0, at) : null;
+    if (!line.startsWith(' ')) {
+      flush();
+      if (line.trimRight().endsWith(':')) name = _yarnName(line);
       continue;
     }
-    final v = RegExp(r'^\s+version:?\s+"?([^"\s]+)"?').firstMatch(line);
-    if (v != null && current != null) {
-      out[current] = v[1]!;
-      current = null;
+    final field = RegExp(r'^  (version|resolved|resolution):?\s+"?([^"\s]+)"?')
+        .firstMatch(line);
+    switch (field?[1]) {
+      case 'version':
+        version = field![2];
+      case 'resolved':
+        host = _hostOf(field![2]);
+      case 'resolution':
+        final url =
+            RegExp(r'__archiveUrl=([^&\s]+)').firstMatch(field![2]!)?[1];
+        if (url != null) host = _hostOf(Uri.decodeComponent(url));
     }
+  }
+  flush();
+  return out;
+}
+
+/// The package of a yarn.lock entry such as `"lodash@^4.0.0", lodash@^4.1.0:`
+/// or `"lodash@npm:^4.0.0":`. Null for the project's own workspaces.
+String? _yarnName(String header) {
+  final spec = header.split(',').first.trim().replaceAll('"', '');
+  final m = RegExp(r'^(@?[^@]+)@(.*)$').firstMatch(spec);
+  if (m == null) return null;
+  final range = m[2]!;
+  if (RegExp(r'^(?:workspace|link|portal):').hasMatch(range)) return null;
+  return RegExp(r'^npm:(@?[^@]+)@').firstMatch(range)?[1] ?? m[1];
+}
+
+/// The registry hosts of a `.yarnrc.yml`: by scope (`@acme`), and the
+/// default one under the empty key.
+Map<String, String> _yarnRegistries(String? text) {
+  final out = <String, String>{};
+  if (text == null) return out;
+  Object? doc;
+  try {
+    doc = loadYaml(text);
+  } catch (_) {
+    return out;
+  }
+  if (doc is! Map) return out;
+  void add(String scope, Object? server) {
+    if (_hostOf(server) case final host?) out[scope] = host;
+  }
+
+  add('', doc['npmRegistryServer']);
+  final scopes = doc['npmScopes'];
+  if (scopes is Map) {
+    scopes.forEach((scope, value) {
+      if (value is Map) add('@$scope', value['npmRegistryServer']);
+    });
   }
   return out;
 }

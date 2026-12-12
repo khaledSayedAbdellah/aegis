@@ -18,10 +18,9 @@ SetupTarget? setupTargetFromFlags({
   bool android = false,
   bool ios = false,
   bool both = false,
-  bool aab = false,
 }) {
   final targets = [
-    if (android || aab) SetupTarget.android,
+    if (android) SetupTarget.android,
     if (ios) SetupTarget.ios,
     if (both) SetupTarget.both,
   ];

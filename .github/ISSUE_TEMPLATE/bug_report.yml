@@ -12,7 +12,7 @@ body:
     attributes:
       label: aegis version
       description: Output of `aegis --version`.
-      placeholder: aegis 1.0.7
+      placeholder: aegis 2.0.0
     validations:
       required: true
   - type: input

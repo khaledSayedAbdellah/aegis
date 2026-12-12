@@ -374,9 +374,6 @@ class L10n {
   String get binaryRulesALowTargetsdkKeepsOldLessSecurePlatform => isArabic
       ? Ar.binaryRulesALowTargetsdkKeepsOldLessSecurePlatform
       : En.binaryRulesALowTargetsdkKeepsOldLessSecurePlatform;
-  String get binaryRulesAddTheBase64Sha256ShownInTheFinding => isArabic
-      ? Ar.binaryRulesAddTheBase64Sha256ShownInTheFinding
-      : En.binaryRulesAddTheBase64Sha256ShownInTheFinding;
   String binaryRulesAndroidDebuggableTrueInTheFinalManifest(
           {required Object? value1}) =>
       isArabic
@@ -431,20 +428,6 @@ class L10n {
       isArabic
           ? Ar.binaryRulesFound(name: name, where: where)
           : En.binaryRulesFound(name: name, where: where);
-  String get binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith =>
-      isArabic
-          ? Ar.binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith
-          : En.binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith;
-  String get binaryRulesFreeraspDoesNotKnowThisApkSCertificate => isArabic
-      ? Ar.binaryRulesFreeraspDoesNotKnowThisApkSCertificate
-      : En.binaryRulesFreeraspDoesNotKnowThisApkSCertificate;
-  String binaryRulesFreeraspPackagenameDiffersFromTheApk(
-          {required Object? packageName, required Object? value2}) =>
-      isArabic
-          ? Ar.binaryRulesFreeraspPackagenameDiffersFromTheApk(
-              packageName: packageName, value2: value2)
-          : En.binaryRulesFreeraspPackagenameDiffersFromTheApk(
-              packageName: packageName, value2: value2);
   String binaryRulesIsExportedWithoutAPermission(
           {required Object? name,
           required Object? tag,
@@ -457,15 +440,6 @@ class L10n {
   String binaryRulesIsInsideTheApk({required Object? rel}) => isArabic
       ? Ar.binaryRulesIsInsideTheApk(rel: rel)
       : En.binaryRulesIsInsideTheApk(rel: rel);
-  String binaryRulesIsSignedByWithSha256(
-          {required Object? value1,
-          required Object? value2,
-          required Object? value3}) =>
-      isArabic
-          ? Ar.binaryRulesIsSignedByWithSha256(
-              value1: value1, value2: value2, value3: value3)
-          : En.binaryRulesIsSignedByWithSha256(
-              value1: value1, value2: value2, value3: value3);
   String get binaryRulesKernelBlobBinIsPresentThisIsADebugBuild => isArabic
       ? Ar.binaryRulesKernelBlobBinIsPresentThisIsADebugBuild
       : En.binaryRulesKernelBlobBinIsPresentThisIsADebugBuild;
@@ -530,15 +504,6 @@ class L10n {
       isArabic
           ? Ar.binaryRulesSignedWithCnAndroidDebug(value1: value1)
           : En.binaryRulesSignedWithCnAndroidDebug(value1: value1);
-  String binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned(
-          {required Object? value1,
-          required Object? value2,
-          required Object? value3}) =>
-      isArabic
-          ? Ar.binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned(
-              value1: value1, value2: value2, value3: value3)
-          : En.binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned(
-              value1: value1, value2: value2, value3: value3);
   String binaryRulesTargetsdkIs({required Object? target}) => isArabic
       ? Ar.binaryRulesTargetsdkIs(target: target)
       : En.binaryRulesTargetsdkIs(target: target);
@@ -935,6 +900,8 @@ class L10n {
   String get extLinkCustom => isArabic ? Ar.extLinkCustom : En.extLinkCustom;
   String get extLinkMismatch =>
       isArabic ? Ar.extLinkMismatch : En.extLinkMismatch;
+  String get extLinkNotTested =>
+      isArabic ? Ar.extLinkNotTested : En.extLinkNotTested;
   String get extLinkUnavailable =>
       isArabic ? Ar.extLinkUnavailable : En.extLinkUnavailable;
   String extManifestFinding(
@@ -966,6 +933,8 @@ class L10n {
       ? Ar.extNativeMatch(token: token)
       : En.extNativeMatch(token: token);
   String get extObserved => isArabic ? Ar.extObserved : En.extObserved;
+  String get extPermissionReview =>
+      isArabic ? Ar.extPermissionReview : En.extPermissionReview;
   String extPermissionUnknown({required Object? permission}) => isArabic
       ? Ar.extPermissionUnknown(permission: permission)
       : En.extPermissionUnknown(permission: permission);
@@ -1041,9 +1010,9 @@ class L10n {
       ? Ar.i18nBiggestSingleGains(list: list)
       : En.i18nBiggestSingleGains(list: list);
   String get i18nByCategory => isArabic ? Ar.i18nByCategory : En.i18nByCategory;
-  String get i18nCertificateSha256Base64ForFreeraspSigningcerthashes => isArabic
-      ? Ar.i18nCertificateSha256Base64ForFreeraspSigningcerthashes
-      : En.i18nCertificateSha256Base64ForFreeraspSigningcerthashes;
+  String get i18nCertificateSha256Base64ForRaspConfig => isArabic
+      ? Ar.i18nCertificateSha256Base64ForRaspConfig
+      : En.i18nCertificateSha256Base64ForRaspConfig;
   String get i18nChangedLines =>
       isArabic ? Ar.i18nChangedLines : En.i18nChangedLines;
   String i18nChangedLinesSummary(
@@ -1550,6 +1519,9 @@ class L10n {
   String get masvsPrivacy => isArabic ? Ar.masvsPrivacy : En.masvsPrivacy;
   String get masvsResilience =>
       isArabic ? Ar.masvsResilience : En.masvsResilience;
+  String get masvsRuntimeProtectionNotTested => isArabic
+      ? Ar.masvsRuntimeProtectionNotTested
+      : En.masvsRuntimeProtectionNotTested;
   String get masvsSessionsTokensExpireAndAreRevokedOnLogoutOn => isArabic
       ? Ar.masvsSessionsTokensExpireAndAreRevokedOnLogoutOn
       : En.masvsSessionsTokensExpireAndAreRevokedOnLogoutOn;
@@ -1921,9 +1893,6 @@ class L10n {
   String get passTitlesDependenciesArePinned => isArabic
       ? Ar.passTitlesDependenciesArePinned
       : En.passTitlesDependenciesArePinned;
-  String get passTitlesDetectedThreatsTriggerARealReaction => isArabic
-      ? Ar.passTitlesDetectedThreatsTriggerARealReaction
-      : En.passTitlesDetectedThreatsTriggerARealReaction;
   String get passTitlesDocumentsFolderIsNotExposed => isArabic
       ? Ar.passTitlesDocumentsFolderIsNotExposed
       : En.passTitlesDocumentsFolderIsNotExposed;
@@ -1937,15 +1906,6 @@ class L10n {
   String get passTitlesFirebaseIsProtectedByAppCheck => isArabic
       ? Ar.passTitlesFirebaseIsProtectedByAppCheck
       : En.passTitlesFirebaseIsProtectedByAppCheck;
-  String get passTitlesFreeraspConfigurationMatchesTheApp => isArabic
-      ? Ar.passTitlesFreeraspConfigurationMatchesTheApp
-      : En.passTitlesFreeraspConfigurationMatchesTheApp;
-  String get passTitlesFreeraspKnowsThisApkSCertificate => isArabic
-      ? Ar.passTitlesFreeraspKnowsThisApkSCertificate
-      : En.passTitlesFreeraspKnowsThisApkSCertificate;
-  String get passTitlesFreeraspStartupAndListenerCallsFoundInMain => isArabic
-      ? Ar.passTitlesFreeraspStartupAndListenerCallsFoundInMain
-      : En.passTitlesFreeraspStartupAndListenerCallsFoundInMain;
   String get passTitlesLibrariesAddNoUnprotectedExportedComponents => isArabic
       ? Ar.passTitlesLibrariesAddNoUnprotectedExportedComponents
       : En.passTitlesLibrariesAddNoUnprotectedExportedComponents;
@@ -2000,9 +1960,6 @@ class L10n {
   String get passTitlesReleaseBuildsUseObfuscate => isArabic
       ? Ar.passTitlesReleaseBuildsUseObfuscate
       : En.passTitlesReleaseBuildsUseObfuscate;
-  String get passTitlesRuntimeProtectionRaspIsPresent => isArabic
-      ? Ar.passTitlesRuntimeProtectionRaspIsPresent
-      : En.passTitlesRuntimeProtectionRaspIsPresent;
   String get passTitlesScreensAreProtectedFromCapture => isArabic
       ? Ar.passTitlesScreensAreProtectedFromCapture
       : En.passTitlesScreensAreProtectedFromCapture;
@@ -2227,6 +2184,14 @@ class L10n {
       isArabic ? Ar.privacyManifestPass : En.privacyManifestPass;
   String get privacyManifestTitle =>
       isArabic ? Ar.privacyManifestTitle : En.privacyManifestTitle;
+  String privateHostsNotChecked(
+          {required Object? count, required Object? hosts}) =>
+      isArabic
+          ? Ar.privateHostsNotChecked(count: count, hosts: hosts)
+          : En.privateHostsNotChecked(count: count, hosts: hosts);
+  String privatePackagesNotChecked({required Object? count}) => isArabic
+      ? Ar.privatePackagesNotChecked(count: count)
+      : En.privatePackagesNotChecked(count: count);
   String get probeControlDead =>
       isArabic ? Ar.probeControlDead : En.probeControlDead;
   String probeFailed({required Object? reason}) => isArabic
@@ -2473,19 +2438,10 @@ class L10n {
   String get probeViewThisShowsWhatHappenedOnThisEmulatorWith => isArabic
       ? Ar.probeViewThisShowsWhatHappenedOnThisEmulatorWith
       : En.probeViewThisShowsWhatHappenedOnThisEmulatorWith;
-  String get protectionRulesASigningHashIsInHexFreeraspExpects => isArabic
-      ? Ar.protectionRulesASigningHashIsInHexFreeraspExpects
-      : En.protectionRulesASigningHashIsInHexFreeraspExpects;
-  String get protectionRulesAddARaspSdkSuchAsFreeraspStart => isArabic
-      ? Ar.protectionRulesAddARaspSdkSuchAsFreeraspStart
-      : En.protectionRulesAddARaspSdkSuchAsFreeraspStart;
   String get protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp =>
       isArabic
           ? Ar.protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp
           : En.protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp;
-  String get protectionRulesAndroidconfigHasNoSigningcerthashes => isArabic
-      ? Ar.protectionRulesAndroidconfigHasNoSigningcerthashes
-      : En.protectionRulesAndroidconfigHasNoSigningcerthashes;
   String get protectionRulesAppCheckDebugProviderCanReachRelease => isArabic
       ? Ar.protectionRulesAppCheckDebugProviderCanReachRelease
       : En.protectionRulesAppCheckDebugProviderCanReachRelease;
@@ -2511,44 +2467,12 @@ class L10n {
       isArabic
           ? Ar.protectionRulesBuildReleasesWithObfuscateSplitDebugInfoBuildSymbolsAndKeepThe
           : En.protectionRulesBuildReleasesWithObfuscateSplitDebugInfoBuildSymbolsAndKeepThe;
-  String protectionRulesBundleIdIsNotOneOf(
-          {required Object? v, required Object? value2}) =>
-      isArabic
-          ? Ar.protectionRulesBundleIdIsNotOneOf(v: v, value2: value2)
-          : En.protectionRulesBundleIdIsNotOneOf(v: v, value2: value2);
-  String protectionRulesBundleidsContainsPlaceholder({required Object? v}) =>
-      isArabic
-          ? Ar.protectionRulesBundleidsContainsPlaceholder(v: v)
-          : En.protectionRulesBundleidsContainsPlaceholder(v: v);
-  String get protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat =>
-      isArabic
-          ? Ar.protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat
-          : En.protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat;
   String get protectionRulesFirebaseUsedWithoutAppCheck => isArabic
       ? Ar.protectionRulesFirebaseUsedWithoutAppCheck
       : En.protectionRulesFirebaseUsedWithoutAppCheck;
-  String get protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive =>
-      isArabic
-          ? Ar.protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive
-          : En.protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive;
-  String get protectionRulesFreeraspChecksTheAppAgainstThePackageName =>
-      isArabic
-          ? Ar.protectionRulesFreeraspChecksTheAppAgainstThePackageName
-          : En.protectionRulesFreeraspChecksTheAppAgainstThePackageName;
-  String get protectionRulesFreeraspIsMisconfigured => isArabic
-      ? Ar.protectionRulesFreeraspIsMisconfigured
-      : En.protectionRulesFreeraspIsMisconfigured;
-  String get protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns =>
-      isArabic
-          ? Ar.protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns
-          : En.protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns;
   String protectionRulesHasNoObfuscate({required Object? value1}) => isArabic
       ? Ar.protectionRulesHasNoObfuscate(value1: value1)
       : En.protectionRulesHasNoObfuscate(value1: value1);
-  String get protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig =>
-      isArabic
-          ? Ar.protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig
-          : En.protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig;
   String protectionRulesIsUsedWithoutAKdebugmodeGuard(
           {required Object? value1, required Object? value2}) =>
       isArabic
@@ -2556,17 +2480,10 @@ class L10n {
               value1: value1, value2: value2)
           : En.protectionRulesIsUsedWithoutAKdebugmodeGuard(
               value1: value1, value2: value2);
-  String protectionRulesIsprodIsSoReleaseBuildsRun({required Object? v}) =>
-      isArabic
-          ? Ar.protectionRulesIsprodIsSoReleaseBuildsRun(v: v)
-          : En.protectionRulesIsprodIsSoReleaseBuildsRun(v: v);
   String get protectionRulesLocalAuthReturnsTrueFalseWithFridaThatResultIs =>
       isArabic
           ? Ar.protectionRulesLocalAuthReturnsTrueFalseWithFridaThatResultIs
           : En.protectionRulesLocalAuthReturnsTrueFalseWithFridaThatResultIs;
-  String get protectionRulesMissingFreeraspStartupWiring => isArabic
-      ? Ar.protectionRulesMissingFreeraspStartupWiring
-      : En.protectionRulesMissingFreeraspStartupWiring;
   String get protectionRulesNoAppCheckProtectedService => isArabic
       ? Ar.protectionRulesNoAppCheckProtectedService
       : En.protectionRulesNoAppCheckProtectedService;
@@ -2576,37 +2493,12 @@ class L10n {
   String get protectionRulesNoEffectiveCertificatePinning => isArabic
       ? Ar.protectionRulesNoEffectiveCertificatePinning
       : En.protectionRulesNoEffectiveCertificatePinning;
-  String get protectionRulesNoFreeraspListenerRegistrationWasFoundInThe =>
-      isArabic
-          ? Ar.protectionRulesNoFreeraspListenerRegistrationWasFoundInThe
-          : En.protectionRulesNoFreeraspListenerRegistrationWasFoundInThe;
-  String get protectionRulesNoFreeraspStartCallWasFoundInThe => isArabic
-      ? Ar.protectionRulesNoFreeraspStartCallWasFoundInThe
-      : En.protectionRulesNoFreeraspStartCallWasFoundInThe;
-  String get protectionRulesNoRuntimeProtectionRasp => isArabic
-      ? Ar.protectionRulesNoRuntimeProtectionRasp
-      : En.protectionRulesNoRuntimeProtectionRasp;
   String get protectionRulesNoScreenCaptureProtectionFound => isArabic
       ? Ar.protectionRulesNoScreenCaptureProtectionFound
       : En.protectionRulesNoScreenCaptureProtectionFound;
   String get protectionRulesNoScreenshotRecordingProtection => isArabic
       ? Ar.protectionRulesNoScreenshotRecordingProtection
       : En.protectionRulesNoScreenshotRecordingProtection;
-  String get protectionRulesOnlyOneSigningHashIsConfiguredAppsOn => isArabic
-      ? Ar.protectionRulesOnlyOneSigningHashIsConfiguredAppsOn
-      : En.protectionRulesOnlyOneSigningHashIsConfiguredAppsOn;
-  String protectionRulesPackagenameDoesNotMatchApplicationid(
-          {required Object? appId, required Object? v}) =>
-      isArabic
-          ? Ar.protectionRulesPackagenameDoesNotMatchApplicationid(
-              appId: appId, v: v)
-          : En.protectionRulesPackagenameDoesNotMatchApplicationid(
-              appId: appId, v: v);
-  String protectionRulesPackagenameLooksLikeAPlaceholderOr(
-          {required Object? v}) =>
-      isArabic
-          ? Ar.protectionRulesPackagenameLooksLikeAPlaceholderOr(v: v)
-          : En.protectionRulesPackagenameLooksLikeAPlaceholderOr(v: v);
   String get protectionRulesPinYourApiHostsAPinSetInNetworkSecurityConfigXml =>
       isArabic
           ? Ar.protectionRulesPinYourApiHostsAPinSetInNetworkSecurityConfigXml
@@ -2630,38 +2522,10 @@ class L10n {
       isArabic
           ? Ar.protectionRulesSetFlagSecureOnAndroidEGScreenProtectorOrFreerasp
           : En.protectionRulesSetFlagSecureOnAndroidEGScreenProtectorOrFreerasp;
-  String get protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample =>
-      isArabic
-          ? Ar.protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample
-          : En.protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample;
-  String get protectionRulesSigningcerthashesIsEmpty => isArabic
-      ? Ar.protectionRulesSigningcerthashesIsEmpty
-      : En.protectionRulesSigningcerthashesIsEmpty;
-  String protectionRulesTeamidIsNotAValid10Character(
-          {required Object? value1}) =>
-      isArabic
-          ? Ar.protectionRulesTeamidIsNotAValid10Character(value1: value1)
-          : En.protectionRulesTeamidIsNotAValid10Character(value1: value1);
   String get protectionRulesTheDebugProviderSkipsDeviceAttestationIfIt =>
       isArabic
           ? Ar.protectionRulesTheDebugProviderSkipsDeviceAttestationIfIt
           : En.protectionRulesTheDebugProviderSkipsDeviceAttestationIfIt;
-  String protectionRulesTheseCallbacksOnlyLogOrDoNothing(
-          {required Object? value1}) =>
-      isArabic
-          ? Ar.protectionRulesTheseCallbacksOnlyLogOrDoNothing(value1: value1)
-          : En.protectionRulesTheseCallbacksOnlyLogOrDoNothing(value1: value1);
-  String protectionRulesThreatcallbackDoesNotHandle(
-          {required Object? value1}) =>
-      isArabic
-          ? Ar.protectionRulesThreatcallbackDoesNotHandle(value1: value1)
-          : En.protectionRulesThreatcallbackDoesNotHandle(value1: value1);
-  String get protectionRulesThreatsAreDetectedButNothingHappens => isArabic
-      ? Ar.protectionRulesThreatsAreDetectedButNothingHappens
-      : En.protectionRulesThreatsAreDetectedButNothingHappens;
-  String get protectionRulesUseYourRealApplicationidBundleIdsThe => isArabic
-      ? Ar.protectionRulesUseYourRealApplicationidBundleIdsThe
-      : En.protectionRulesUseYourRealApplicationidBundleIdsThe;
   String get protectionRulesWithoutAppCheckScriptsAndModifiedAppsCan => isArabic
       ? Ar.protectionRulesWithoutAppCheckScriptsAndModifiedAppsCan
       : En.protectionRulesWithoutAppCheckScriptsAndModifiedAppsCan;
@@ -2673,151 +2537,6 @@ class L10n {
       isArabic
           ? Ar.protectionRulesWithoutPinningAUserInstalledOrCompromisedCaLets
           : En.protectionRulesWithoutPinningAUserInstalledOrCompromisedCaLets;
-  String get protectionRulesWithoutRaspTheAppCannotTellWhenIt => isArabic
-      ? Ar.protectionRulesWithoutRaspTheAppCannotTellWhenIt
-      : En.protectionRulesWithoutRaspTheAppCannotTellWhenIt;
-  String get raspBinaryEncrypted =>
-      isArabic ? Ar.raspBinaryEncrypted : En.raspBinaryEncrypted;
-  String get raspEvidenceTitle =>
-      isArabic ? Ar.raspEvidenceTitle : En.raspEvidenceTitle;
-  String raspFoundBinary(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      isArabic
-          ? Ar.raspFoundBinary(file: file, name: name, platforms: platforms)
-          : En.raspFoundBinary(file: file, name: name, platforms: platforms);
-  String raspFoundConfig(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      isArabic
-          ? Ar.raspFoundConfig(file: file, name: name, platforms: platforms)
-          : En.raspFoundConfig(file: file, name: name, platforms: platforms);
-  String raspFoundCustom(
-          {required Object? checks,
-          required Object? files,
-          required Object? platform}) =>
-      isArabic
-          ? Ar.raspFoundCustom(checks: checks, files: files, platform: platform)
-          : En.raspFoundCustom(
-              checks: checks, files: files, platform: platform);
-  String raspFoundPackage(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      isArabic
-          ? Ar.raspFoundPackage(file: file, name: name, platforms: platforms)
-          : En.raspFoundPackage(file: file, name: name, platforms: platforms);
-  String raspFoundPackageCode(
-          {required Object? checks,
-          required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      isArabic
-          ? Ar.raspFoundPackageCode(
-              checks: checks, file: file, name: name, platforms: platforms)
-          : En.raspFoundPackageCode(
-              checks: checks, file: file, name: name, platforms: platforms);
-  String raspFoundPackageName(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      isArabic
-          ? Ar.raspFoundPackageName(
-              file: file, name: name, platforms: platforms)
-          : En.raspFoundPackageName(
-              file: file, name: name, platforms: platforms);
-  String raspFoundSdk(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      isArabic
-          ? Ar.raspFoundSdk(file: file, name: name, platforms: platforms)
-          : En.raspFoundSdk(file: file, name: name, platforms: platforms);
-  String get raspIndirectUnresolved =>
-      isArabic ? Ar.raspIndirectUnresolved : En.raspIndirectUnresolved;
-  String raspLibraryChecks(
-          {required Object? checks,
-          required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      isArabic
-          ? Ar.raspLibraryChecks(
-              checks: checks, file: file, name: name, platforms: platforms)
-          : En.raspLibraryChecks(
-              checks: checks, file: file, name: name, platforms: platforms);
-  String raspLibraryOnly(
-          {required Object? check,
-          required Object? libraries,
-          required Object? platform}) =>
-      isArabic
-          ? Ar.raspLibraryOnly(
-              check: check, libraries: libraries, platform: platform)
-          : En.raspLibraryOnly(
-              check: check, libraries: libraries, platform: platform);
-  String raspNone({required Object? check, required Object? platform}) =>
-      isArabic
-          ? Ar.raspNone(check: check, platform: platform)
-          : En.raspNone(check: check, platform: platform);
-  String raspNoneBinary(
-          {required Object? artifact,
-          required Object? check,
-          required Object? platform}) =>
-      isArabic
-          ? Ar.raspNoneBinary(
-              artifact: artifact, check: check, platform: platform)
-          : En.raspNoneBinary(
-              artifact: artifact, check: check, platform: platform);
-  String get raspOrderUnverified =>
-      isArabic ? Ar.raspOrderUnverified : En.raspOrderUnverified;
-  String raspPackagesNotResolved({required Object? packages}) => isArabic
-      ? Ar.raspPackagesNotResolved(packages: packages)
-      : En.raspPackagesNotResolved(packages: packages);
-  String raspPartial(
-          {required Object? found,
-          required Object? missing,
-          required Object? platform}) =>
-      isArabic
-          ? Ar.raspPartial(found: found, missing: missing, platform: platform)
-          : En.raspPartial(found: found, missing: missing, platform: platform);
-  String raspPubGetFailed(
-          {required Object? command, required Object? packages}) =>
-      isArabic
-          ? Ar.raspPubGetFailed(command: command, packages: packages)
-          : En.raspPubGetFailed(command: command, packages: packages);
-  String raspPubGetRan({required Object? command}) => isArabic
-      ? Ar.raspPubGetRan(command: command)
-      : En.raspPubGetRan(command: command);
-  String raspPubGetRanCreated({required Object? command}) => isArabic
-      ? Ar.raspPubGetRanCreated(command: command)
-      : En.raspPubGetRanCreated(command: command);
-  String raspPubGetUnavailable(
-          {required Object? command, required Object? packages}) =>
-      isArabic
-          ? Ar.raspPubGetUnavailable(command: command, packages: packages)
-          : En.raspPubGetUnavailable(command: command, packages: packages);
-  String raspUncertain(
-          {required Object? artifact,
-          required Object? checks,
-          required Object? files,
-          required Object? libraries,
-          required Object? platform}) =>
-      isArabic
-          ? Ar.raspUncertain(
-              artifact: artifact,
-              checks: checks,
-              files: files,
-              libraries: libraries,
-              platform: platform)
-          : En.raspUncertain(
-              artifact: artifact,
-              checks: checks,
-              files: files,
-              libraries: libraries,
-              platform: platform);
-  String raspUnused({required Object? name}) =>
-      isArabic ? Ar.raspUnused(name: name) : En.raspUnused(name: name);
   String get releaseManifestDebuggable =>
       isArabic ? Ar.releaseManifestDebuggable : En.releaseManifestDebuggable;
   String ruleError({required Object? error}) =>
@@ -2917,6 +2636,9 @@ class L10n {
       isArabic ? Ar.sourceCoverageScope : En.sourceCoverageScope;
   String get sourceCoverageTitle =>
       isArabic ? Ar.sourceCoverageTitle : En.sourceCoverageTitle;
+  String sourceDesktopSkipped({required Object? count}) => isArabic
+      ? Ar.sourceDesktopSkipped(count: count)
+      : En.sourceDesktopSkipped(count: count);
   String sourceInventory(
           {required Object? files,
           required Object? frameworks,
@@ -3314,8 +3036,6 @@ abstract final class En {
       "A debug (JIT) Flutter build was shipped";
   static const binaryRulesALowTargetsdkKeepsOldLessSecurePlatform =
       "A low targetSdk keeps old, less secure platform behaviors switched on, and a minSdk below 24 lets the app run on Android versions without important security fixes.";
-  static const binaryRulesAddTheBase64Sha256ShownInTheFinding =
-      "Add the Base64 SHA-256 shown in the finding to signingCertHashes. For Google Play, also add the Play App Signing certificate hash from Play Console.";
   static String binaryRulesAndroidDebuggableTrueInTheFinalManifest(
           {required Object? value1}) =>
       "android:debuggable=\"true\" in the final manifest." +
@@ -3355,17 +3075,6 @@ abstract final class En {
   static String binaryRulesFound(
           {required Object? name, required Object? where}) =>
       "" + name.toString() + " found " + where.toString() + ".";
-  static const binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith =
-      "freeRASP compares the running app's signing certificate with signingCertHashes. If the certificate that signed this APK is missing, every install of it triggers onAppIntegrity, and if your reaction blocks the app, real users are locked out.";
-  static const binaryRulesFreeraspDoesNotKnowThisApkSCertificate =
-      "freeRASP does not know this APK's certificate";
-  static String binaryRulesFreeraspPackagenameDiffersFromTheApk(
-          {required Object? packageName, required Object? value2}) =>
-      "freeRASP packageName \"" +
-      packageName.toString() +
-      "\" differs from the APK package \"" +
-      value2.toString() +
-      "\".";
   static String binaryRulesIsExportedWithoutAPermission(
           {required Object? name,
           required Object? tag,
@@ -3379,17 +3088,6 @@ abstract final class En {
       ".";
   static String binaryRulesIsInsideTheApk({required Object? rel}) =>
       "" + rel.toString() + " is inside the APK.";
-  static String binaryRulesIsSignedByWithSha256(
-          {required Object? value1,
-          required Object? value2,
-          required Object? value3}) =>
-      "" +
-      value1.toString() +
-      " is signed by \"" +
-      value2.toString() +
-      "\" with SHA-256 " +
-      value3.toString() +
-      ", which is not in signingCertHashes.";
   static const binaryRulesKernelBlobBinIsPresentThisIsADebugBuild =
       "kernel_blob.bin is present: this is a debug build, not a release build.";
   static const binaryRulesLibrariesCanMergeAttributesSuchAsUsescleartexttrafficOr =
@@ -3431,17 +3129,6 @@ abstract final class En {
   static String binaryRulesSignedWithCnAndroidDebug(
           {required Object? value1}) =>
       "Signed with CN=Android Debug (" + value1.toString() + ").";
-  static String binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned(
-          {required Object? value1,
-          required Object? value2,
-          required Object? value3}) =>
-      "signingCertHashes only has the upload key that signed " +
-      value1.toString() +
-      " (\"" +
-      value2.toString() +
-      "\", " +
-      value3.toString() +
-      "). Google Play re-signs the app with the app signing key, so every install from Play will trigger onAppIntegrity. Add the app signing key SHA-256 from Play Console (Test and release > App integrity > App signing), converted to Base64.";
   static String binaryRulesTargetsdkIs({required Object? target}) =>
       "targetSdk is " + target.toString() + ".";
   static const binaryRulesTheApkIsDebuggable = "The APK is debuggable";
@@ -3463,7 +3150,7 @@ abstract final class En {
   static String buildOnlyAdvisories({required Object? count}) =>
       "" +
       count.toString() +
-      " of these dependencies are used only to build the app (Gradle buildscript classpath, kapt, ksp, compileOnly) and are not packaged in it, so they count as low: their advisories concern the build machine. The other findings take the severity of their advisory, at most high.";
+      " of these dependencies are used only to build the app (Gradle buildscript classpath, kapt, ksp, compileOnly; npm development packages) and are not packaged in it, so they count as low: their advisories concern the build machine. The other findings take the severity of their advisory, at most high.";
   static const checkBaseline = "Baseline launch";
   static const checkDebugger = "Debugger detection";
   static const checkHooking = "Instrumentation (Frida) detection";
@@ -3796,6 +3483,8 @@ abstract final class En {
       "Custom URL scheme; validate every input and do not use scheme ownership as authentication.";
   static const extLinkMismatch =
       "assetlinks.json does not authorize this package and signing certificate.";
+  static const extLinkNotTested =
+      "Domain association was not tested: it needs the signed release APK and the network. Run aegis with --apk and without --offline.";
   static const extLinkUnavailable =
       "Domain association was not verified (offline, missing release signer, unreachable domain, or inspection limit).";
   static String extManifestFinding(
@@ -3834,6 +3523,8 @@ abstract final class En {
       token.toString() +
       ". Validate its reachability and data sensitivity.";
   static const extObserved = "Observed indicator";
+  static const extPermissionReview =
+      "An exported component uses a permission that this app does not declare and aegis does not know. Check that only the intended app can hold it.";
   static String extPermissionUnknown({required Object? permission}) =>
       "Permission strength could not be resolved: " +
       permission.toString() +
@@ -3926,8 +3617,8 @@ abstract final class En {
   static String i18nBiggestSingleGains({required Object? list}) =>
       "Biggest single gains: " + list.toString() + "";
   static const i18nByCategory = "By category";
-  static const i18nCertificateSha256Base64ForFreeraspSigningcerthashes =
-      "Certificate SHA-256 (Base64, for freeRASP signingCertHashes)";
+  static const i18nCertificateSha256Base64ForRaspConfig =
+      "Certificate SHA-256 (Base64, the form RASP packages take)";
   static const i18nChangedLines = "Changed lines";
   static String i18nChangedLinesSummary(
           {required Object? count, required Object? ref}) =>
@@ -4366,6 +4057,8 @@ abstract final class En {
   static const masvsPlatform = "Platform";
   static const masvsPrivacy = "Privacy";
   static const masvsResilience = "Resilience";
+  static const masvsRuntimeProtectionNotTested =
+      "Not tested in this audit: whether the app reacts to root or jailbreak, debuggers, hooking (Frida) and repackaging. Reading code cannot tell. Run the resilience probe on the built app: aegis run --mode apk, or --mode ipa.";
   static const masvsSessionsTokensExpireAndAreRevokedOnLogoutOn =
       "Sessions/tokens expire and are revoked on logout on the server.";
   static const masvsStorage = "Storage";
@@ -4668,8 +4361,6 @@ abstract final class En {
   static const passTitlesCertificatePinsAreNotExpired =
       "Certificate pins are not expired";
   static const passTitlesDependenciesArePinned = "Dependencies are pinned";
-  static const passTitlesDetectedThreatsTriggerARealReaction =
-      "Detected threats trigger a real reaction";
   static const passTitlesDocumentsFolderIsNotExposed =
       "Documents folder is not exposed";
   static const passTitlesExportedComponentsAreProtected =
@@ -4678,12 +4369,6 @@ abstract final class En {
       "Final manifest keeps backup and network settings safe";
   static const passTitlesFirebaseIsProtectedByAppCheck =
       "Firebase is protected by App Check";
-  static const passTitlesFreeraspConfigurationMatchesTheApp =
-      "freeRASP configuration matches the app";
-  static const passTitlesFreeraspKnowsThisApkSCertificate =
-      "freeRASP knows this APK's certificate";
-  static const passTitlesFreeraspStartupAndListenerCallsFoundInMain =
-      "freeRASP startup and listener calls found in main";
   static const passTitlesLibrariesAddNoUnprotectedExportedComponents =
       "Libraries add no unprotected exported components";
   static const passTitlesManifestDoesNotAllowCleartextTraffic =
@@ -4717,8 +4402,6 @@ abstract final class En {
       "Release build is not signed with the debug key";
   static const passTitlesReleaseBuildsUseObfuscate =
       "Release builds use --obfuscate";
-  static const passTitlesRuntimeProtectionRaspIsPresent =
-      "Runtime protection (RASP) is present";
   static const passTitlesScreensAreProtectedFromCapture =
       "Screens are protected from capture";
   static const passTitlesSecurityValuesUseASecureRandomGenerator =
@@ -4936,6 +4619,17 @@ abstract final class En {
   static const privacyManifestPass =
       "The app declares its required-reason API use";
   static const privacyManifestTitle = "iOS privacy manifest missing";
+  static String privateHostsNotChecked(
+          {required Object? count, required Object? hosts}) =>
+      "Packages that do not come from a public package host are not sent to OSV, so they are not checked for known vulnerabilities: " +
+      count.toString() +
+      ", from " +
+      hosts.toString() +
+      ". If a host only mirrors pub.dev or npm, add it to package_mirrors in aegis.yaml.";
+  static String privatePackagesNotChecked({required Object? count}) =>
+      "Packages listed in private_packages in aegis.yaml are not sent to OSV, so they are not checked for known vulnerabilities: " +
+      count.toString() +
+      ".";
   static const probeControlDead =
       "The app did not stay alive during the control launch.";
   static String probeFailed({required Object? reason}) =>
@@ -5096,14 +4790,8 @@ abstract final class En {
       "The iOS control process did not stay alive.";
   static const probeViewThisShowsWhatHappenedOnThisEmulatorWith =
       "This shows what happened on this emulator with this build, not a proof of security.";
-  static const protectionRulesASigningHashIsInHexFreeraspExpects =
-      "A signing hash is in hex; freeRASP expects Base64 of the SHA-256.";
-  static const protectionRulesAddARaspSdkSuchAsFreeraspStart =
-      "Use a RASP package or SDK such as freerasp and start it in main(), or check for root/jailbreak, debuggers and hooking (Frida/Xposed) in Dart or native code; then react to threats (block sensitive features, wipe secrets, notify the backend).";
   static const protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp =
       "Add Firebase App Check (firebase_app_check, firebase-appcheck-playintegrity, FirebaseAppCheck, @react-native-firebase/app-check or firebase/app-check) with Play Integrity on Android and App Attest with DeviceCheck fallback on iOS, monitor metrics, then enable enforcement.";
-  static const protectionRulesAndroidconfigHasNoSigningcerthashes =
-      "AndroidConfig has no signingCertHashes.";
   static const protectionRulesAppCheckDebugProviderCanReachRelease =
       "App Check debug provider can reach release";
   static String protectionRulesAppCheckMissingFor(
@@ -5119,32 +4807,10 @@ abstract final class En {
       "Biometric result is used as a plain boolean (no key bound to it).";
   static const protectionRulesBuildReleasesWithObfuscateSplitDebugInfoBuildSymbolsAndKeepThe =
       "Build releases with --obfuscate --split-debug-info=build/symbols and keep the symbols to read crash reports.";
-  static String protectionRulesBundleIdIsNotOneOf(
-          {required Object? v, required Object? value2}) =>
-      "bundle id \"" +
-      v.toString() +
-      "\" is not one of the Runner bundle ids (" +
-      value2.toString() +
-      ").";
-  static String protectionRulesBundleidsContainsPlaceholder(
-          {required Object? v}) =>
-      "bundleIds contains placeholder \"" + v.toString() + "\".";
-  static const protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat =
-      "Detection without reaction is not protection. Callbacks that are missing, empty, or only print/log mean a rooted device, Frida or a repackaged app keeps full access.";
   static const protectionRulesFirebaseUsedWithoutAppCheck =
       "Firebase used without App Check";
-  static const protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive =
-      "For onPrivilegedAccess, onHooks, onAppIntegrity and onDebug: block sensitive features, wipe tokens from secure storage, report to your backend, or exit.";
-  static const protectionRulesFreeraspChecksTheAppAgainstThePackageName =
-      "freeRASP checks the app against the package name, signing certificate hashes and bundle ids you give it. Wrong, empty or copied-from-docs values make tamper detection fire on everyone or on no one, and isProd=false switches to dev mode in release.";
-  static const protectionRulesFreeraspIsMisconfigured =
-      "freeRASP is misconfigured";
-  static const protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns =
-      "freeRASP only protects the app after Talsec.instance.start(config) runs and a ThreatCallback is attached. Otherwise it is dead weight that gives a false sense of security.";
   static String protectionRulesHasNoObfuscate({required Object? value1}) =>
       "\"" + value1.toString() + "\" has no --obfuscate.";
-  static const protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig =
-      "In main(): WidgetsFlutterBinding.ensureInitialized(); Talsec.instance.attachListener(callback); await Talsec.instance.start(config);";
   static String protectionRulesIsUsedWithoutAKdebugmodeGuard(
           {required Object? value1, required Object? value2}) =>
       "" +
@@ -5152,45 +4818,18 @@ abstract final class En {
       "" +
       value2.toString() +
       " is used without a kDebugMode guard.";
-  static String protectionRulesIsprodIsSoReleaseBuildsRun(
-          {required Object? v}) =>
-      "isProd is \"" +
-      v.toString() +
-      "\", so release builds run freeRASP in dev mode.";
   static const protectionRulesLocalAuthReturnsTrueFalseWithFridaThatResultIs =
       "local_auth returns true/false. With Frida that result is flipped in one line, so biometrics that do not unlock a Keystore/Keychain key can be bypassed.";
-  static const protectionRulesMissingFreeraspStartupWiring =
-      "Missing freeRASP startup wiring";
   static const protectionRulesNoAppCheckProtectedService =
       "Firebase is used only for services App Check does not protect, such as Cloud Messaging, Analytics or Crashlytics.";
   static const protectionRulesNoCertificatePinningFoundForAnAppThat =
       "No certificate pinning found for an app that makes network calls.";
   static const protectionRulesNoEffectiveCertificatePinning =
       "No effective certificate pinning";
-  static const protectionRulesNoFreeraspListenerRegistrationWasFoundInThe =
-      "No freeRASP listener registration was found in the scanned source.";
-  static const protectionRulesNoFreeraspStartCallWasFoundInThe =
-      "No freeRASP start call was found in the scanned source.";
-  static const protectionRulesNoRuntimeProtectionRasp =
-      "No runtime protection (RASP)";
   static const protectionRulesNoScreenCaptureProtectionFound =
       "No screen capture protection found.";
   static const protectionRulesNoScreenshotRecordingProtection =
       "No screenshot / recording protection";
-  static const protectionRulesOnlyOneSigningHashIsConfiguredAppsOn =
-      "Only one signing hash is configured. Apps on Google Play need both the upload key and the Play App Signing key hashes.";
-  static String protectionRulesPackagenameDoesNotMatchApplicationid(
-          {required Object? appId, required Object? v}) =>
-      "packageName \"" +
-      v.toString() +
-      "\" does not match applicationId \"" +
-      appId.toString() +
-      "\".";
-  static String protectionRulesPackagenameLooksLikeAPlaceholderOr(
-          {required Object? v}) =>
-      "packageName \"" +
-      v.toString() +
-      "\" looks like a placeholder or the freeRASP example.";
   static const protectionRulesPinYourApiHostsAPinSetInNetworkSecurityConfigXml =
       "Pin your API hosts: a <pin-set> in network_security_config.xml plus NSPinnedDomains on iOS, or a Dart HttpClient with SecurityContext(withTrustedRoots: false) loaded with your certificate.";
   static const protectionRulesReleaseBuildsWithoutObfuscate =
@@ -5203,224 +4842,14 @@ abstract final class En {
       "Sensitive screens (balances, OTPs, cards) can be captured by screenshots, screen recording, casting and the app switcher thumbnail.";
   static const protectionRulesSetFlagSecureOnAndroidEGScreenProtectorOrFreerasp =
       "Set FLAG_SECURE on Android (e.g. screen_protector or freeRASP blockScreenCapture) and hide content in the iOS app switcher.";
-  static const protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample =
-      "signingCertHashes contains a placeholder or the documentation example.";
-  static const protectionRulesSigningcerthashesIsEmpty =
-      "signingCertHashes is empty.";
-  static String protectionRulesTeamidIsNotAValid10Character(
-          {required Object? value1}) =>
-      "teamId \"" +
-      value1.toString() +
-      "\" is not a valid 10-character Apple team id.";
   static const protectionRulesTheDebugProviderSkipsDeviceAttestationIfIt =
       "The debug provider skips device attestation. If it is not limited to debug builds, App Check protects nothing in production.";
-  static String protectionRulesTheseCallbacksOnlyLogOrDoNothing(
-          {required Object? value1}) =>
-      "These callbacks only log or do nothing: " + value1.toString() + ".";
-  static String protectionRulesThreatcallbackDoesNotHandle(
-          {required Object? value1}) =>
-      "ThreatCallback does not handle: " + value1.toString() + ".";
-  static const protectionRulesThreatsAreDetectedButNothingHappens =
-      "Threats are detected but nothing happens";
-  static const protectionRulesUseYourRealApplicationidBundleIdsThe =
-      "Use your real applicationId / bundle ids, the Base64 SHA-256 of your upload AND Play App Signing certificates, your Apple team id, and isProd: kReleaseMode.";
   static const protectionRulesWithoutAppCheckScriptsAndModifiedAppsCan =
       "Without App Check, scripts and modified apps can call your Firestore, Storage, Functions and Auth with the keys inside your APK.";
   static const protectionRulesWithoutObfuscateClassAndMethodNamesInLibappSo =
       "Without --obfuscate, class and method names in libapp.so are readable, which makes finding and patching your security checks easy.";
   static const protectionRulesWithoutPinningAUserInstalledOrCompromisedCaLets =
       "Without pinning, a user-installed or compromised CA lets an attacker read and modify API traffic. Pinning that still trusts system roots can be bypassed the same way.";
-  static const protectionRulesWithoutRaspTheAppCannotTellWhenIt =
-      "Without RASP the app cannot tell when it runs on a rooted/jailbroken device, under a debugger, with Frida hooks, or after being repackaged.";
-  static const raspBinaryEncrypted =
-      "The IPA's code is encrypted (an App Store download), so its runtime protection cannot be read. Audit the IPA exported from Xcode, or the source.";
-  static const raspEvidenceTitle = "Runtime protection (RASP)";
-  static String raspFoundBinary(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "Runtime protection on " +
-      platforms.toString() +
-      ": " +
-      name.toString() +
-      ", found in " +
-      file.toString() +
-      ".";
-  static String raspFoundConfig(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "Runtime protection on " +
-      platforms.toString() +
-      ": " +
-      name.toString() +
-      ", declared in aegis.yaml and used in " +
-      file.toString() +
-      ".";
-  static String raspFoundCustom(
-          {required Object? checks,
-          required Object? files,
-          required Object? platform}) =>
-      "The app's own runtime checks on " +
-      platform.toString() +
-      ": " +
-      checks.toString() +
-      ", in " +
-      files.toString() +
-      ".";
-  static String raspFoundPackage(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "Runtime protection on " +
-      platforms.toString() +
-      ": the " +
-      name.toString() +
-      " package, imported in " +
-      file.toString() +
-      ".";
-  static String raspFoundPackageCode(
-          {required Object? checks,
-          required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "Runtime protection on " +
-      platforms.toString() +
-      ": the " +
-      name.toString() +
-      " package, whose own code checks for " +
-      checks.toString() +
-      ", imported in " +
-      file.toString() +
-      ".";
-  static String raspFoundPackageName(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "Runtime protection on " +
-      platforms.toString() +
-      ": the " +
-      name.toString() +
-      " package (recognized by its name), imported in " +
-      file.toString() +
-      ".";
-  static String raspFoundSdk(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "Runtime protection on " +
-      platforms.toString() +
-      ": the " +
-      name.toString() +
-      " SDK, used in " +
-      file.toString() +
-      ".";
-  static const raspIndirectUnresolved =
-      "Could not resolve the indirect freeRASP startup calls.";
-  static String raspLibraryChecks(
-          {required Object? checks,
-          required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "" +
-      name.toString() +
-      " checks for " +
-      checks.toString() +
-      " on " +
-      platforms.toString() +
-      " (" +
-      file.toString() +
-      "). It does this for its own reports, so it is not counted as protection.";
-  static String raspLibraryOnly(
-          {required Object? check,
-          required Object? libraries,
-          required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": the only " +
-      check.toString() +
-      " detection belongs to " +
-      libraries.toString() +
-      ". It labels that library's own reports and never reacts to a threat, so it does not protect the app. No RASP package or SDK and no check of the app's own was found.";
-  static String raspNone({required Object? check, required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": no RASP package or SDK is used, and no " +
-      check.toString() +
-      " detection was found in the Dart or native code.";
-  static String raspNoneBinary(
-          {required Object? artifact,
-          required Object? check,
-          required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": no RASP SDK and no " +
-      check.toString() +
-      " detection was found in the " +
-      artifact.toString() +
-      ".";
-  static const raspOrderUnverified =
-      "Could not verify the freeRASP listener and startup order in lib/main.dart.";
-  static String raspPackagesNotResolved({required Object? packages}) =>
-      "The native code of " +
-      packages.toString() +
-      " was not read because the dependencies are not resolved. Run `flutter pub get`, or drop --no-pub-get; until then only packages recognized by name count.";
-  static String raspPartial(
-          {required Object? found,
-          required Object? missing,
-          required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": the app's own checks detect " +
-      found.toString() +
-      " but not " +
-      missing.toString() +
-      ". Add the missing checks or use a RASP SDK that covers all of them.";
-  static String raspPubGetFailed(
-          {required Object? command, required Object? packages}) =>
-      "The native code of " +
-      packages.toString() +
-      " was not read: `" +
-      command.toString() +
-      "` failed. Only packages recognized by name count.";
-  static String raspPubGetRan({required Object? command}) =>
-      "Ran `" +
-      command.toString() +
-      "` to read the native code of the app's packages.";
-  static String raspPubGetRanCreated({required Object? command}) =>
-      "Ran `" +
-      command.toString() +
-      "` to read the native code of the app's packages. It created pubspec.lock.";
-  static String raspPubGetUnavailable(
-          {required Object? command, required Object? packages}) =>
-      "The native code of " +
-      packages.toString() +
-      " was not read: `" +
-      command.toString() +
-      "` could not be started. Only packages recognized by name count.";
-  static String raspUncertain(
-          {required Object? artifact,
-          required Object? checks,
-          required Object? files,
-          required Object? libraries,
-          required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": checks for " +
-      checks.toString() +
-      " are in the " +
-      artifact.toString() +
-      " (" +
-      files.toString() +
-      "), but the code that holds them cannot be identified, and " +
-      libraries.toString() +
-      " is in the same " +
-      artifact.toString() +
-      " with the same kind of check for its own reports. They may not be the app's protection, so they are not counted: audit the source, or confirm them by hand.";
-  static String raspUnused({required Object? name}) =>
-      "" +
-      name.toString() +
-      " is declared as a dependency, but nothing in the code uses it, so it does not protect the app.";
   static const releaseManifestDebuggable =
       "android:debuggable=\"true\" is set in the manifest of the release source set, so release builds are debuggable.";
   static String ruleError({required Object? error}) =>
@@ -5472,7 +4901,7 @@ abstract final class En {
   static const setupIosUnsupported =
       "iOS setup requires macOS. Skipped iOS; any Android preparation is preserved.";
   static const setupPlatformConflict =
-      "Use one of --android, --ios or --both. --aab is an alias for --android; use --remove separately.";
+      "Use one of --android, --ios or --both, and --remove separately.";
   static String setupPlatformFailed(
           {required Object? error, required Object? platform}) =>
       "" + platform.toString() + " setup failed: " + error.toString() + "";
@@ -5517,6 +4946,10 @@ abstract final class En {
   static const sourceCoverageScope =
       "Source-pattern inspection only, not full data-flow or runtime verification. File discovery excludes dependencies, generated output and tests; custom build variants and source-set reachability are not resolved. npm and Gradle dependency vulnerability audits are not supported.";
   static const sourceCoverageTitle = "Source analysis coverage";
+  static String sourceDesktopSkipped({required Object? count}) =>
+      "" +
+      count.toString() +
+      " desktop source files (windows/, linux/) were not inspected: aegis audits the mobile app.";
   static String sourceInventory(
           {required Object? files,
           required Object? frameworks,
@@ -5916,8 +5349,6 @@ abstract final class Ar {
       "نسخة Flutter debug (JIT) هي اللي اتبنت";
   static const binaryRulesALowTargetsdkKeepsOldLessSecurePlatform =
       "الـ targetSdk القديم بيخلي سلوكيات قديمة وأقل أماناً شغالة، والـ minSdk الأقل من 24 بيسمح للتطبيق يشتغل على إصدارات Android ناقصها إصلاحات أمنية مهمة.";
-  static const binaryRulesAddTheBase64Sha256ShownInTheFinding =
-      "ضيف الـ SHA-256 بصيغة Base64 اللي ظاهر في النتيجة لـ signingCertHashes. ولو على Google Play، ضيف كمان hash شهادة Play App Signing من Play Console.";
   static String binaryRulesAndroidDebuggableTrueInTheFinalManifest(
           {required Object? value1}) =>
       "android:debuggable=\"true\" موجود في الـ manifest النهائي." +
@@ -5957,17 +5388,6 @@ abstract final class Ar {
   static String binaryRulesFound(
           {required Object? name, required Object? where}) =>
       "لقيت " + name.toString() + " " + where.toString() + ".";
-  static const binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith =
-      "freeRASP بيقارن شهادة التوقيع بتاعة التطبيق بالـ signingCertHashes. لو الشهادة اللي وقّعت الـ APK ده مش موجودة، كل تثبيت ليه هيشغّل onAppIntegrity، ولو رد الفعل بيقفل التطبيق، المستخدمين الحقيقيين هيتقفل عليهم.";
-  static const binaryRulesFreeraspDoesNotKnowThisApkSCertificate =
-      "freeRASP مش عارف شهادة الـ APK ده";
-  static String binaryRulesFreeraspPackagenameDiffersFromTheApk(
-          {required Object? packageName, required Object? value2}) =>
-      "الـ packageName في freeRASP \"" +
-      packageName.toString() +
-      "\" مختلف عن package الـ APK \"" +
-      value2.toString() +
-      "\".";
   static String binaryRulesIsExportedWithoutAPermission(
           {required Object? name,
           required Object? tag,
@@ -5981,17 +5401,6 @@ abstract final class Ar {
       ".";
   static String binaryRulesIsInsideTheApk({required Object? rel}) =>
       "" + rel.toString() + " موجود جوه الـ APK.";
-  static String binaryRulesIsSignedByWithSha256(
-          {required Object? value1,
-          required Object? value2,
-          required Object? value3}) =>
-      "" +
-      value1.toString() +
-      " متوقع بشهادة \"" +
-      value2.toString() +
-      "\" والـ SHA-256 بتاعها " +
-      value3.toString() +
-      "، وده مش موجود في signingCertHashes.";
   static const binaryRulesKernelBlobBinIsPresentThisIsADebugBuild =
       "kernel_blob.bin موجود: دي نسخة debug مش release.";
   static const binaryRulesLibrariesCanMergeAttributesSuchAsUsescleartexttrafficOr =
@@ -6033,17 +5442,6 @@ abstract final class Ar {
   static String binaryRulesSignedWithCnAndroidDebug(
           {required Object? value1}) =>
       "متوقع بشهادة CN=Android Debug (" + value1.toString() + ").";
-  static String binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned(
-          {required Object? value1,
-          required Object? value2,
-          required Object? value3}) =>
-      "الـ signingCertHashes فيها بس الـ upload key اللي وقّع " +
-      value1.toString() +
-      " (\"" +
-      value2.toString() +
-      "\"، " +
-      value3.toString() +
-      "). Google Play بيعيد توقيع التطبيق بالـ app signing key، فكل تثبيت من Play هيشغّل onAppIntegrity. ضيف الـ SHA-256 بتاع الـ app signing key من Play Console (Test and release > App integrity > App signing) بعد تحويله لـ Base64.";
   static String binaryRulesTargetsdkIs({required Object? target}) =>
       "الـ targetSdk = " + target.toString() + ".";
   static const binaryRulesTheApkIsDebuggable = "الـ APK قابل للـ debugging";
@@ -6065,7 +5463,7 @@ abstract final class Ar {
   static String buildOnlyAdvisories({required Object? count}) =>
       "" +
       count.toString() +
-      " من المكتبات دي بتُستخدم في الـbuild بس (buildscript classpath في Gradle، وkapt وksp وcompileOnly) ومش بتتحط جوّه التطبيق، فبتتحسب low: الثغرات بتاعتها بتخص جهاز الـbuild. باقي الملاحظات بتاخد درجة الخطورة بتاعة الـadvisory بتاعها، وأقصاها high.";
+      " من المكتبات دي بتُستخدم في الـbuild بس (buildscript classpath في Gradle، وkapt وksp وcompileOnly، ومكتبات npm بتاعة التطوير) ومش بتتحط جوّه التطبيق، فبتتحسب low: الثغرات بتاعتها بتخص جهاز الـbuild. باقي الملاحظات بتاخد درجة الخطورة بتاعة الـadvisory بتاعها، وأقصاها high.";
   static const checkBaseline = "التشغيل الأساسي";
   static const checkDebugger = "كشف الـ debugger";
   static const checkHooking = "كشف الـ instrumentation‏ (Frida)";
@@ -6385,6 +5783,8 @@ abstract final class Ar {
       "مخطط URL مخصص؛ تحقق من كل المدخلات ولا تعتمد على ملكية المخطط لإثبات الهوية.";
   static const extLinkMismatch =
       "ملف assetlinks.json لا يمنح الارتباط لاسم الحزمة وشهادة التوقيع الحالية.";
+  static const extLinkNotTested =
+      "ارتباط النطاق ماتختبرش: الاختبار محتاج الـ APK النهائي الموقّع واتصال بالإنترنت. شغّل aegis بـ --apk ومن غير --offline.";
   static const extLinkUnavailable =
       "لم يتم التحقق من ارتباط النطاق (وضع offline، أو شهادة الإصدار غير متاحة، أو تعذر الوصول، أو حدود الفحص).";
   static String extManifestFinding(
@@ -6420,6 +5820,8 @@ abstract final class Ar {
       token.toString() +
       ". تحقق من إمكانية الوصول إليه وحساسية البيانات.";
   static const extObserved = "مؤشر مرصود";
+  static const extPermissionReview =
+      "فيه component مكشوف بيستخدم صلاحية مش معرّفة في التطبيق وaegis مايعرفهاش. اتأكد إن التطبيق المقصود بس هو اللي يقدر ياخدها.";
   static String extPermissionUnknown({required Object? permission}) =>
       "تعذر تحديد قوة الصلاحية: ‏" + permission.toString() + ".";
   static String extPermissionWeak(
@@ -6510,8 +5912,8 @@ abstract final class Ar {
   static String i18nBiggestSingleGains({required Object? list}) =>
       "أكبر تحسن من إصلاح واحد: " + list.toString() + "";
   static const i18nByCategory = "حسب القسم";
-  static const i18nCertificateSha256Base64ForFreeraspSigningcerthashes =
-      "الـ SHA-256 بتاع الشهادة (Base64، لـ signingCertHashes في freeRASP)";
+  static const i18nCertificateSha256Base64ForRaspConfig =
+      "الـ SHA-256 بتاع الشهادة (Base64، الصيغة اللي مكتبات الـ RASP بتاخدها)";
   static const i18nChangedLines = "السطور المتغيّرة";
   static String i18nChangedLinesSummary(
           {required Object? count, required Object? ref}) =>
@@ -6949,6 +6351,8 @@ abstract final class Ar {
   static const masvsPlatform = "المنصة";
   static const masvsPrivacy = "الخصوصية";
   static const masvsResilience = "مقاومة الاختراق";
+  static const masvsRuntimeProtectionNotTested =
+      "ماتختبرش في الفحص ده: هل التطبيق بيتصرف لما يلاقي root أو jailbreak أو debugger أو hooking (Frida) أو إعادة توقيع. قراية الكود مش بتحدد ده. شغّل الـ resilience probe على التطبيق المبني: aegis run --mode apk أو --mode ipa.";
   static const masvsSessionsTokensExpireAndAreRevokedOnLogoutOn =
       "الـ tokens بتنتهي صلاحيتها وبتتلغي من السيرفر عند تسجيل الخروج.";
   static const masvsStorage = "التخزين";
@@ -7243,8 +6647,6 @@ abstract final class Ar {
       "الـ certificate pins لسه صالحة";
   static const passTitlesDependenciesArePinned =
       "المكتبات متثبتة على نسخ محددة";
-  static const passTitlesDetectedThreatsTriggerARealReaction =
-      "التهديدات اللي بتتكشف ليها رد فعل حقيقي";
   static const passTitlesDocumentsFolderIsNotExposed =
       "فولدر Documents مش مكشوف";
   static const passTitlesExportedComponentsAreProtected =
@@ -7253,12 +6655,6 @@ abstract final class Ar {
       "الـ manifest النهائي محافظ على إعدادات الـ backup والشبكة";
   static const passTitlesFirebaseIsProtectedByAppCheck =
       "Firebase محمي بـ App Check";
-  static const passTitlesFreeraspConfigurationMatchesTheApp =
-      "إعدادات freeRASP مطابقة للتطبيق";
-  static const passTitlesFreeraspKnowsThisApkSCertificate =
-      "freeRASP عارف شهادة الـ APK ده";
-  static const passTitlesFreeraspStartupAndListenerCallsFoundInMain =
-      "استدعاءات freeRASP والـ listener موجودة في main";
   static const passTitlesLibrariesAddNoUnprotectedExportedComponents =
       "المكتبات مش بتضيف مكونات exported من غير حماية";
   static const passTitlesManifestDoesNotAllowCleartextTraffic =
@@ -7292,8 +6688,6 @@ abstract final class Ar {
       "الـ release مش متوقع بمفتاح الـ debug";
   static const passTitlesReleaseBuildsUseObfuscate =
       "بيلد الـ release بيستخدم --obfuscate";
-  static const passTitlesRuntimeProtectionRaspIsPresent =
-      "حماية وقت التشغيل (RASP) موجودة";
   static const passTitlesScreensAreProtectedFromCapture =
       "الشاشات محمية من التصوير والتسجيل";
   static const passTitlesSecurityValuesUseASecureRandomGenerator =
@@ -7505,6 +6899,17 @@ abstract final class Ar {
   static const privacyManifestPass =
       "التطبيق معرّف استخدامه للـrequired-reason APIs";
   static const privacyManifestTitle = "الـprivacy manifest بتاع iOS ناقص";
+  static String privateHostsNotChecked(
+          {required Object? count, required Object? hosts}) =>
+      "الباكيدجات اللي مش جاية من سيرفر باكيدجات عام مش بتتبعت لـOSV، فمش بتتفحص للثغرات المعروفة: " +
+      count.toString() +
+      "، من " +
+      hosts.toString() +
+      ". لو سيرفر منهم مجرد نسخة من pub.dev أو npm، ضيفه في package_mirrors في aegis.yaml.";
+  static String privatePackagesNotChecked({required Object? count}) =>
+      "الباكيدجات المكتوبة في private_packages في aegis.yaml مش بتتبعت لـOSV، فمش بتتفحص للثغرات المعروفة: " +
+      count.toString() +
+      ".";
   static const probeControlDead = "التطبيق مكملش تشغيل أثناء التجربة المرجعية.";
   static String probeFailed({required Object? reason}) =>
       "تعذّر تشغيل الفحص: " + reason.toString() + "";
@@ -7664,14 +7069,8 @@ abstract final class Ar {
       "عملية التطبيق مكملتش تشغيل على جهاز iOS المرجعي.";
   static const probeViewThisShowsWhatHappenedOnThisEmulatorWith =
       "ده اللي حصل على الإيموليتر ده بالنسخة دي، مش إثبات أمان.";
-  static const protectionRulesASigningHashIsInHexFreeraspExpects =
-      "فيه hash مكتوب hex، و freeRASP محتاج SHA-256 بصيغة Base64.";
-  static const protectionRulesAddARaspSdkSuchAsFreeraspStart =
-      "استخدم مكتبة أو SDK للـ RASP زي freerasp وشغّلها في main()، أو افحص الـ root/jailbreak والـ debugger والـ hooking (Frida/Xposed) في كود Dart أو الكود الـ native، وبعدين اعمل رد فعل حقيقي (اقفل الخصائص الحساسة، امسح الأسرار، بلّغ السيرفر).";
   static const protectionRulesAddFirebaseAppCheckWithPlayIntegrityAndroidAndApp =
       "ضيف Firebase App Check (firebase_app_check أو firebase-appcheck-playintegrity أو FirebaseAppCheck أو @react-native-firebase/app-check أو firebase/app-check) بـ Play Integrity على Android و App Attest مع DeviceCheck على iOS، راقب الأرقام، وبعدين فعّل الـ enforcement.";
-  static const protectionRulesAndroidconfigHasNoSigningcerthashes =
-      "AndroidConfig مفيهوش signingCertHashes.";
   static const protectionRulesAppCheckDebugProviderCanReachRelease =
       "الـ debug provider بتاع App Check ممكن يوصل للـ release";
   static String protectionRulesAppCheckMissingFor(
@@ -7687,31 +7086,10 @@ abstract final class Ar {
       "نتيجة البصمة مستخدمة كـ true/false بس (مش مربوطة بمفتاح).";
   static const protectionRulesBuildReleasesWithObfuscateSplitDebugInfoBuildSymbolsAndKeepThe =
       "اعمل بيلد الـ release بـ --obfuscate --split-debug-info=build/symbols، واحتفظ بالـ symbols عشان تقرا تقارير الـ crash.";
-  static String protectionRulesBundleIdIsNotOneOf(
-          {required Object? v, required Object? value2}) =>
-      "الـ bundle id \"" +
-      v.toString() +
-      "\" مش من الـ bundle ids بتاعة Runner (" +
-      value2.toString() +
-      ").";
-  static String protectionRulesBundleidsContainsPlaceholder(
-          {required Object? v}) =>
-      "bundleIds فيها قيمة مؤقتة \"" + v.toString() + "\".";
-  static const protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat =
-      "الكشف من غير رد فعل مش حماية. لو الـ callbacks مش موجودة أو فاضية أو بتعمل print بس، الجهاز الـ rooted أو Frida أو التطبيق المعدّل هيفضل ليه كل الصلاحيات.";
   static const protectionRulesFirebaseUsedWithoutAppCheck =
       "Firebase مستخدم من غير App Check";
-  static const protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive =
-      "في onPrivilegedAccess و onHooks و onAppIntegrity و onDebug: اقفل الخصائص الحساسة، امسح الـ tokens من الـ secure storage، بلّغ السيرفر، أو اقفل التطبيق.";
-  static const protectionRulesFreeraspChecksTheAppAgainstThePackageName =
-      "freeRASP بيقارن التطبيق بالـ package name والـ signing hashes والـ bundle ids اللي بتديهاله. لو القيم غلط أو فاضية أو منقولة من الـ docs، كشف التعديل هيشتغل على الكل أو مش هيشتغل خالص. و isProd=false بيخليه في وضع التطوير في الـ release.";
-  static const protectionRulesFreeraspIsMisconfigured = "إعدادات freeRASP غلط";
-  static const protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns =
-      "freeRASP مش بيحمي غير بعد ما Talsec.instance.start(config) يتنادى ويتربط ThreatCallback. غير كده هو مجرد مكتبة زيادة بتدي إحساس كاذب بالأمان.";
   static String protectionRulesHasNoObfuscate({required Object? value1}) =>
       "\"" + value1.toString() + "\" من غير --obfuscate.";
-  static const protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig =
-      "في main(): نادي WidgetsFlutterBinding.ensureInitialized()، وبعدين Talsec.instance.attachListener(callback)، وبعدين await Talsec.instance.start(config).";
   static String protectionRulesIsUsedWithoutAKdebugmodeGuard(
           {required Object? value1, required Object? value2}) =>
       "" +
@@ -7719,45 +7097,18 @@ abstract final class Ar {
       "" +
       value2.toString() +
       " مستخدم من غير شرط kDebugMode.";
-  static String protectionRulesIsprodIsSoReleaseBuildsRun(
-          {required Object? v}) =>
-      "isProd قيمته \"" +
-      v.toString() +
-      "\"، يعني الـ release هيشغّل freeRASP في وضع التطوير.";
   static const protectionRulesLocalAuthReturnsTrueFalseWithFridaThatResultIs =
       "local_auth بيرجع true أو false بس. بـ Frida النتيجة دي بتتقلب في سطر واحد، فالبصمة اللي مش بتفتح مفتاح في الـ Keystore أو الـ Keychain ممكن تتخطى.";
-  static const protectionRulesMissingFreeraspStartupWiring =
-      "استدعاءات تشغيل freeRASP ناقصة";
   static const protectionRulesNoAppCheckProtectedService =
       "Firebase مستخدم بس لخدمات App Check مش بيحميها، زي Cloud Messaging أو Analytics أو Crashlytics.";
   static const protectionRulesNoCertificatePinningFoundForAnAppThat =
       "مفيش certificate pinning في تطبيق بيعمل network calls.";
   static const protectionRulesNoEffectiveCertificatePinning =
       "مفيش certificate pinning فعّال";
-  static const protectionRulesNoFreeraspListenerRegistrationWasFoundInThe =
-      "ملقيناش تسجيل للـ listener في الكود اللي اتفحص.";
-  static const protectionRulesNoFreeraspStartCallWasFoundInThe =
-      "ملقيناش استدعاء لتشغيل freeRASP في الكود اللي اتفحص.";
-  static const protectionRulesNoRuntimeProtectionRasp =
-      "مفيش حماية وقت التشغيل (RASP)";
   static const protectionRulesNoScreenCaptureProtectionFound =
       "مفيش أي حماية من تصوير الشاشة.";
   static const protectionRulesNoScreenshotRecordingProtection =
       "مفيش حماية من الـ screenshots والتسجيل";
-  static const protectionRulesOnlyOneSigningHashIsConfiguredAppsOn =
-      "فيه signing hash واحد بس. التطبيقات على Google Play محتاجة hash الـ upload key و hash الـ Play App Signing الاتنين.";
-  static String protectionRulesPackagenameDoesNotMatchApplicationid(
-          {required Object? appId, required Object? v}) =>
-      "packageName \"" +
-      v.toString() +
-      "\" مش مطابق للـ applicationId \"" +
-      appId.toString() +
-      "\".";
-  static String protectionRulesPackagenameLooksLikeAPlaceholderOr(
-          {required Object? v}) =>
-      "packageName \"" +
-      v.toString() +
-      "\" شكله قيمة مؤقتة أو منقول من مثال freeRASP.";
   static const protectionRulesPinYourApiHostsAPinSetInNetworkSecurityConfigXml =
       "اعمل pinning للسيرفرات بتاعتك: <pin-set> في network_security_config.xml و NSPinnedDomains على iOS، أو HttpClient بـ SecurityContext(withTrustedRoots: false) ومعاه الشهادة بتاعتك.";
   static const protectionRulesReleaseBuildsWithoutObfuscate =
@@ -7770,222 +7121,14 @@ abstract final class Ar {
       "الشاشات الحساسة (الرصيد، الـ OTP، الكروت) ممكن تتصور screenshot أو تتسجل أو تظهر في صورة الـ app switcher.";
   static const protectionRulesSetFlagSecureOnAndroidEGScreenProtectorOrFreerasp =
       "فعّل FLAG_SECURE على Android (مثلاً بـ screen_protector أو blockScreenCapture بتاع freeRASP)، وخبّي المحتوى في الـ app switcher على iOS.";
-  static const protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample =
-      "signingCertHashes فيها قيمة مؤقتة أو منقولة من الـ docs.";
-  static const protectionRulesSigningcerthashesIsEmpty =
-      "signingCertHashes فاضية.";
-  static String protectionRulesTeamidIsNotAValid10Character(
-          {required Object? value1}) =>
-      "teamId \"" + value1.toString() + "\" مش team id صحيح (لازم 10 حروف).";
   static const protectionRulesTheDebugProviderSkipsDeviceAttestationIfIt =
       "الـ debug provider بيتخطى الـ attestation. لو مش محصور في الـ debug بس، App Check مش هيحمي حاجة في الـ production.";
-  static String protectionRulesTheseCallbacksOnlyLogOrDoNothing(
-          {required Object? value1}) =>
-      "الـ callbacks دي بتعمل log بس أو مش بتعمل حاجة: " +
-      value1.toString() +
-      ".";
-  static String protectionRulesThreatcallbackDoesNotHandle(
-          {required Object? value1}) =>
-      "الـ ThreatCallback مش بيتعامل مع: " + value1.toString() + ".";
-  static const protectionRulesThreatsAreDetectedButNothingHappens =
-      "التهديدات بتتكشف بس مفيش رد فعل";
-  static const protectionRulesUseYourRealApplicationidBundleIdsThe =
-      "استخدم الـ applicationId والـ bundle ids الحقيقيين، والـ SHA-256 بصيغة Base64 لشهادة الـ upload وشهادة Play App Signing، والـ team id بتاعك، و isProd: kReleaseMode.";
   static const protectionRulesWithoutAppCheckScriptsAndModifiedAppsCan =
       "من غير App Check، أي script أو تطبيق معدّل يقدر ينادي Firestore و Storage و Functions و Auth بتوعك باستخدام المفاتيح اللي جوه الـ APK.";
   static const protectionRulesWithoutObfuscateClassAndMethodNamesInLibappSo =
       "من غير --obfuscate، أسماء الكلاسات والـ methods في libapp.so بتبقى مقروءة، وده بيسهّل إن حد يلاقي فحوصات الأمان ويعطلها.";
   static const protectionRulesWithoutPinningAUserInstalledOrCompromisedCaLets =
       "من غير pinning، أي CA متثبتة أو مخترقة تسمح للمهاجم يقرا ويعدّل الـ API traffic. والـ pinning اللي لسه بيثق في شهادات النظام ممكن يتخطى بنفس الطريقة.";
-  static const protectionRulesWithoutRaspTheAppCannotTellWhenIt =
-      "من غير RASP التطبيق مش هيعرف لو شغال على جهاز rooted أو jailbroken، أو عليه debugger أو Frida، أو لو حد عدّل عليه وأعاد توقيعه.";
-  static const raspBinaryEncrypted =
-      "كود الـ IPA متشفّر (نسخة من الـ App Store)، فمش ممكن نقرا منه حماية وقت التشغيل. افحص الـ IPA اللي طالع من Xcode أو الـ source.";
-  static const raspEvidenceTitle = "حماية وقت التشغيل (RASP)";
-  static String raspFoundBinary(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "حماية وقت التشغيل على " +
-      platforms.toString() +
-      ": " +
-      name.toString() +
-      "، موجود في " +
-      file.toString() +
-      ".";
-  static String raspFoundConfig(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "حماية وقت التشغيل على " +
-      platforms.toString() +
-      ": " +
-      name.toString() +
-      "، متعرّفة في aegis.yaml ومستخدمة في " +
-      file.toString() +
-      ".";
-  static String raspFoundCustom(
-          {required Object? checks,
-          required Object? files,
-          required Object? platform}) =>
-      "فحوصات وقت التشغيل اللي في كود التطبيق على " +
-      platform.toString() +
-      ": " +
-      checks.toString() +
-      "، في " +
-      files.toString() +
-      ".";
-  static String raspFoundPackage(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "حماية وقت التشغيل على " +
-      platforms.toString() +
-      ": مكتبة " +
-      name.toString() +
-      "، مستخدمة في " +
-      file.toString() +
-      ".";
-  static String raspFoundPackageCode(
-          {required Object? checks,
-          required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "حماية وقت التشغيل على " +
-      platforms.toString() +
-      ": مكتبة " +
-      name.toString() +
-      "، والكود بتاعها بيفحص " +
-      checks.toString() +
-      "، مستخدمة في " +
-      file.toString() +
-      ".";
-  static String raspFoundPackageName(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "حماية وقت التشغيل على " +
-      platforms.toString() +
-      ": مكتبة " +
-      name.toString() +
-      " (اتعرفت من اسمها)، مستخدمة في " +
-      file.toString() +
-      ".";
-  static String raspFoundSdk(
-          {required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "حماية وقت التشغيل على " +
-      platforms.toString() +
-      ": الـ SDK " +
-      name.toString() +
-      "، مستخدم في " +
-      file.toString() +
-      ".";
-  static const raspIndirectUnresolved =
-      "تعذّر تتبّع استدعاءات تشغيل freeRASP غير المباشرة.";
-  static String raspLibraryChecks(
-          {required Object? checks,
-          required Object? file,
-          required Object? name,
-          required Object? platforms}) =>
-      "" +
-      name.toString() +
-      " بتفحص " +
-      checks.toString() +
-      " على " +
-      platforms.toString() +
-      " (" +
-      file.toString() +
-      "). ده للتقارير بتاعتها هي، فمش محسوب حماية للتطبيق.";
-  static String raspLibraryOnly(
-          {required Object? check,
-          required Object? libraries,
-          required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": الكود الوحيد اللي بيكشف الـ " +
-      check.toString() +
-      " تبع " +
-      libraries.toString() +
-      ". المكتبة دي بتستخدمه في التقارير بتاعتها بس ومش بتتصرف لما تلاقي تهديد، فهو مش حماية للتطبيق. مفيش أي مكتبة أو SDK للـ RASP ومفيش فحص تبع التطبيق نفسه.";
-  static String raspNone({required Object? check, required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": مفيش أي مكتبة أو SDK للـ RASP مستخدمة، ومفيش كود بيكشف الـ " +
-      check.toString() +
-      " لا في Dart ولا في الكود الـ native.";
-  static String raspNoneBinary(
-          {required Object? artifact,
-          required Object? check,
-          required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": مفيش أي RASP SDK ومفيش كود بيكشف الـ " +
-      check.toString() +
-      " في ملف الـ " +
-      artifact.toString() +
-      ".";
-  static const raspOrderUnverified =
-      "تعذّر التحقق من ترتيب listener وتشغيل freeRASP في lib/main.dart.";
-  static String raspPackagesNotResolved({required Object? packages}) =>
-      "الكود الـ native بتاع " +
-      packages.toString() +
-      " ماتقراش لأن الـ dependencies مش متحمّلة. شغّل `flutter pub get` أو شيل --no-pub-get؛ لحد ما ده يحصل المكتبات المعروفة بالاسم بس هي اللي بتتحسب.";
-  static String raspPartial(
-          {required Object? found,
-          required Object? missing,
-          required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": الفحوصات اللي في كود التطبيق بتكشف " +
-      found.toString() +
-      " لكن مش بتكشف " +
-      missing.toString() +
-      ". ضيف الفحوصات الناقصة أو استخدم RASP SDK بيغطيهم كلهم.";
-  static String raspPubGetFailed(
-          {required Object? command, required Object? packages}) =>
-      "الكود الـ native بتاع " +
-      packages.toString() +
-      " ماتقراش: `" +
-      command.toString() +
-      "` فشل. المكتبات المعروفة بالاسم بس هي اللي بتتحسب.";
-  static String raspPubGetRan({required Object? command}) =>
-      "اتشغّل `" +
-      command.toString() +
-      "` علشان نقرا الكود الـ native بتاع مكتبات التطبيق.";
-  static String raspPubGetRanCreated({required Object? command}) =>
-      "اتشغّل `" +
-      command.toString() +
-      "` علشان نقرا الكود الـ native بتاع مكتبات التطبيق، وده عمل ملف pubspec.lock.";
-  static String raspPubGetUnavailable(
-          {required Object? command, required Object? packages}) =>
-      "الكود الـ native بتاع " +
-      packages.toString() +
-      " ماتقراش: `" +
-      command.toString() +
-      "` ماشتغلش. المكتبات المعروفة بالاسم بس هي اللي بتتحسب.";
-  static String raspUncertain(
-          {required Object? artifact,
-          required Object? checks,
-          required Object? files,
-          required Object? libraries,
-          required Object? platform}) =>
-      "" +
-      platform.toString() +
-      ": فيه فحوصات لـ " +
-      checks.toString() +
-      " في ملف الـ " +
-      artifact.toString() +
-      " (" +
-      files.toString() +
-      ")، بس مش معروف الكود ده تبع مين، و" +
-      libraries.toString() +
-      " موجودة في نفس الملف وعندها نفس نوع الفحص للتقارير بتاعتها. ممكن متكونش حماية تبع التطبيق، فمش محسوبة: افحص الـ source أو اتأكد منها بنفسك.";
-  static String raspUnused({required Object? name}) =>
-      "" +
-      name.toString() +
-      " موجودة في الـ dependencies بس مفيش كود بيستخدمها، فهي مش بتحمي التطبيق.";
   static const releaseManifestDebuggable =
       "android:debuggable=\"true\" متحطوطة في الـmanifest بتاع الـrelease source set، فنسخ الـrelease بتبقى debuggable.";
   static String ruleError({required Object? error}) =>
@@ -8037,7 +7180,7 @@ abstract final class Ar {
   static const setupIosUnsupported =
       "تجهيز iOS يحتاج macOS. تم تخطي iOS، وأي تجهيز تم لـAndroid محفوظ.";
   static const setupPlatformConflict =
-      "استخدم اختيار واحد: --android أو --ios أو --both. الخيار --aab بديل قديم لـ--android؛ استخدم --remove لوحده.";
+      "استخدم اختيار واحد: --android أو --ios أو --both، واستخدم --remove لوحده.";
   static String setupPlatformFailed(
           {required Object? error, required Object? platform}) =>
       "تعذّر تجهيز " + platform.toString() + ": " + error.toString() + "";
@@ -8084,6 +7227,10 @@ abstract final class Ar {
   static const sourceCoverageScope =
       "فحص لأنماط الكود فقط، وليس تحليلًا كاملًا لتدفق البيانات أو تحققًا أثناء التشغيل. يستبعد اكتشاف الملفات المكتبات الخارجية والملفات المولّدة والاختبارات؛ ولا يحسم متغيرات البناء المخصصة أو استخدام كل مجموعة مصادر. فحص ثغرات اعتماديات npm وGradle غير مدعوم.";
   static const sourceCoverageTitle = "نطاق تغطية فحص الكود";
+  static String sourceDesktopSkipped({required Object? count}) =>
+      "فيه " +
+      count.toString() +
+      " ملف كود للديسكتوب (windows/ وlinux/) ماتفحصوش: aegis بيفحص تطبيق الموبايل.";
   static String sourceInventory(
           {required Object? files,
           required Object? frameworks,

@@ -274,7 +274,9 @@ class Device implements ProbeDevice, PlatformObserver {
           await _run([tools.emulator!, '-list-avds'], environment: avdEnv);
       if (available?.ok != true ||
           !available!.out.split(RegExp(r'\s+')).contains(avdName)) {
-        return 'AVD $avdName is unavailable';
+        final ours = const {pins.avdName, pins.controlAvdName};
+        return 'AVD $avdName is unavailable'
+            '${ours.contains(avdName) ? ': run aegis setup --android' : ''}';
       }
       await host.spawn(
           tools.emulator!,

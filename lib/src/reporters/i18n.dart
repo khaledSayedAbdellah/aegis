@@ -38,7 +38,7 @@ class Strings {
   String get suppressed => L10n(lang).i18nSuppressedByAegisIgnore;
 
   /// Why the score is in its band and what lifts it out, e.g. "40-69 while
-  /// a HIGH problem is open (AEG-D01, AEG-P01); fixing them gives 80".
+  /// a HIGH problem is open (AEG-D01, AEG-R01); fixing them gives 80".
   /// Null when nothing above low is open.
   String? band(Score s) {
     final w = s.worst;
@@ -73,7 +73,7 @@ class Strings {
   String get signer => L10n(lang).i18nSignedBy;
   String certHash(String kind) => kind == 'IPA'
       ? L10n(lang).i18nSigningCertificateSha256Base64
-      : L10n(lang).i18nCertificateSha256Base64ForFreeraspSigningcerthashes;
+      : L10n(lang).i18nCertificateSha256Base64ForRaspConfig;
   String get baseline => L10n(lang).i18nBaseline;
   String baselineLine(int known, int fresh, int fixed) => L10n(lang)
       .i18nKnownNewFixedSinceThe(known: known, fresh: fresh, fixed: fixed);

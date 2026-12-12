@@ -14,6 +14,8 @@ import '../model.dart';
 import '../project.dart';
 import '../security/evidence.dart';
 import '../security/native_analysis.dart' show withoutComments;
+import '../security/xml_lines.dart';
+import '../util.dart' show stripCComments;
 import 'rule.dart';
 
 const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
@@ -43,7 +45,7 @@ int? _gradleSdk(Project project, String name) {
     final f = File(project.abs(path));
     if (!f.existsSync()) continue;
     final m = RegExp('$name(?:Version)?\\s*(?:=\\s*|\\()?\\s*(\\d+)')
-        .firstMatch(f.readAsStringSync());
+        .firstMatch(stripCComments(f.readAsStringSync()));
     if (m != null) return int.parse(m[1]!);
   }
   return null;
@@ -313,9 +315,8 @@ class TaskHijackingRule extends Rule {
       final singleTask = androidAttr(e, 'launchMode') == 'singleTask';
       final custom = affinity != null && affinity.isNotEmpty;
       if (!reparenting && !(custom && singleTask)) continue;
-      final at = text.indexOf(name.isEmpty ? '<activity' : name);
-      out.add(inFile(file, at < 0 ? null : _lineAt(text, at),
-          En.taskHijack(activity: name),
+      out.add(inFile(
+          file, xmlLine(text, e, 'name'), En.taskHijack(activity: name),
           messageAr: Ar.taskHijack(activity: name)));
     }
     return RuleCheck(out);

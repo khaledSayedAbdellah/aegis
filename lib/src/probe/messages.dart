@@ -74,7 +74,7 @@ class Msg {
   String get installHint =>
       L10n(lang).messagesInstallsIt(value1: _setupCommand);
 
-  /// [installHint] with the flag the tool needs (bundletool only with --aab).
+  /// [installHint] with the flag the tool needs (bundletool comes with Android).
   String installHintFor(String id) => id == 'bundletool'
       ? L10n(lang).messagesAegisSetupAabInstallsIt
       : installHint;

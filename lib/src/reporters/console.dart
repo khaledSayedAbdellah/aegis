@@ -89,10 +89,10 @@ class ConsoleReporter {
     }
     b.writeln();
 
-    final bar = _scoreBar(r.score, provisional: !r.complete);
+    final bar = _scoreBar(r.score, provisional: r.provisional);
     b.writeln(
-        '${t.score}: ${_gradeColor(r.score, '${r.score.value}/100 (${r.score.grade})', provisional: !r.complete)}  $bar');
-    if (!r.complete) {
+        '${t.score}: ${_gradeColor(r.score, '${r.score.value}/100 (${r.score.grade})', provisional: r.provisional)}  $bar');
+    if (r.provisional) {
       b.writeln(_yellow('  ${L10n(lang).scoreProvisional}'));
       b.writeln('  ${L10n(lang).scoreProvisionalDetail}');
     }

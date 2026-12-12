@@ -14,6 +14,9 @@ Future<void> runCli(List<String> arguments) async {
   final ArgResults root;
   try {
     root = parser.parse(arguments);
+    if (_misplacedOption(root, parser) case final problem?) {
+      throw FormatException(problem);
+    }
   } on FormatException catch (e) {
     stderr.writeln(e.message);
     stderr.writeln('Run "aegis --help" for usage.');
@@ -34,4 +37,20 @@ Future<void> runCli(List<String> arguments) async {
     exit(await probeCommand(root.command!));
   }
   await auditCommand(root, parser);
+}
+
+/// args gives an option written before the command, or one the command does
+/// not know, to the main parser. Nothing would read it there, so
+/// `aegis --fail-on high run` would pass whatever it found.
+String? _misplacedOption(ArgResults root, ArgParser parser) {
+  final command = root.command?.name;
+  if (command == null) return null;
+  final known = parser.commands[command]!.options;
+  for (final option in root.options) {
+    if (!root.wasParsed(option)) continue;
+    return known.containsKey(option)
+        ? 'Write --$option after "$command": aegis $command --$option ...'
+        : '"aegis $command" has no option "--$option".';
+  }
+  return null;
 }

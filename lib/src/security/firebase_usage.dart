@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 
 import '../project.dart';
 import '../project/native_dependencies.dart';
+import '../util.dart';
 
 /// The Firebase services whose backend App Check can enforce, by the key the
 /// patterns below capture, with the name shown in findings. Cloud Messaging,
@@ -111,9 +112,10 @@ FirebaseUsage firebaseUsage(Project project) {
   for (final e in _dartPackages.entries) {
     if (project.usesPackage(e.key)) out._add(e.value, 'pubspec.yaml');
   }
-  for (final (file, text) in dependencyFiles(project.root, names: _files)) {
+  for (final (file, raw) in dependencyFiles(project.root, names: _files)) {
     if (project.config.isExcluded(file)) continue;
     final name = p.basename(file);
+    final text = name.startsWith('build.gradle') ? stripCComments(raw) : raw;
     final pattern = switch (name) {
       'package.json' => _npm,
       'Podfile' ||

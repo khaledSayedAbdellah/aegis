@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import '../model.dart';
 import '../project.dart';
 import '../project/native_dependencies.dart';
+import '../project/package_hosts.dart';
 import '../project/package_roots.dart';
 import '../security/evidence.dart';
 import 'rule.dart';
@@ -48,19 +49,33 @@ class VulnerableDependencyRule extends Rule {
         : project.locked.values
             .where((p) => p.source == 'hosted' && p.version.isNotEmpty)
             .toList();
-    final native = await _nativeDependencies(project);
-    if (pub.isEmpty && native.isEmpty) {
+    // Pub first, as before.
+    final all = [
+      for (final p in pub)
+        NativeDependency('Pub', p.name, p.version, 'pubspec.lock',
+            host: pubHost(project, p.name)),
+      ...await _nativeDependencies(project),
+    ];
+    // Only public packages: OSV knows nothing about a company's own, and
+    // their names are nobody else's business.
+    final queries = <NativeDependency>[];
+    final private = <NativeDependency>[];
+    for (final d in all) {
+      (!project.config.isPrivatePackage(d.name) &&
+                  isPublicHost(project, d.ecosystem, d.host)
+              ? queries
+              : private)
+          .add(d);
+    }
+    final privateNote = _privateNotChecked(project, private);
+    if (queries.isEmpty) {
       if (lockIssue != null) {
         return RuleCheck.incompleteLocalized(lockIssue, project.lockIssueAr);
       }
-      return RuleCheck.notApplicable('No locked hosted dependencies');
+      return privateNote == null
+          ? RuleCheck.notApplicable('No locked hosted dependencies')
+          : RuleCheck.evidenceOnly(privateNote.en, privateNote.ar);
     }
-    // Pub first, as before.
-    final queries = [
-      for (final p in pub)
-        NativeDependency('Pub', p.name, p.version, 'pubspec.lock'),
-      ...native,
-    ];
     final vulnerable = <(NativeDependency, List<String>)>[];
 
     final client = HttpClient()
@@ -219,6 +234,43 @@ class VulnerableDependencyRule extends Rule {
       ]);
     }
     return out;
+  }
+
+  /// Says how many dependencies were not looked up because they are private,
+  /// and returns what it says; null when there are none.
+  Bilingual? _privateNotChecked(
+      Project project, List<NativeDependency> private) {
+    final listed = <NativeDependency>[];
+    final byHost = <NativeDependency>[];
+    for (final d in private) {
+      (project.config.isPrivatePackage(d.name) ? listed : byHost).add(d);
+    }
+    final hosts = ({for (final d in byHost) d.host!}.toList()..sort());
+    final names = hosts.join(', ');
+    final notes = <Bilingual>[];
+    void add(List<NativeDependency> packages, Bilingual note,
+        Map<String, Object?> data) {
+      if (packages.isEmpty) return;
+      notes.add(note);
+      project.securityEvidence.add(SecurityEvidence(
+          meta.id, packages.first.file, note,
+          status: 'facts',
+          data: {'privatePackages': packages.length, ...data}));
+    }
+
+    add(
+        byHost,
+        Bilingual(En.privateHostsNotChecked(count: byHost.length, hosts: names),
+            Ar.privateHostsNotChecked(count: byHost.length, hosts: names)),
+        {'hosts': hosts});
+    add(
+        listed,
+        Bilingual(En.privatePackagesNotChecked(count: listed.length),
+            Ar.privatePackagesNotChecked(count: listed.length)),
+        const {});
+    if (notes.isEmpty) return null;
+    return Bilingual(
+        notes.map((n) => n.en).join(' '), notes.map((n) => n.ar).join(' '));
   }
 
   /// CocoaPods has no OSV data: say so instead of passing silently.

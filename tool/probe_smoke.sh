@@ -123,7 +123,7 @@ JAVA
     if [[ $mode != all ]]; then continue; fi
     code=0
     CI=true "$dart_bin" bin/aegis.dart probe "$work/$outcome.apk" --profile l1+r \
-        --only repackage --lang en >"$work/probe.txt" 2>&1 || code=$?
+        --only repackage >"$work/probe.txt" 2>&1 || code=$?
     cat "$work/probe.txt"
     case "$outcome:$code" in
         blocked:0|not-blocked:1|crash:2) ;;
@@ -137,7 +137,7 @@ done
 if [[ $mode == protected-root ]]; then
     if grep -aqF 'AegisProbe' "$work/dex/classes.dex"; then exit 1; fi
     CI=true "$dart_bin" bin/aegis.dart probe "$work/blocked.apk" --profile l1+r \
-        --only root --control-avd aegis-probe-control --root-avd aegis-probe --lang en \
+        --only root --control-avd aegis-probe-control --root-avd aegis-probe \
         >"$work/probe.txt" 2>&1 || { cat "$work/probe.txt"; exit 1; }
     cat "$work/probe.txt"
     grep -q 'Reacted: 1' "$work/probe.txt"
@@ -241,7 +241,7 @@ PYTHON
         local message=$1 code=0
         shift
         CI=true "$dart_bin" bin/aegis.dart probe "$work/blocked.aab" --only root \
-            --lang en "$@" >"$work/rejected.txt" 2>&1 || code=$?
+            "$@" >"$work/rejected.txt" 2>&1 || code=$?
         test "$code" = 2 && grep -Fq -- "$message" "$work/rejected.txt" || {
             cat "$work/rejected.txt"
             return 1
@@ -286,7 +286,7 @@ if [[ $mode == paired ]]; then
     avds=(--control-avd aegis-probe-control --root-avd aegis-probe)
 fi
 CI=true "$dart_bin" bin/aegis.dart probe "$work/blocked.apk" --profile l1+r \
-    --only "$check" ${avds[@]+"${avds[@]}"} --lang en >"$work/probe.txt" 2>&1 || {
+    --only "$check" ${avds[@]+"${avds[@]}"} >"$work/probe.txt" 2>&1 || {
         cat "$work/probe.txt"
         exit 1
     }

@@ -53,6 +53,14 @@ firebase-firestore = { module = "com.google.firebase:firebase-firestore-ktx" }
           'Cloud Firestore used without Firebase App Check.');
     });
 
+    test('a commented-out dependency is not used', () async {
+      put('app/build.gradle', '''
+dependencies {
+  // implementation 'com.google.firebase:firebase-auth'
+}''');
+      expect((await p05()).status, RuleStatus.notApplicable);
+    });
+
     test('Play Integrity App Check passes', () async {
       put('app/build.gradle', '''
 dependencies {

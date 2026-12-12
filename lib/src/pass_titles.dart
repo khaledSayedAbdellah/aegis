@@ -10,14 +10,6 @@ import 'model.dart';
 
 const Map<String, Bilingual> passTitles = {
   // Protection correctness
-  'AEG-P01': Bilingual(En.passTitlesRuntimeProtectionRaspIsPresent,
-      Ar.passTitlesRuntimeProtectionRaspIsPresent),
-  'AEG-P02': Bilingual(En.passTitlesFreeraspStartupAndListenerCallsFoundInMain,
-      Ar.passTitlesFreeraspStartupAndListenerCallsFoundInMain),
-  'AEG-P03': Bilingual(En.passTitlesFreeraspConfigurationMatchesTheApp,
-      Ar.passTitlesFreeraspConfigurationMatchesTheApp),
-  'AEG-P04': Bilingual(En.passTitlesDetectedThreatsTriggerARealReaction,
-      Ar.passTitlesDetectedThreatsTriggerARealReaction),
   'AEG-P05': Bilingual(En.passTitlesFirebaseIsProtectedByAppCheck,
       Ar.passTitlesFirebaseIsProtectedByAppCheck),
   'AEG-P06': Bilingual(En.passTitlesAppCheckDebugProviderIsLimitedToDebug,
@@ -106,8 +98,6 @@ const Map<String, Bilingual> passTitles = {
       Ar.passTitlesNoSecretFilesInsideTheApk),
   'AEG-B09': Bilingual(En.passTitlesTheApkIsSignedWithAReleaseCertificate,
       Ar.passTitlesTheApkIsSignedWithAReleaseCertificate),
-  'AEG-B10': Bilingual(En.passTitlesFreeraspKnowsThisApkSCertificate,
-      Ar.passTitlesFreeraspKnowsThisApkSCertificate),
   'AEG-B11': Bilingual(
       En.passTitlesApkSdkLevelsAreCurrent, Ar.passTitlesApkSdkLevelsAreCurrent),
 };

@@ -71,25 +71,18 @@ void main() {
     expect(r.stdout, isNot(contains('100/100')));
   });
 
-  test('strict mode fails when freeRASP calls do not prove startup wiring',
-      () async {
+  test('strict mode fails when a rule reaches no verdict', () async {
     final dir = project();
-    File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync(
-        'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  freerasp: any\n');
-    File(p.join(dir.path, 'lib', 'main.dart')).writeAsStringSync(
-        'void main() {}\n'
-        'class Talsec { static final instance = Talsec(); '
-        'void start(Object value) {} void attachListener(Object value) {} }\n'
-        'void neverCalled() { Talsec.instance.attachListener(1); Talsec.instance.start(1); }');
+    put(dir, 'database.rules.json', bytes: 'not json'.codeUnits);
     final report = p.join(dir.path, 'report');
     final r = await aegis(
         [dir.path, '--offline', '--strict', '-f', 'json', '-o', report]);
     expect(r.exitCode, 2);
-    expect(r.stderr, contains('AEG-P02'));
+    expect(r.stderr, contains('AEG-P12'));
     final json = jsonDecode(File('$report.json').readAsStringSync()) as Map;
     final rule = (json['rules'] as List)
         .cast<Map>()
-        .singleWhere((r) => r['id'] == 'AEG-P02');
+        .singleWhere((r) => r['id'] == 'AEG-P12');
     expect(rule['status'], 'incomplete');
   });
 
@@ -154,14 +147,8 @@ void main() {
 
     test('--update-baseline still refuses an incomplete audit', () async {
       final dir = project();
-      File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync(
-          'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  freerasp: any\n');
-      // freeRASP calls that never run at startup leave AEG-P02 without a verdict.
-      File(p.join(dir.path, 'lib', 'main.dart')).writeAsStringSync(
-          'void main() {}\n'
-          'class Talsec { static final instance = Talsec(); '
-          'void start(Object value) {} void attachListener(Object value) {} }\n'
-          'void neverCalled() { Talsec.instance.attachListener(1); Talsec.instance.start(1); }');
+      // Rules that cannot be parsed leave AEG-P12 without a verdict.
+      put(dir, 'database.rules.json', bytes: 'not json'.codeUnits);
       final r = await aegis([dir.path, '--offline', '--update-baseline']);
       expect(r.exitCode, 2, reason: '${r.stdout}${r.stderr}');
       expect(r.stderr, contains('baseline was not updated'));
@@ -234,16 +221,83 @@ void main() {
     });
   });
 
+  test('options removed in 2.0.0 are usage errors', () async {
+    // No platform is selected, so setup could not install anything even if
+    // it accepted these.
+    for (final args in [
+      ['setup', '--aab'],
+      ['setup', '--lang', 'en'],
+      ['doctor', '--lang', 'en'],
+      ['probe', '-l', 'en'],
+    ]) {
+      final r = await aegis(args);
+      expect(r.exitCode, 2, reason: args.join(' '));
+      expect(r.stderr, contains('Run "aegis --help" for usage.'));
+      expect(r.stdout, isEmpty);
+    }
+  });
+
+  test('an option before the command is refused, not ignored', () async {
+    final dir = project();
+    final r = await aegis([
+      '--fail-on', 'high', 'run', dir.path, '--mode', 'code', '--no-open' //
+    ]);
+    expect(r.exitCode, 2);
+    expect(r.stderr, contains('aegis run --fail-on'));
+    expect(r.stdout, isEmpty);
+    final unknown = await aegis(['doctor', '--fail-on', 'high', '--help']);
+    expect(unknown.exitCode, 2);
+    expect(unknown.stderr, contains('"aegis doctor" has no option'));
+  });
+
+  test('aegis.yaml mistakes stop the audit; old entries are only reported',
+      () async {
+    final dir = project();
+    final yaml = File(p.join(dir.path, 'aegis.yaml'))
+      ..writeAsStringSync('fial_on: high\n');
+    final typo = await aegis([dir.path, '--offline']);
+    expect(typo.exitCode, 2);
+    expect(typo.stderr, contains('Did you mean "fail_on"?'));
+
+    yaml.writeAsStringSync('rasp: {packages: []}\nrules: {AEG-P01: false}\n');
+    final old = await aegis([dir.path, '--offline', '--no-pub-get']);
+    expect(old.exitCode, 0, reason: '${old.stdout}${old.stderr}');
+    expect(old.stderr, contains('"rasp" is not read since aegis 2.0.0'));
+    expect(old.stderr, contains('there is no rule "AEG-P01"'));
+  });
+
+  test('CI and tool scripts do not use options removed in 2.0.0', () {
+    final call = RegExp(
+        r'aegis(?:\.dart)?"?\s+(setup|doctor|probe)\b[^\n]*\s(?:--lang|-l|--aab)\b');
+    final files = [
+      for (final dir in ['tool', 'action', 'ci', '.github'])
+        ...Directory(dir).listSync(recursive: true).whereType<File>().where(
+            (f) => const {'.sh', '.yml', '.md'}.contains(p.extension(f.path))),
+      File('README.md'),
+    ];
+    expect(files.length, greaterThan(8));
+    for (final f in files) {
+      // A command can continue on the next line.
+      final text = f.readAsStringSync().replaceAll(RegExp(r'\\\r?\n\s*'), ' ');
+      expect(call.firstMatch(text)?[0], isNull, reason: f.path);
+    }
+  });
+
+  test('conflicting setup platforms name only options that exist', () async {
+    final r = await aegis(['setup', '--android', '--ios']);
+    expect(r.exitCode, 2);
+    expect(r.stderr, contains('--both'));
+    expect(r.stderr, isNot(contains('--aab')));
+  });
+
   test('AAB runtime probe requires a matching signed APK', () async {
     final bundle = p.absolute('test/fixtures/aab/vulnerable.aab');
-    final missing = await aegis(['probe', bundle, '--lang', 'en']);
+    final missing = await aegis(['probe', bundle]);
     expect(missing.exitCode, 2);
     expect(missing.stderr, contains('--probe-apk'));
     final mismatch = await aegis([
       'probe',
       bundle,
-      '--lang',
-      'en',
       '--probe-apk',
       p.absolute('test/fixtures/apk/secure.apk')
     ]);
@@ -304,7 +358,7 @@ void main() {
     final hex = List.filled(64, 'a').join();
     config.writeAsStringSync(
         'aab: app.aab\nprobe_apk: dist/other.apk\nprobe_cert_sha256: "$hex"\n');
-    final args = ['probe', '--project', dir.path, '--lang', 'en'];
+    final args = ['probe', '--project', dir.path];
     final configured = await aegis(args);
     expect(configured.exitCode, 2);
     expect(configured.stderr, contains('same package name and version code'));
@@ -391,6 +445,8 @@ void main() {
             'fail_on',
             'min_score',
             'scan_packages',
+            'private_packages',
+            'package_mirrors',
             'exclude',
             'rules',
             'baseline',
@@ -411,7 +467,6 @@ void main() {
             'ios_xcode_scheme',
             'ios_xcode_configuration',
             'tracker_signatures',
-            'rasp',
             'custom_rules',
             'runtime_security',
           ]));

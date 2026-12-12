@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:aegis/aegis.dart';
 import 'package:test/test.dart';
 import 'package:aegis/src/rules/probe_rules.dart' show probeRules;
@@ -54,6 +56,58 @@ void main() {
     final r = await audit(null);
     expect(r.results.where((x) => x.meta.id.startsWith('AEG-R')), isEmpty);
     expect(r.probe, isNull);
+  });
+
+  test('runtime protection is only judged by the probe', () async {
+    bool untested(AuditReport r) => r.manual.any((m) => m.id == 'AEG-M09');
+    String control(AuditReport r) => r.coverage.controls
+        .singleWhere((c) => c.control.id == 'MASVS-RESILIENCE-1')
+        .status
+        .name;
+
+    // Reading the app gives no verdict, and the report says so.
+    final read = await audit(null);
+    expect(untested(read), isTrue);
+    expect(control(read), 'manualOnly');
+    expect(read.provisional, isTrue);
+    expect(
+        ConsoleReporter(color: false).render(read),
+        allOf(contains('Run the resilience probe on the built app'),
+            contains('Provisional')));
+
+    final off =
+        await audit(const ProbeOutcome.skipped('--no-probe', requested: false));
+    expect(untested(off), isTrue);
+    expect(off.runtimeProtectionUntested, isFalse);
+
+    final tested =
+        await audit(ProbeOutcome.ran(report({'root': ProbeStatus.blocked})));
+    expect(untested(tested), isFalse);
+    expect(control(tested), 'checked');
+
+    expect(untested(await audit(null, profile: 'l2')), isFalse,
+        reason: 'only MAS-R asks for it');
+  });
+
+  test('a RASP package in the source changes nothing', () async {
+    Future<AuditReport> source(String dependency) async {
+      final dir = Directory.systemTemp.createTempSync('aegis-rasp-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}/pubspec.yaml').writeAsStringSync(
+          'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n$dependency');
+      Directory('${dir.path}/lib').createSync();
+      File('${dir.path}/lib/main.dart').writeAsStringSync('void main() {}\n');
+      return runAudit(dir.path,
+          config: AegisConfig(profile: ProfileSet.tryParse('l1+r')!),
+          offline: true);
+    }
+
+    final without = await source('');
+    final withIt = await source('  freerasp: ^9.0.0\n');
+    expect(withIt.failed.map((r) => r.meta.id),
+        without.failed.map((r) => r.meta.id));
+    expect(withIt.score.value, without.score.value);
+    expect(withIt.provisional, isTrue);
   });
 
   test('blocked → passed, not blocked → finding, inconclusive → incomplete',

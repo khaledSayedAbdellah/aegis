@@ -172,22 +172,14 @@ void main() {
       final r = await bundleOnly('secure.aab');
       for (final res in r.results.where(
           (r) => RegExp(r'^AEG-B(?:0[1-9]|1[01])$').hasMatch(r.meta.id))) {
-        if (res.meta.id == 'AEG-B10') {
-          expect(res.status, RuleStatus.notApplicable);
-        } else {
-          expect(res.status, RuleStatus.passed,
-              reason: '${res.meta.id}: ${res.findings.map((f) => f.message)}');
-        }
+        expect(res.status, RuleStatus.passed,
+            reason: '${res.meta.id}: ${res.findings.map((f) => f.message)}');
       }
-      // The fixture is hardened at build level only: it has no RASP.
-      expect(r.failed.map((x) => x.meta.id), ['AEG-P01']);
-      expect(result(r, 'AEG-P01').findings.single.message,
-          'Android: no RASP SDK and no root detection was found in the AAB.');
+      expect(r.failed, isEmpty);
       final b09 = result(r, 'AEG-B09').meta;
       expect(b09.passTitle.en, 'The AAB is signed with a release certificate');
       expect(b09.passTitle.ar, 'الـ AAB متوقع بشهادة release');
       expect(b09.description.en, isNot(contains('APK')));
-      expect(result(r, 'AEG-B10').meta.title.ar, contains('الـ AAB'));
     });
 
     test('APK reports keep saying APK', () async {
@@ -195,47 +187,6 @@ void main() {
           apkPath: 'test/fixtures/apk/secure.apk', config: l2r, offline: true);
       expect(result(r, 'AEG-B09').meta.passTitle.en,
           'The APK is signed with a release certificate');
-    });
-
-    group('freeRASP hashes and Play re-signing', () {
-      final upload = expected['secure']['sha256Base64'] as String;
-      const playKey = 'mVr/qQLO8DKTwqlL+B1qigl9NoBnbiUs8b4c2Ewcz0k=';
-
-      Future<RuleResult> b10(String hashes) async {
-        final dir = Directory.systemTemp.createTempSync('aegis_aab_');
-        addTearDown(() => dir.deleteSync(recursive: true));
-        File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync(
-            'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  freerasp: ^7.0.0\n');
-        Directory(p.join(dir.path, 'lib')).createSync();
-        File(p.join(dir.path, 'lib', 'main.dart')).writeAsStringSync('''
-final config = TalsecConfig(
-  androidConfig: AndroidConfig(
-    packageName: 'com.acme.bank',
-    signingCertHashes: [$hashes],
-  ),
-);
-''');
-        final r = await runAudit(dir.path,
-            apkPath: '$fixtures/secure.aab', config: l2r, offline: true);
-        return result(r, 'AEG-B10');
-      }
-
-      test('only the upload key: installs from Play would fail', () async {
-        final r = await b10("'$upload'");
-        expect(r.status, RuleStatus.failed);
-        expect(r.findings.single.message,
-            allOf(contains('upload key'), contains('app signing key')));
-      });
-
-      test('upload key and another key: assumed to be the Play key', () async {
-        expect((await b10("'$upload', '$playKey'")).status, RuleStatus.passed);
-      });
-
-      test('no upload key: cannot be checked from the bundle', () async {
-        final r = await b10("'$playKey'");
-        expect(r.status, RuleStatus.notApplicable);
-        expect(r.note, contains('Play Console'));
-      });
     });
   });
 

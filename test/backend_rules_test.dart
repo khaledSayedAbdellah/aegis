@@ -128,4 +128,48 @@ service firebase.storage {
     final r = await audit({'database.rules.json': '{"rules": '});
     expect(result(r, 'AEG-P12').status, RuleStatus.incomplete);
   });
+
+  test('"//" and ";" inside a string do not hide the rules after it', () async {
+    final r = await audit({
+      'lib/main.dart': 'void main() {}',
+      'firestore.rules': '''
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow create: if request.resource.data.url.matches('https://.*;{2}');
+      // allow write: if true; don't
+      allow read: if true;
+    }
+  }
+}
+''',
+      'database.rules.json': '''
+{
+  // Open on purpose: "don't" copy.
+  "rules": {
+    ".read": true,
+    "u": {".validate": "newData.val().beginsWith('https://')"}
+  }
+}
+''',
+    });
+    expect(
+        messages(r, 'AEG-P12'),
+        unorderedEquals([
+          contains(
+              '6: Cloud Firestore: anyone, without signing in, can read all'),
+          contains(
+              'Realtime Database: anyone, without signing in, can read all'),
+        ]));
+    expect(r.complete, isTrue);
+  });
+
+  test('the finding quotes the rule as it is written', () {
+    final grant = parseSecurityRules('Cloud Storage', 'storage.rules', '''
+service firebase.storage { match /b/{bucket}/o { match /{all=**} {
+  allow read: if resource.contentType == 'image/png';
+}}}''').single;
+    expect(grant.text, "allow read: if resource.contentType == 'image/png';");
+    expect(grant.public, isFalse);
+  });
 }

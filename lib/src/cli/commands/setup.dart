@@ -17,7 +17,7 @@ Future<int> setupCommand(ArgResults a) async {
   final m = Msg(terminalLang);
   if (a['help'] as bool) {
     stdout.writeln(
-        'Usage: aegis setup [--android | --ios | --both | --remove] [--yes] [--lang en|ar]\n');
+        'Usage: aegis setup [--android | --ios | --both | --remove] [--yes]\n');
     stdout.writeln(text.setupHelpScope);
     stdout.writeln(text.setupHelpConfirmation);
     stdout.writeln(
@@ -30,8 +30,7 @@ Future<int> setupCommand(ArgResults a) async {
     target = setupTargetFromFlags(
         android: a['android'] as bool,
         ios: a['ios'] as bool,
-        both: a['both'] as bool,
-        aab: a['aab'] as bool);
+        both: a['both'] as bool);
     if (a['remove'] as bool && target != null) {
       throw const FormatException('Separate removal from installation.');
     }

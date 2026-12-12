@@ -119,7 +119,7 @@ for protected in $debugger_cases; do
         -framework UIKit -fobjc-arc -DPROTECT="$protected" "$work/main.m" -o "$work/simulator/Probe.app/Probe"
     codesign --force --sign - "$work/simulator/Probe.app"
     code=0
-    CI=true "$dart_bin" bin/aegis.dart probe "$work/test.ipa" --profile l1+r --lang en \
+    CI=true "$dart_bin" bin/aegis.dart probe "$work/test.ipa" --profile l1+r \
         --ios-simulator "$simulator" --ios-simulator-app "$work/simulator/Probe.app" \
         --only debugger >"$work/probe.txt" 2>&1 || code=$?
     cat "$work/probe.txt"
@@ -144,7 +144,7 @@ for protected in 3 4 5; do
     only=jailbreak
     if [[ "$protected" == 5 ]]; then only=repackage; fi
     code=0
-    CI=true "$dart_bin" bin/aegis.dart probe "$work/test.ipa" --profile l1+r --lang en \
+    CI=true "$dart_bin" bin/aegis.dart probe "$work/test.ipa" --profile l1+r \
         --ios-simulator "$simulator" --ios-simulator-app "$work/simulator/Probe.app" \
         --only "$only" >"$work/partial.txt" 2>&1 || code=$?
     cat "$work/partial.txt"

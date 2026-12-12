@@ -47,7 +47,7 @@ String renderHtml(AuditReport r, {String lang = 'en', bool compact = false}) {
     null ||
     Severity.low ||
     Severity.info =>
-      r.complete ? 'var(--ok)' : 'var(--warn)',
+      r.provisional ? 'var(--warn)' : 'var(--ok)',
     Severity.medium => 'var(--warn)',
     _ => 'var(--bad)',
   };
@@ -212,7 +212,7 @@ ul{padding-inline-start:20px}.known{opacity:.7}.tag{font-size:11px;border:1px so
     t.band(r.score),
     t.bestFixes(r.score)
   ].whereType<String>().map((x) => '<div class="muted">${_e(x)}</div>').join()}</div>
-${r.complete ? '' : '<div class="score-warning" role="note"><strong>${_e(L10n(lang).scoreProvisional)}</strong><p>${_e(L10n(lang).scoreProvisionalDetail)}</p></div>'}
+${!r.provisional ? '' : '<div class="score-warning" role="note"><strong>${_e(L10n(lang).scoreProvisional)}</strong><p>${_e(L10n(lang).scoreProvisionalDetail)}</p></div>'}
 ${compact ? '' : '''<div class="muted">${_e(t.coverage)}: ${_e(t.coverageLine(r.coverage.checked, r.coverage.inScope, r.coverage.percent))}</div>
 ${_binaryHtml(r, t)}
 $baselineLine'''}

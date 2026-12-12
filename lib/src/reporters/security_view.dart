@@ -18,7 +18,6 @@ class SecurityView {
         _ => t.extObserved,
       };
   String title(String id) {
-    if (id == 'AEG-P01') return t.raspEvidenceTitle;
     final known = titles[id];
     if (known != null) return known.of(lang);
     try {

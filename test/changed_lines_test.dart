@@ -43,6 +43,29 @@ deleted file mode 100644
     expect(changed.contains(null, null), isFalse);
   });
 
+  test('an added line starting with "++ " is not a file name', () {
+    expect(ChangedLines.parse('''
+diff --git a/lib/a.dart b/lib/a.dart
+--- a/lib/a.dart
++++ b/lib/a.dart
+@@ -1 +1,2 @@
++++ counter;
+--- removed
++x
+@@ -10,0 +12 @@
++y
+diff --git a/lib/b.dart b/lib/b.dart
+--- a/lib/b.dart
++++ b/lib/b.dart
+@@ -3 +3 @@
+-a
++b
+'''), {
+      'lib/a.dart': {1, 2, 12},
+      'lib/b.dart': {3},
+    });
+  });
+
   test('only findings on changed lines are listed; the score covers all',
       () async {
     final dir = Directory.systemTemp.createTempSync('aegis_changed_');
@@ -72,6 +95,8 @@ Future<void> f(db, String a) async {
 }
 ''');
     git(['init', '-q']);
+    // Changes the a/ and b/ of git's file names.
+    git(['config', 'diff.mnemonicPrefix', 'true']);
     git(['add', '.']);
     git(['commit', '-q', '-m', 'first']);
     // A second query on a new line, and a new, untracked file.

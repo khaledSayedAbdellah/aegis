@@ -19,7 +19,6 @@ import '../project.dart';
 import '../util.dart';
 import 'android_rules.dart';
 import 'dart_rules.dart';
-import 'protection_rules.dart' show findCalls, signingHashes;
 import 'rule.dart';
 
 const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
@@ -796,125 +795,6 @@ class DebugCertificateRule extends Rule {
   }
 }
 
-class RaspSigningHashRule extends Rule {
-  const RaspSigningHashRule();
-
-  @override
-  RuleMeta get meta => const RuleMeta(
-        id: 'AEG-B10',
-        title: Bilingual(En.binaryRulesFreeraspDoesNotKnowThisApkSCertificate,
-            Ar.binaryRulesFreeraspDoesNotKnowThisApkSCertificate),
-        description: Bilingual(
-            En.binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith,
-            Ar.binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith),
-        fix: Bilingual(En.binaryRulesAddTheBase64Sha256ShownInTheFinding,
-            Ar.binaryRulesAddTheBase64Sha256ShownInTheFinding),
-        severity: Severity.high,
-        masvs: ['MASVS-RESILIENCE-2'],
-        maswe: ['MASWE-0057'],
-        cwe: 'CWE-693',
-        profiles: _all,
-      );
-
-  @override
-  RuleCheck check(Project project, ProfileSet profile) {
-    final missing = _requireApk(project);
-    if (missing != null) return missing;
-    if (!project.hasSource || !project.usesPackage('freerasp')) {
-      return RuleCheck.notApplicable('freeRASP not used in the source');
-    }
-    final apk = project.apk!;
-    if (apk.certificates.isEmpty) {
-      return RuleCheck.notApplicable('The APK is not signed');
-    }
-    final configured = <String>{};
-    // An element aegis can't evaluate may be the very certificate that is
-    // "missing", so hashes are only compared when every one was read.
-    var unread = false;
-    String? packageName;
-    var loc = '';
-    int? line;
-    // Named first: Dart 3.0.0's compiler crashes on a pattern `for` whose
-    // iterable contains a set literal.
-    final androidConfigs = findCalls(project, {'AndroidConfig'});
-    for (final (f, c) in androidConfigs) {
-      final args = f.args(c.open);
-      final hashes = f.namedArg(args, 'signingCertHashes');
-      if (hashes != null) {
-        final read = signingHashes(project, f, hashes);
-        configured.addAll(read.values.where((v) => v.isNotEmpty));
-        if (!read.literal || read.count > read.values.length) unread = true;
-        loc = f.path;
-        line = f.lineOfToken(hashes.start);
-      }
-      final pkg = f.namedArg(args, 'packageName');
-      if (pkg != null && f.tokens[pkg.start].isString) {
-        packageName = f.tokens[pkg.start].value;
-      }
-    }
-    if (configured.isEmpty) {
-      return RuleCheck.notApplicable(
-          'No literal signingCertHashes (see AEG-P03)');
-    }
-    if (unread) {
-      return RuleCheck.notApplicable(
-          'signingCertHashes has values aegis cannot evaluate');
-    }
-    final out = <Finding>[];
-    final apkHashes = apk.certificates.map((c) => c.sha256Base64).toList();
-    final signerConfigured = apkHashes.any(configured.contains);
-    if (apk.isBundle) {
-      // Google Play re-signs bundles with the app signing key, which is not
-      // in the file. The certificate here is the upload key.
-      final c = apk.certificates.first;
-      final others = configured.where((h) => !apkHashes.contains(h));
-      if (signerConfigured && others.isEmpty) {
-        out.add(inFile(
-            loc,
-            line,
-            En.binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned(
-                value1: apk.fileName,
-                value2: c.commonName ?? 'unknown',
-                value3: c.sha256Base64),
-            messageAr:
-                Ar.binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned(
-                    value1: apk.fileName,
-                    value2: c.commonName ?? 'unknown',
-                    value3: c.sha256Base64)));
-      }
-    } else if (!signerConfigured) {
-      final c = apk.certificates.first;
-      out.add(inFile(
-          loc,
-          line,
-          En.binaryRulesIsSignedByWithSha256(
-              value1: apk.fileName,
-              value2: c.commonName ?? 'unknown',
-              value3: c.sha256Base64),
-          messageAr: Ar.binaryRulesIsSignedByWithSha256(
-              value1: apk.fileName,
-              value2: c.commonName ?? 'unknown',
-              value3: c.sha256Base64)));
-    }
-    if (packageName != null &&
-        apk.packageName != null &&
-        packageName != apk.packageName) {
-      out.add(inFile(
-          loc,
-          line,
-          En.binaryRulesFreeraspPackagenameDiffersFromTheApk(
-              packageName: packageName, value2: apk.packageName),
-          messageAr: Ar.binaryRulesFreeraspPackagenameDiffersFromTheApk(
-              packageName: packageName, value2: apk.packageName)));
-    }
-    if (out.isEmpty && apk.isBundle && !signerConfigured) {
-      return RuleCheck.notApplicable(
-          'App bundle: Google Play signs the installed app, so compare signingCertHashes with the app signing key in Play Console (AEG-M04)');
-    }
-    return RuleCheck(out);
-  }
-}
-
 class BinarySdkLevelsRule extends Rule {
   const BinarySdkLevelsRule();
 
@@ -971,6 +851,5 @@ const binaryRules = <Rule>[
   ObfuscationAppliedRule(),
   BundledSecretFilesRule(),
   DebugCertificateRule(),
-  RaspSigningHashRule(),
   BinarySdkLevelsRule(),
 ];

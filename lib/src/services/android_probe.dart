@@ -9,11 +9,24 @@ import '../probe/apk_identity.dart';
 import '../probe/apk_set.dart';
 import '../probe/device.dart';
 import '../probe/host.dart';
-import '../probe/pins.dart' show avdName;
+import '../probe/pins.dart' show avdName, controlAvdName;
 import '../probe/probe_model.dart';
 import '../probe/probe_runner.dart';
 import '../probe/toolchain.dart';
 import '../project.dart' show androidAttr;
+
+/// The control and rooted emulators of a probe, the two `aegis setup` creates
+/// unless others are given. Null when they are not two dedicated Aegis AVDs.
+({String control, String rooted})? probeAvds(
+    {String? control, String? rooted}) {
+  final avds = (control: control ?? controlAvdName, rooted: rooted ?? avdName);
+  final dedicated = RegExp(r'^aegis-probe(?:-[\w-]+)?$');
+  return avds.control != avds.rooted &&
+          dedicated.hasMatch(avds.control) &&
+          dedicated.hasMatch(avds.rooted)
+      ? avds
+      : null;
+}
 
 /// Runs the probe on an installable APK with its original signing identity.
 Future<ProbeOutcome> runAndroidProbe(
@@ -76,11 +89,8 @@ Future<ProbeOutcome> runAndroidProbe(
   } on FormatException catch (e) {
     return ProbeOutcome.skipped(e.message);
   }
-  final dedicatedName = RegExp(r'^aegis-probe(?:-[\w-]+)?$');
-  if ([rootAvd, controlAvd]
-          .whereType<String>()
-          .any((name) => !dedicatedName.hasMatch(name)) ||
-      rootAvd == (controlAvd ?? avdName)) {
+  final avds = probeAvds(control: controlAvd, rooted: rootAvd);
+  if (avds == null) {
     return const ProbeOutcome.skipped(En.androidDedicatedAvdsRequired,
         skippedAr: Ar.androidDedicatedAvdsRequired);
   }
@@ -119,9 +129,9 @@ Future<ProbeOutcome> runAndroidProbe(
     return const ProbeOutcome.skipped(En.androidProbeLockUnavailable,
         skippedAr: Ar.androidProbeLockUnavailable);
   }
-  final device = Device(host, tools, avdName: controlAvd);
-  final rootDevice =
-      rootAvd == null ? null : Device(host, tools, avdName: rootAvd);
+  final device = Device(host, tools, avdName: avds.control);
+  // Started only by the checks that need it.
+  final rootDevice = Device(host, tools, avdName: avds.rooted);
   try {
     ProbeApkIdentity? apkIdentity;
     var installed = companion ?? input;
@@ -147,10 +157,9 @@ Future<ProbeOutcome> runAndroidProbe(
           installed = control.base;
           runtimePath = installed.path;
           splits = control.splits;
-          if (rootDevice != null &&
-              (only == null ||
-                  only.contains('root') ||
-                  only.contains('hooking'))) {
+          if (only == null ||
+              only.contains('root') ||
+              only.contains('hooking')) {
             final rooted = await prepareProbeApkSet(
                 rootDevice, staged, p.join(work.path, 'rooted-apks'),
                 bundle: input,
@@ -188,8 +197,7 @@ Future<ProbeOutcome> runAndroidProbe(
       }
     }
     final package = installed.packageName!;
-    final controlName = controlAvd ?? tools.avdName;
-    onRunning?.call(package, controlName);
+    onRunning?.call(package, avds.control);
     final app = installed.application;
     final report = await ProbeRunner(device, rootDevice: rootDevice).run(
         appPath: runtimePath,
@@ -209,7 +217,7 @@ Future<ProbeOutcome> runAndroidProbe(
     // Before the lock is released, so the next probe cannot find them half
     // shut down.
     if (!config.keepEmulators) {
-      for (final d in [device, rootDevice].whereType<Device>()) {
+      for (final d in [device, rootDevice]) {
         try {
           if (await d.shutdownIfStarted()) {
             log?.call('closed the ${d.avdName} emulator '

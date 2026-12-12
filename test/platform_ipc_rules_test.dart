@@ -191,28 +191,6 @@ const fixed = eval("1 + 1");
         RuleStatus.notApplicable);
   });
 
-  test('AEG-P01 lists emulator and virtualization checks as extras', () async {
-    final r = await audit({
-      'lib/guard.dart': '''
-import 'dart:io';
-const rootPaths = ['/system/xbin/su'];
-bool traced() => File('/proc/self/status').readAsStringSync().contains('TracerPid');
-bool frida() => File('/proc/self/maps').readAsStringSync().contains('frida');
-bool emulator(info) => !info.isPhysicalDevice;
-const clones = ['com.lody.virtual', 'com.lbe.parallel'];
-''',
-      'android/app/src/main/AndroidManifest.xml': '<manifest/>',
-    });
-    final evidence = r.securityEvidence
-        .where((e) => e.ruleId == 'AEG-P01')
-        .map((e) => e.detail.en)
-        .join(' ');
-    expect(
-        evidence,
-        contains(
-            'root, debugger, hooking (Frida/Xposed), emulator, virtualization'));
-  });
-
   group('4.10', () {
     Future<AuditReport> apkWith(
         Directory dir, Map<String, List<String>> classes,

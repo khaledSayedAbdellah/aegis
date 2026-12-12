@@ -20,6 +20,8 @@ class AegisConfig {
     this.exclude = const [],
     this.severityOverrides = const {},
     this.scanPackages = true,
+    this.privatePackages = const [],
+    this.packageMirrors = const {},
     this.baseline,
     this.langSet = false,
     this.file,
@@ -41,9 +43,8 @@ class AegisConfig {
     this.keepEmulators = false,
     this.trackerSignatures,
     this.runtimeSecurity = const {},
-    this.raspPackages = const [],
-    this.notProtection = const [],
     this.customRules = const [],
+    this.warnings = const [],
   });
 
   final ProfileSet profile;
@@ -60,6 +61,16 @@ class AegisConfig {
 
   /// Also scan the Dart code of git and path dependencies.
   final bool scanPackages;
+
+  /// `private_packages:` — names never sent to OSV or pub.dev, with `*` for
+  /// any text: `acme_*`, `@acme/*`, `com.acme.*`. A Maven group covers its
+  /// artifacts.
+  final List<String> privatePackages;
+
+  /// `package_mirrors:` — hosts that serve the packages of pub.dev or npm,
+  /// such as a company proxy. Packages from any other private host are not
+  /// looked up.
+  final Set<String> packageMirrors;
 
   /// Baseline file, relative to the project root. Defaults to
   /// `aegis-baseline.json` when that file exists.
@@ -105,16 +116,12 @@ class AegisConfig {
   final String? trackerSignatures;
   final Map<String, Object?> runtimeSecurity;
 
-  /// `rasp: packages:` — Dart packages, Android class prefixes, iOS
-  /// frameworks or class prefixes that AEG-P01 counts as runtime protection.
-  final List<String> raspPackages;
-
-  /// `rasp: not_protection:` — names AEG-P01 treats like crash and analytics
-  /// libraries: their device checks are not the app's protection.
-  final List<String> notProtection;
-
   /// `custom_rules:` — the team's own checks (ids start with `X-`).
   final List<CustomRuleSpec> customRules;
+
+  /// What to tell the user about this file, for settings that are no longer
+  /// read. A setting that is wrong is a [FormatException] instead.
+  final List<String> warnings;
 
   /// An artifact path made absolute against [projectRoot], or null when unset.
   static String? resolve(String projectRoot, String? path) {
@@ -127,6 +134,24 @@ class AegisConfig {
 
   bool isExcluded(String relativePath) =>
       _excludeRes.any((r) => r.hasMatch(relativePath));
+
+  late final List<RegExp> _privateRes = [
+    for (final pattern in privatePackages)
+      // `com.acme.*` is also the group com.acme itself: a name that slips
+      // through is sent out.
+      if (pattern.endsWith('.*'))
+        _nameRe(pattern.substring(0, pattern.length - 2), r'(?:[.:].*)?')
+      else
+        _nameRe(pattern, '(?::.*)?')
+  ];
+
+  static RegExp _nameRe(String pattern, String tail) =>
+      RegExp('^${pattern.split('*').map(RegExp.escape).join('.*')}$tail\$',
+          caseSensitive: false);
+
+  /// Whether [name] is listed in [privatePackages].
+  bool isPrivatePackage(String name) =>
+      _privateRes.any((r) => r.hasMatch(name));
 
   static const fileName = 'aegis.yaml';
 
@@ -142,9 +167,24 @@ class AegisConfig {
     if (doc == null) return AegisConfig(file: file);
     if (doc is! Map) throw const FormatException('$fileName must be a map.');
 
+    final warnings = <String>[];
+    for (final k in doc.keys) {
+      final key = k.toString();
+      if (_keys.contains(key)) continue;
+      if (_oldKeys[key] case final version?) {
+        warnings.add('$fileName: "$key" is not read since aegis $version '
+            'and can be deleted.');
+        continue;
+      }
+      // An ignored `fial_on: high` would turn the CI check off unnoticed.
+      final close = _closestKey(key);
+      throw FormatException('$fileName: unknown setting "$key".'
+          '${close == null ? '' : ' Did you mean "$close"?'}');
+    }
+
     ProfileSet profile = ProfileSet.standard;
-    if (doc['profile'] != null) {
-      final parsed = ProfileSet.tryParse(doc['profile'].toString());
+    if (_path(doc['profile']) case final value?) {
+      final parsed = ProfileSet.tryParse(value);
       if (parsed == null) {
         throw FormatException(
             'Unknown profile "${doc['profile']}". Use l1, l2, l1+r, l2+r or a preset like banking.');
@@ -158,30 +198,41 @@ class AegisConfig {
     if (rules is Map) {
       rules.forEach((k, v) {
         final id = k.toString().toUpperCase();
-        if (v == false || v.toString() == 'off') {
+        final value = v.toString().trim().toLowerCase();
+        if (v == false || value == 'off') {
           disabled.add(id);
-        } else {
-          final s = Severity.tryParse(v.toString());
-          if (s != null) overrides[id] = s;
+        } else if (v != true && value != 'on') {
+          overrides[id] = Severity.tryParse(value) ??
+              (throw FormatException('$fileName: rules: $id: "$v" is not a '
+                  'severity. Use $_severities, or false to turn the rule off.'));
         }
       });
+    } else if (rules != null) {
+      throw const FormatException(
+          '$fileName: rules must be a map, e.g. "rules: {AEG-D07: false}".');
     }
 
-    final exclude = <String>[];
-    final ex = doc['exclude'];
-    if (ex is List) exclude.addAll(ex.map((e) => e.toString()));
+    final exclude = _list(doc, 'exclude', 'lib/generated/**');
 
-    final lang = (doc['lang'] ?? 'en').toString().toLowerCase();
+    final lang = (_path(doc['lang']) ?? 'en').toLowerCase();
+    if (lang != 'en' && lang != 'ar') {
+      throw FormatException('$fileName: lang: "$lang" must be en or ar.');
+    }
 
     return AegisConfig(
       profile: profile,
-      lang: lang == 'ar' ? 'ar' : 'en',
-      failOn: Severity.tryParse(doc['fail_on']?.toString()),
-      minScore: int.tryParse(doc['min_score']?.toString() ?? ''),
+      lang: lang,
+      failOn: _failOn(doc['fail_on']),
+      minScore: _minScore(doc['min_score']),
       disabledRules: disabled,
       exclude: exclude,
       severityOverrides: overrides,
-      scanPackages: doc['scan_packages'] != false,
+      scanPackages: _flag(doc, 'scan_packages', fallback: true),
+      privatePackages: _list(doc, 'private_packages', 'acme_*'),
+      packageMirrors: {
+        for (final v in _list(doc, 'package_mirrors', 'artifacts.example.com'))
+          _host(v)
+      },
       baseline: _path(doc['baseline']),
       langSet: doc['lang'] != null,
       file: file,
@@ -200,25 +251,66 @@ class AegisConfig {
       iosXcodeConfiguration: _path(doc['ios_xcode_configuration']),
       probeApk: _path(doc['probe_apk']),
       probeCertSha256: _path(doc['probe_cert_sha256']),
-      keepEmulators: doc['keep_emulators'] == true,
+      keepEmulators: _flag(doc, 'keep_emulators', fallback: false),
       trackerSignatures: _path(doc['tracker_signatures']),
       runtimeSecurity: _runtime(doc['runtime_security']),
-      raspPackages: _names(doc['rasp'], 'packages'),
-      notProtection: _names(doc['rasp'], 'not_protection'),
       customRules: CustomRuleSpec.parseAll(doc['custom_rules']),
+      warnings: warnings,
     );
   }
 
-  static List<String> _names(Object? section, String key) {
-    if (section == null) return const [];
-    if (section is! Map) throw const FormatException('rasp must be a map');
-    final v = section[key];
-    if (v == null) return const [];
-    if (v is! List) throw FormatException('rasp.$key must be a list');
+  static const _severities = 'critical, high, medium, low or info';
+
+  /// `fail_on:`; null, `false`, `off` and `none` mean no limit. Anything
+  /// else that is not a severity is an error: read as "no limit", a typo
+  /// would make every CI run pass.
+  static Severity? _failOn(Object? v) {
+    final s = _path(v)?.toLowerCase();
+    if (s == null || const {'false', 'off', 'none'}.contains(s)) return null;
+    return Severity.tryParse(s) ??
+        (throw FormatException(
+            '$fileName: fail_on: "$v" is not a severity. Use $_severities.'));
+  }
+
+  static int? _minScore(Object? v) {
+    final s = _path(v);
+    if (s == null) return null;
+    final n = int.tryParse(s);
+    if (n == null || n < 0 || n > 100) {
+      throw FormatException(
+          '$fileName: min_score: "$v" must be a whole number from 0 to 100.');
+    }
+    return n;
+  }
+
+  /// A list of texts; one value alone is a list of one.
+  static List<String> _list(Map doc, String key, String example) {
+    final v = doc[key];
+    if (v is Map || v is List && v.any((e) => e is Map || e is List)) {
+      throw FormatException(
+          '$fileName: $key must be a list, e.g. "$key: [$example]".');
+    }
     return [
-      for (final e in v)
-        if (e.toString().trim().isNotEmpty) e.toString().trim()
+      for (final e in v is List ? v : [v])
+        if (e != null) e.toString().trim()
     ];
+  }
+
+  /// The host of a `package_mirrors:` entry: a host name or a URL.
+  static String _host(String v) {
+    final uri = Uri.tryParse(v.contains('://') ? v : 'https://$v');
+    if (uri == null || !RegExp(r'^[\w.\-]+$').hasMatch(uri.host)) {
+      throw FormatException('$fileName: package_mirrors: "$v" is not a host, '
+          'e.g. artifacts.example.com.');
+    }
+    return uri.host.toLowerCase();
+  }
+
+  static bool _flag(Map doc, String key, {required bool fallback}) {
+    final v = doc[key];
+    if (v == null) return fallback;
+    if (v is bool) return v;
+    throw FormatException('$fileName: $key: "$v" must be true or false.');
   }
 
   static Map<String, Object?> _runtime(Object? value) {
@@ -261,6 +353,8 @@ class AegisConfig {
         exclude: exclude,
         severityOverrides: severityOverrides,
         scanPackages: scanPackages,
+        privatePackages: privatePackages,
+        packageMirrors: packageMirrors,
         baseline: baseline,
         langSet: lang != null || langSet,
         file: file,
@@ -282,8 +376,33 @@ class AegisConfig {
         keepEmulators: keepEmulators,
         trackerSignatures: trackerSignatures,
         runtimeSecurity: runtimeSecurity,
-        raspPackages: raspPackages,
-        notProtection: notProtection,
         customRules: customRules,
+        warnings: warnings,
       );
+}
+
+/// Every key of aegis.yaml.
+const _keys = {
+  'profile', 'lang', 'fail_on', 'min_score', 'rules', 'exclude', //
+  'scan_packages', 'private_packages', 'package_mirrors', 'baseline', 'apk',
+  'aab', 'ipa', 'probe_apk',
+  'probe_cert_sha256', 'keep_emulators', 'ios_control_device',
+  'ios_jailbreak_device', 'ios_resigned_ipa', 'ios_simulator',
+  'ios_simulator_app', 'ios_simulator_flavor', 'ios_simulator_target',
+  'ios_xcode_project', 'ios_xcode_scheme', 'ios_xcode_configuration',
+  'tracker_signatures', 'custom_rules', 'runtime_security',
+};
+
+/// Keys older versions read: reported, so they can be deleted.
+const _oldKeys = {'rasp': '2.0.0'};
+
+/// The known key [key] was probably meant to be, or null.
+String? _closestKey(String key) {
+  final k = key.toLowerCase().replaceAll('-', '_');
+  if (_keys.contains(k)) return k;
+  final limit = k.length < 5 ? 1 : 2;
+  for (final known in _keys) {
+    if (editDistance(k, known, limit) <= limit) return known;
+  }
+  return null;
 }

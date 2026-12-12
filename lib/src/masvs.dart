@@ -189,4 +189,11 @@ const List<ManualCheck> manualChecks = [
       'MASVS-CODE-4',
       Bilingual(En.masvsDeepLinksAndPushPayloadsAreValidatedBefore,
           Ar.masvsDeepLinksAndPushPayloadsAreValidatedBefore)),
+  // Only listed when the resilience probe did not test it (AEG-R01..R08).
+  ManualCheck(
+      'AEG-M09',
+      'MASVS-RESILIENCE-1',
+      Bilingual(En.masvsRuntimeProtectionNotTested,
+          Ar.masvsRuntimeProtectionNotTested),
+      profiles: {MasProfile.r}),
 ];

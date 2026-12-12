@@ -70,6 +70,96 @@ axios@^0.21.0:
 '''), ['npm @babel/core 7.20.0', 'npm axios 0.21.0']);
   });
 
+  test('npm: every installed version of a package', () {
+    expect(parse('package-lock.json', '''
+{"lockfileVersion": 3, "packages": {
+  "node_modules/b/node_modules/lodash": {"version": "4.17.11"},
+  "node_modules/c/node_modules/lodash": {"version": "4.17.11"},
+  "node_modules/lodash": {"version": "4.17.21"}
+}}'''), ['npm lodash 4.17.11', 'npm lodash 4.17.21']);
+    expect(parse('package-lock.json', '''
+{"lockfileVersion": 1, "dependencies": {
+  "b": {"version": "1.0.0",
+        "dependencies": {"lodash": {"version": "4.17.11"}}},
+  "lodash": {"version": "4.17.21"}
+}}'''), ['npm b 1.0.0', 'npm lodash 4.17.11', 'npm lodash 4.17.21']);
+    expect(parse('yarn.lock', '''
+lodash@4.17.11:
+  version "4.17.11"
+  resolved "https://registry.yarnpkg.com/lodash/-/lodash-4.17.11.tgz#abc"
+
+lodash@^4.17.20:
+  version "4.17.21"
+  dependencies:
+    version "9.9.9"
+'''), ['npm lodash 4.17.11', 'npm lodash 4.17.21']);
+  });
+
+  test('npm: an alias is looked up by its real name', () {
+    expect(parse('package-lock.json', '''
+{"packages": {
+  "node_modules/old-lodash": {"name": "lodash", "version": "4.17.11"}
+}}'''), ['npm lodash 4.17.11']);
+    expect(parse('package-lock.json', '''
+{"dependencies": {"old-lodash": {"version": "npm:lodash@4.17.11"}}}'''),
+        ['npm lodash 4.17.11']);
+    expect(parse('yarn.lock', '''
+"old@npm:@types/lodash@4.14.0":
+  version "4.14.0"
+'''), ['npm @types/lodash 4.14.0']);
+  });
+
+  test('npm: development packages are build-only', () {
+    final deps = parseNativeDependencies([
+      (
+        'package-lock.json',
+        '''
+{"packages": {
+  "node_modules/jest": {"version": "29.0.0", "dev": true},
+  "node_modules/fsevents": {"version": "2.0.0", "devOptional": true},
+  "node_modules/axios": {"version": "0.21.0"},
+  "node_modules/jest/node_modules/axios": {"version": "0.21.0", "dev": true}
+}}'''
+      )
+    ]);
+    expect([for (final d in deps) '${d.name} ${d.buildOnly}'],
+        ['jest true', 'fsevents false', 'axios false']);
+  });
+
+  test('Gradle: commented-out dependencies are not read', () {
+    final deps = parseNativeDependencies([
+      (
+        'package:foo/android/build.gradle',
+        'dependencies {\n'
+            '  implementation "com.squareup.okhttp3:okhttp:4.9.0"\n'
+            '}\n'
+      ),
+      (
+        'android/app/build.gradle',
+        '''
+// def gsonVersion = "2.0.0"
+/* implementation "com.example:block:1.0.0"
+   implementation "com.example:block2:1.0.0" */
+def repo = "https://example.com/maven"
+dependencies {
+  // implementation "com.squareup.okhttp3:okhttp:4.12.0"
+  implementation "com.example:lib:1.0.0" // aegis:ignore AEG-C01
+}
+'''
+      ),
+    ]);
+    // The plugin's okhttp ships: the higher version is only in a comment.
+    expect([
+      for (final d in deps) '${d.name} ${d.version}'
+    ], [
+      'com.squareup.okhttp3:okhttp 4.9.0',
+      'com.example:lib 1.0.0',
+    ]);
+    expect(deps.last.line, 7);
+    expect(deps.last.snippet,
+        'implementation "com.example:lib:1.0.0" // aegis:ignore AEG-C01');
+  });
+
   test('Package.resolved, versions 1 and 2', () {
     expect(
         parse(

@@ -40,7 +40,7 @@ import 'rules/platform_protection_rules.dart';
 import 'rules/native_security_rules.dart';
 import 'rules/native_source_rules.dart';
 import 'rules/probe_rules.dart';
-import 'rules/protection_rules.dart' show AppCheckMissingRule, RaspPresenceRule;
+import 'rules/protection_rules.dart' show AppCheckMissingRule;
 import 'rules/ios_rules.dart';
 import 'rules/ipa_rules.dart';
 import 'rules/registry.dart';
@@ -130,6 +130,15 @@ class AuditReport {
       probe?.incomplete != true &&
       incomplete.isEmpty &&
       results.any((r) => r.counts);
+
+  /// The profile asks for runtime protection and no probe tested it. The
+  /// audit is complete without a probe, but the score says nothing about it.
+  /// Turning the probe off on purpose (`--no-probe`) is not a warning.
+  bool get runtimeProtectionUntested =>
+      probe?.requested != false && manual.any((m) => m.id == 'AEG-M09');
+
+  /// Whether the score leaves out something that was not verified.
+  bool get provisional => !complete || runtimeProtectionUntested;
 
   int get suppressed => results.fold(0, (s, r) => s + r.suppressed);
 
@@ -259,7 +268,7 @@ class CertificateInfo {
   final String? commonName;
   final String scheme;
 
-  /// The value to paste into freeRASP signingCertHashes.
+  /// The form RASP packages take the signing certificate in.
   final String sha256Base64;
   final String sha256Hex;
 
@@ -332,9 +341,12 @@ Future<RuleCheck> _safeCheck(
             }.join(' '),
             findings);
       }
-      return checks.any((c) => c.applicable)
-          ? RuleCheck(findings)
-          : RuleCheck.notApplicable();
+      if (findings.isNotEmpty) return RuleCheck(findings);
+      // One module without a verdict keeps the whole rule from passing.
+      return checks.where((c) => c.isEvidenceOnly).firstOrNull ??
+          (checks.any((c) => c.applicable)
+              ? RuleCheck([])
+              : RuleCheck.notApplicable());
     }
     final check = await rule.check(project, profile);
     if (project.nativeSourceIssues.isNotEmpty &&
@@ -355,7 +367,7 @@ Future<RuleCheck> _safeCheck(
 /// pubspec.yaml and an APK is given, only the APK is audited.
 ///
 /// With [pubGet], `flutter pub get` or `dart pub get` runs in the project
-/// when AEG-P01 needs the code of packages that are not resolved yet.
+/// when AEG-C01 needs the files of packages that are not resolved yet.
 Future<AuditReport> runAudit(
   String path, {
   AegisConfig? config,
@@ -446,7 +458,6 @@ Future<AuditReport> runAudit(
         if (project.nativeOnly) ...[
           ...androidRules,
           ...iosRules,
-          const RaspPresenceRule(),
           const AppCheckMissingRule(),
           ...backendRules,
           ...debugToolRules,
@@ -466,9 +477,6 @@ Future<AuditReport> runAudit(
           const NotificationLeakRule(),
           const UnsafeDeserializationRule(),
         ],
-        // Without source, runtime protection is read from the artifact.
-        if (!project.hasSource && (project.apk != null || ipa != null))
-          const RaspPresenceRule(),
         ...extendedRules,
         if (runtimeSecurity != null) ...runtimeSecurityRules,
         if (project.apk != null) ...apkRules,
@@ -605,6 +613,12 @@ Future<AuditReport> runAudit(
         // AEG-D19 follows deep links; push payloads still need the manual check.
         .where(
             (m) => !(m.id == 'AEG-M08' && deepLinksDecided(results, project)))
+        // The probe tests runtime protection, or says why it could not.
+        .where((m) =>
+            m.id != 'AEG-M09' ||
+            !results.any((r) =>
+                probeRuleIds.contains(r.meta.id) &&
+                (r.counts || r.status == RuleStatus.incomplete)))
         .toList(),
     generatedAt: DateTime.now(),
     binary: ipa != null

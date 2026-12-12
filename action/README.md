@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: khaledSayedAbdellah/aegis-action@v1
+      - uses: khaledSayedAbdellah/aegis-action@v2
         with:
           profile: l2        # or l1, l1+r, l2+r, banking, fintech...
           fail-on: high      # fail on new high or critical findings
@@ -46,7 +46,7 @@ The job fails when a new finding reaches `fail-on`, or when the score is below `
         with:
           channel: stable
       - run: flutter build apk --release
-      - uses: khaledSayedAbdellah/aegis-action@v1
+      - uses: khaledSayedAbdellah/aegis-action@v2
         with:
           apk: build/app/outputs/flutter-apk/app-release.apk
           profile: l2+r
@@ -61,7 +61,7 @@ Run `aegis . --update-baseline` once locally and commit `aegis-baseline.json`. T
 ### A project in a subfolder
 
 ```yaml
-      - uses: khaledSayedAbdellah/aegis-action@v1
+      - uses: khaledSayedAbdellah/aegis-action@v2
         with:
           path: apps/mobile
 ```
@@ -73,7 +73,7 @@ Code scanning paths and annotations are made relative to the repository.
 | Input | Default | Description |
 |---|---|---|
 | `path` | `.` | Project folder to audit. |
-| `version` | the matching release | aegis version from pub.dev, e.g. `1.0.7`. By default, each action release installs the aegis release it was published with, so `@v1` moves to each new aegis release. Pin `@vX.Y.Z` or `version` to stay on one. |
+| `version` | the matching release | aegis version from pub.dev, e.g. `2.0.0`. By default, each action release installs the aegis release it was published with, so `@v2` moves to each new aegis 2.x release. Pin `@vX.Y.Z` or `version` to stay on one. |
 | `profile` | from `aegis.yaml` | MAS profile: `l1`, `l2`, `l1+r`, `l2+r`, or a preset (`standard`, `sensitive`, `game`, `banking`, `fintech`, `payments`, `government`). |
 | `apk` | | Release APK or AAB to audit. |
 | `ipa` | | Release IPA to audit. |
@@ -83,7 +83,7 @@ Code scanning paths and annotations are made relative to the repository.
 | `changed-only` | `false` | On pull requests, list and fail on only the findings on lines the pull request changed. The score still covers the whole project. Use `fetch-depth: 0` in `actions/checkout`. |
 | `strict` | `false` | Fail when an applicable check could not complete. |
 | `offline` | `false` | Skip the OSV vulnerability lookup of dependencies. |
-| `pub-get` | `true` | Run `pub get` when dependencies are not resolved, so the native code of packages can be checked. |
+| `pub-get` | `true` | Run `pub get` when dependencies are not resolved, so the native dependencies of packages can be checked. |
 | `lang` | `en` | Report language: `en` or `ar`. |
 | `pdf` | `false` | Also write a PDF report. |
 | `output-dir` | `aegis-report` | Folder for the reports. |
@@ -109,7 +109,7 @@ Code scanning paths and annotations are made relative to the repository.
 To keep the job going after a failure and decide yourself:
 
 ```yaml
-      - uses: khaledSayedAbdellah/aegis-action@v1
+      - uses: khaledSayedAbdellah/aegis-action@v2
         id: aegis
         continue-on-error: true
       - run: echo "Score ${{ steps.aegis.outputs.score }} (${{ steps.aegis.outputs.grade }})"
@@ -140,7 +140,7 @@ Report bugs, wrong findings and feature requests in the [aegis issues](https://g
 
 ## Versions
 
-This repository is published from the [`action` folder of aegis](https://github.com/khaledSayedAbdellah/aegis/tree/main/action) with every aegis release: tag `vX.Y.Z` is the action for aegis X.Y.Z, and `v1` follows the latest one. Send changes as pull requests to [aegis](https://github.com/khaledSayedAbdellah/aegis); this repository is overwritten on each release.
+This repository is published from the [`action` folder of aegis](https://github.com/khaledSayedAbdellah/aegis/tree/main/action) with every aegis release: tag `vX.Y.Z` is the action for aegis X.Y.Z, and `v2` follows the latest 2.x release. Send changes as pull requests to [aegis](https://github.com/khaledSayedAbdellah/aegis); this repository is overwritten on each release.
 
 ## License
 

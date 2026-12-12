@@ -26,6 +26,11 @@ const _processFinding = Bilingual(
     En.probeRulesNoProcessLevelBlockWasObservedUnderTheVerified,
     Ar.probeRulesNoProcessLevelBlockWasObservedUnderTheVerified);
 
+/// The rules that test runtime protection on a running app.
+final probeRuleIds = {
+  for (final r in [...probeRules, ...iosProbeRules]) r.meta.id
+};
+
 /// One probe check as a rule.
 class ProbeRule extends Rule {
   const ProbeRule(this.checkId, this.meta, this.message);

@@ -161,16 +161,27 @@ List<File> _find(String root, Set<String> names) {
   return out;
 }
 
-/// Replaces comments with spaces, keeping offsets and line numbers.
-String _withoutComments(String text) => text.replaceAllMapped(
-    RegExp(r'//[^\n]*|/\*[\s\S]*?\*/'),
-    (m) => m[0]!.replaceAll(RegExp(r'[^\n]'), ' '));
+/// A quoted string, or a comment.
+final _stringOrComment = RegExp(r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|"""
+    r'//[^\n]*|/\*[\s\S]*?\*/');
+
+/// Replaces comments with spaces, keeping offsets and line numbers. `//` in
+/// a string (`'https://...'`) is not a comment. With [maskStrings], the text
+/// of strings becomes `_`, so a `;` or a brace in one is not read as code.
+String _withoutComments(String text, {bool maskStrings = false}) =>
+    text.replaceAllMapped(_stringOrComment, (m) {
+      final s = m[0]!;
+      if (s.startsWith('/')) return s.replaceAll(RegExp(r'[^\n]'), ' ');
+      if (!maskStrings) return s;
+      return '${s[0]}${'_' * (s.length - 2)}${s[0]}';
+    });
 
 /// The `allow` statements of a Firestore or Storage rules file, with the
 /// match path each applies to.
 List<FirebaseGrant> parseSecurityRules(
     String service, String file, String source) {
-  final text = _withoutComments(source);
+  final text = _withoutComments(source, maskStrings: true);
+  final plain = _withoutComments(source);
   final out = <FirebaseGrant>[];
   final stack = <String>[]; // path segment per open block ('' when not a match)
   final token = RegExp(
@@ -199,7 +210,10 @@ List<FirebaseGrant> parseSecurityRules(
           path.isEmpty ? '/' : path,
           ops,
           _condition(m[3] ?? ''),
-          t.replaceAll(RegExp(r'\s+'), ' ').trim()));
+          plain
+              .substring(m.start, m.end)
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .trim()));
     } else if (t == '{') {
       stack.add('');
     } else if (t == '}' && stack.isNotEmpty) {

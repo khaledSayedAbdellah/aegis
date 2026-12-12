@@ -118,6 +118,7 @@ void main() {
   test('backup source variants are read instead of accepting the resource name',
       () async {
     final r = await audit({
+      'lib/main.dart': 'void main() {}',
       manifestPath:
           '$manifestHeader<application android:fullBackupContent="@xml/backup" android:dataExtractionRules="@xml/extract"/></manifest>',
       'android/app/src/main/res/xml/backup.xml':
@@ -126,7 +127,8 @@ void main() {
       'android/app/src/main/res/xml/extract.xml':
           '<data-extraction-rules><cloud-backup><exclude domain="file" path="private/"/></cloud-backup></data-extraction-rules>'
     });
-    expect(result(r, 'AEG-A02').status, RuleStatus.incomplete);
+    expect(result(r, 'AEG-A02').status, RuleStatus.evidenceOnly);
+    expect(r.complete, isTrue);
     expect(result(r, 'AEG-N05').status, RuleStatus.evidenceOnly);
     final rows = r.securityEvidence
         .where((e) => e.ruleId == 'AEG-N05' && e.data.containsKey('rules'))

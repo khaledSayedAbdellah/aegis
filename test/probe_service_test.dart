@@ -57,6 +57,18 @@ void main() {
     expect(outcome.skippedOf('en'), En.androidDedicatedAvdsRequired);
   });
 
+  test('aegis run and aegis probe use the same two emulators', () {
+    // Root is judged by comparing them: with the rooted one alone, the check
+    // could never reach a verdict.
+    expect(
+        probeAvds(), (control: 'aegis-probe-control', rooted: 'aegis-probe'));
+    expect(probeAvds(control: 'aegis-probe-a', rooted: 'aegis-probe-b'),
+        (control: 'aegis-probe-a', rooted: 'aegis-probe-b'));
+    expect(probeAvds(rooted: 'aegis-probe-control'), isNull);
+    expect(probeAvds(control: 'aegis-probe'), isNull);
+    expect(probeAvds(rooted: 'Pixel_6'), isNull);
+  });
+
   test('iOS service keeps missing Simulator separate from configured device',
       () async {
     final selection = resolveIosProbeSelection(

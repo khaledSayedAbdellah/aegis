@@ -4,9 +4,9 @@
 [![pub points](https://img.shields.io/pub/points/aegis)](https://pub.dev/packages/aegis/score)
 [![CI](https://github.com/khaledSayedAbdellah/aegis/actions/workflows/ci.yml/badge.svg)](https://github.com/khaledSayedAbdellah/aegis/actions/workflows/ci.yml)
 
-**Security audit for Flutter apps that checks whether your protections actually work — not just whether they exist.**
+**Security audit for Flutter apps: the source, the app you ship, and how it reacts at run time.**
 
-Most scanners ask *"do you have RASP?"*. aegis also asks *"is it started, configured for your app, and does a detected threat trigger a real reaction?"* Every rule is mapped to **OWASP MASVS v2**, **MASWE** and **CWE**, and the score adapts to the **OWASP MAS profile** your app needs (L1, L2, R).
+Most scanners look for a RASP package in your code. aegis runs the app you ship and checks whether it reacts to root, Frida, a debugger and re-signing: see [the resilience probe](#the-resilience-probe). Every rule is mapped to **OWASP MASVS v2**, **MASWE** and **CWE**, and the score adapts to the **OWASP MAS profile** your app needs (L1, L2, R).
 
 <p align="center">
   <picture>
@@ -18,22 +18,20 @@ Most scanners ask *"do you have RASP?"*. aegis also asks *"is it started, config
 `aegis run` writes this report as HTML and PDF next to the terminal output:
 
 ```text
-🛡  Aegis security audit  ·  aegis 1.0.7
+🛡  Aegis security audit  ·  aegis 2.0.0
 ────────────────────────────────────────────────────────────────
 Project: my_bank
 MAS profile: L2+R
 
-Security score: 49/100 (F)  ██████████░░░░░░░░░░
-  ↳ capped because a CRITICAL finding is open
+Security score: 12/100 (F)  ██░░░░░░░░░░░░░░░░░░
+  ↳ 0-39 while a CRITICAL problem is open (AEG-D03); fixing the blocking issues gives 54
 MASVS coverage: 17 of 24 controls checked automatically (71%)
 
 ✗ Needs fixing (6)
-[1]  CRITICAL  Missing freeRASP startup wiring  AEG-P02 · MASVS-RESILIENCE-1
-    • lib/main.dart:42  No ThreatCallback is attached ...
-    Why: freeRASP only protects the app after Talsec.instance.start(config) runs ...
-    Fix: In main(): WidgetsFlutterBinding.ensureInitialized(); ...
-[2]  HIGH  Threats are detected but nothing happens  AEG-P04
-    • lib/main.dart:51  These callbacks only log or do nothing: onPrivilegedAccess, onHooks
+[1]  CRITICAL  TLS certificate validation disabled  AEG-D03 · MASVS-NETWORK-1
+    • lib/api.dart:42  badCertificateCallback accepts every certificate ...
+[2]  HIGH  The app continues after Frida attaches  AEG-R02
+    • app-release.apk!/runtime  ...
 ...
 ```
 
@@ -75,10 +73,7 @@ MASVS coverage: 17 of 24 controls checked automatically (71%)
 
 | | Typical scanner | aegis |
 |---|---|---|
-| RASP present? | ✅ | ✅ |
-| Direct startup and listener calls in Flutter entry point | ❌ | ✅ `AEG-P02` |
-| RASP config matches **your** applicationId, bundle id, signing hashes, `isProd` | ❌ | ✅ `AEG-P03` |
-| Callbacks do something other than `print` | ❌ | ✅ `AEG-P04` |
+| Runs the app and checks that it reacts to root, Frida, a debugger and re-signing | ❌ | ✅ `AEG-R01`–`AEG-R08` |
 | App Check debug provider leaking into release | ❌ | ✅ `AEG-P06` |
 | Pinning that still trusts system CAs | ❌ | ✅ `AEG-P07` |
 | Biometrics that are only a boolean | ❌ | ✅ `AEG-P08` |
@@ -103,7 +98,7 @@ Other sources, when you need them:
 
 ```bash
 # A specific released version
-dart pub global activate aegis 1.0.7
+dart pub global activate aegis 2.0.0
 
 # Your local clone: every change in the clone is used right away, no reinstall
 dart pub global activate --source path ~/path/to/aegis
@@ -184,8 +179,8 @@ Both groups may be configured, but only one is used per run. Missing settings
 produce an incomplete probe instead of falling back to the other environment.
 Conflicting command-line target options are rejected. `--no-probe` runs static
 IPA checks only and does not ask for a runtime target. The standalone `probe`
-command also accepts `--ios-target`; existing unambiguous target selection there
-is retained for compatibility.
+command also accepts `--ios-target`; without it, the target
+follows from the options or settings given.
 
 The APK/AAB path is yours to set, relative to the project, because build names change with flavors and versions; aegis never guesses one from `build/`:
 
@@ -247,7 +242,7 @@ The probe works with the APK as supplied. When the condition is verified and the
 
 For a result about a specific operation, a test build can optionally emit a logcat event from the audited app process with the tag `AegisProbe` and the message `<check> blocked` or `<check> not-blocked`. Emit it after the tested operation is blocked or allowed. The check names are `root`, `hooking`, `debugger` and `repackage`. Use test-only instrumentation and avoid logging secrets. An explicit `not-blocked` verdict triggers a finding under a MAS-R profile.
 
-By default, `aegis run` uses `aegis-probe-control` for the control launch, JDWP and re-signing. It compares both AVDs for root and uses `aegis-probe` for Frida, with a separate pre-attachment baseline on that device. Use `--control-avd` and `--root-avd` to override the defaults. Keep the two images and configurations comparable. The standalone `aegis probe` command accepts the same options.
+By default, `aegis run` and `aegis probe` use `aegis-probe-control` for the control launch, JDWP and re-signing. They compare both AVDs for root and use `aegis-probe` for Frida, with a separate pre-attachment baseline on that device. Use `--control-avd` and `--root-avd` to override the defaults. Keep the two images and configurations comparable. The rooted AVD starts only for the root and Frida checks, so `aegis probe --only debugger` needs one emulator.
 
 The probe needs a few tools. aegis finds them the way Flutter does and installs only what you don't already have:
 
@@ -256,7 +251,7 @@ aegis doctor               # lists each tool: present, aegis can install it, or 
 aegis setup --android      # Android tools + both emulators + bundletool; --yes skips installation confirmation
 ```
 
-`aegis setup --android` uses the Android SDK and JDK from your Flutter setup. It installs the emulator and the Google APIs and Google Play images through the SDK, reusing an Android 11–16 level you already have (preferring one with both images, then the newest) and downloading Android 14 only when there is none, then creates `aegis-probe` and `aegis-probe-control`. It also installs Frida and its server under `~/.aegis`. The Android SDK tools prompt for any required licenses. Repeat setup to install missing items. It includes bundletool for AAB/`.apks` support. The old `--aab` flag remains a compatibility alias for `--android`. `aegis setup --remove` removes Aegis tools and AVDs it created while retaining SDK packages and a manually created control AVD.
+`aegis setup --android` uses the Android SDK and JDK from your Flutter setup. It installs the emulator and the Google APIs and Google Play images through the SDK, reusing an Android 11–16 level you already have (preferring one with both images, then the newest) and downloading Android 14 only when there is none, then creates `aegis-probe` and `aegis-probe-control`. It also installs Frida and its server under `~/.aegis`. The Android SDK tools prompt for any required licenses. Repeat setup to install missing items. It includes bundletool for AAB/`.apks` support. `aegis setup --remove` removes Aegis tools and AVDs it created while retaining SDK packages and a manually created control AVD.
 
 * Tools missing or the emulator unavailable: `aegis run` does the static checks only and the report says why the probe was skipped.
 * `--no-probe` skips it on purpose (static checks only).
@@ -286,7 +281,7 @@ aegis -f console,html,sarif -o build/aegis
 
 ## Commands
 
-Run `aegis --help`, or `aegis <command> --help`, for every option.
+Run `aegis --help`, or `aegis <command> --help`, for every option. Options go after the command: `aegis run --fail-on high`.
 
 | Command | What it does |
 |---|---|
@@ -323,14 +318,14 @@ aegis --apk build/app/outputs/bundle/release/app-release.aab     # source + AAB
 
 `--apk` takes an App Bundle too. aegis reads its protobuf manifest and resources, the code of the base and feature modules and the bundle signature. Two differences from an APK:
 
-* **The certificate is your upload key.** Google Play re-signs what it installs with the app signing key, which is not in the bundle. `AEG-B10` therefore fails when freeRASP's `signingCertHashes` contains **only** the upload key (every install from Play would trigger `onAppIntegrity`), passes when it also has another key, and is not applicable when the upload key is absent; check the app signing key in Play Console (`AEG-M04`).
+* **The certificate is your upload key.** Google Play re-signs what it installs with the app signing key, which is not in the bundle. If your RASP package compares signing certificates, give it the app signing key from Play Console too (`AEG-M04`).
 * `BUNDLE-METADATA/` (R8 mapping, native debug symbols) goes to Play only and is not scanned.
 
 Findings use APK-style paths (`app-release.aab!/AndroidManifest.xml`), so a baseline made from an APK also matches the AAB.
 
 With both, aegis compares them and does not count a problem twice: if `android:debuggable` is already reported from your source manifest, the APK rule stays quiet; if it only appears in the APK, the finding says a library or build variant added it.
 
-The report also prints the **signing certificate SHA-256 in Base64**, the exact value freeRASP expects in `signingCertHashes`, and `AEG-B10` fails when your freeRASP config does not contain it (which would make every install trigger `onAppIntegrity`).
+The report also prints the **signing certificate SHA-256 in Base64**, the form RASP packages usually take it in.
 
 | Id | Rule (APK) | MASVS |
 |---|---|---|
@@ -343,7 +338,6 @@ The report also prints the **signing certificate SHA-256 in Base64**, the exact 
 | AEG-B07 | Dart code not really obfuscated | RESILIENCE-3 |
 | AEG-B08 | Secret files inside flutter_assets | STORAGE-1 |
 | AEG-B09 | Signed with the Android debug certificate | RESILIENCE-2 |
-| AEG-B10 | freeRASP `signingCertHashes` / `packageName` don't match the APK | RESILIENCE-2 |
 | AEG-B11 | Old targetSdk / minSdk in the final manifest | CODE-1 |
 | AEG-B12 | Native libraries in the APK without hardening: executable stack, writable and executable segments, no RELRO or BIND_NOW (when they have relocations), not position independent, debug sections, unsafe search paths | CODE-4 |
 | AEG-B13 | Chucker, Stetho, Flipper or LeakCanary inside the APK (not their no-op versions) | RESILIENCE-4 |
@@ -531,7 +525,7 @@ as unsupported, not silently passed. See [cross-platform coverage](doc/cross-pla
 
 ## Score
 
-An incomplete audit labels its score **Provisional — some protections have not been verified** beside the number in HTML, Markdown and terminal output. A high provisional score uses a warning color instead of green; verified high/critical failures stay red and retain their full penalty. JSON exposes `score.provisional` and SARIF exposes `properties.scoreProvisional`. This does not change numeric scoring, `--min-score`, or `--strict`; even a completed audit only covers the selected scope, not every possible protection.
+An incomplete audit, or a MAS-R audit where the resilience probe did not run, labels its score **Provisional — some protections have not been verified** beside the number in HTML, Markdown and terminal output. A high provisional score uses a warning color instead of green; verified high/critical failures stay red and retain their full penalty. JSON exposes `score.provisional` and SARIF exposes `properties.scoreProvisional`. This does not change numeric scoring, `--min-score`, or `--strict`; even a completed audit only covers the selected scope, not every possible protection.
 
 Two rules, applied to every failing rule (known baseline findings included):
 
@@ -561,7 +555,7 @@ Every report also says which rules keep the score in its band, what it becomes o
 
 ## Configuration — `aegis.yaml`
 
-`aegis init` writes every supported YAML setting as an editable key, including audit policy, artifacts, AAB probe settings, and physical iOS/Simulator settings. Known defaults are filled in; unknown paths use `<path-to-file>` and device IDs, flavors, and fingerprints have named placeholders. Replace only the values you need. Unfilled `<...>` placeholders are treated as unset, so optional targets stay inactive and automatic Simulator building remains available. `min_score: null` disables the optional score threshold. Existing files are preserved unless you explicitly use `aegis init --force`.
+`aegis init` writes every supported YAML setting as an editable key, including audit policy, artifacts, AAB probe settings, and physical iOS/Simulator settings. Known defaults are filled in; unknown paths use `<path-to-file>` and device IDs, flavors, and fingerprints have named placeholders. Replace only the values you need. Unfilled `<...>` placeholders are treated as unset, so optional targets stay inactive and automatic Simulator building remains available. `min_score: null` disables the optional score threshold. An unknown setting or a value that isn't valid stops aegis with exit code `2`, so a typo such as `fial_on: high` can't turn a CI check off unnoticed. Existing files are preserved unless you explicitly use `aegis init --force`.
 
 ```yaml
 profile: banking       # l1, l2, l1+r, l2+r or a preset
@@ -574,15 +568,16 @@ rules:
   AEG-D07: false       # disable a rule
   AEG-C02: medium      # change a severity
 scan_packages: true    # also scan git/path dependencies (default)
+private_packages:      # names never sent to OSV or pub.dev, see below
+  - com.acme.*
+package_mirrors:       # hosts that mirror pub.dev or npm, see below
+  - artifacts.example.com
 baseline: aegis-baseline.json   # default; see "Baselines"
 apk: build/app/outputs/flutter-apk/app-release.apk          # for aegis run --mode apk
 aab: build/app/outputs/bundle/release/app-release.aab       # for aegis run --mode aab
 # probe_apk: dist/app-release.apks                        # signed .apk, .apks, or APK directory for an AAB
 # probe_cert_sha256: "<app signing certificate SHA-256>"
 keep_emulators: false  # true keeps the probe's emulators running for the next run
-rasp:                  # AEG-P01, see "Where AEG-P01 looks for runtime protection"
-  packages: [my_guard, com.acme.guard., AcmeShield]
-  not_protection: [onesignal_flutter, com.onesignal., OneSignal]
 custom_rules:          # your own checks, see "Custom rules"
   - id: X-HTTP-URL
     title: Plain HTTP URL
@@ -593,6 +588,13 @@ custom_rules:          # your own checks, see "Custom rules"
 ```
 
 **Your own packages are scanned too.** Many apps keep auth, networking and storage in internal packages pulled in as git or path dependencies. aegis reads `.dart_tool/package_config.json` (run `flutter pub get` first) and scans the Dart code of every git and path dependency, listing them under "Packages scanned"; findings point to `package:<name>/...`. pub.dev packages are not scanned. Turn this off with `scan_packages: false`.
+
+**Private packages stay private.** To find known vulnerabilities, aegis sends the name and version of each dependency to [OSV](https://osv.dev) (`AEG-C01`), and asks pub.dev about direct ones (`AEG-C03`). Packages that a lock file says come from another host than the public ones (pub.dev, npm, their public mirrors, and GitHub, GitLab and Bitbucket for Swift) are not sent. The report says how many there are and from which hosts, since they are not checked either. Two settings cover what a lock file can't tell:
+
+* `private_packages`: names that are never sent, with `*` for any text (`acme_*`, `@acme/*`, `com.acme.*`). Use it for private Maven libraries, as Gradle files don't say which repository a library comes from, and for private packages on npmjs.com.
+* `package_mirrors`: hosts that serve the packages of pub.dev or npm, such as a company proxy. Their packages are looked up, except those in `private_packages`.
+
+`--offline` sends nothing and skips the check.
 
 Suppress a single finding with a comment on the same line or the line above (works in Dart, XML and Gradle files):
 
@@ -670,13 +672,13 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: khaledSayedAbdellah/aegis-action@v1
+  - uses: khaledSayedAbdellah/aegis-action@v2
     with:
       profile: l2
       fail-on: high
 ```
 
-It also takes `apk`, `ipa`, `baseline`, `changed-only`, `min-score`, `strict` and the other options, and exposes the score, grade and counts as step outputs; see its [README](https://github.com/khaledSayedAbdellah/aegis-action#readme). `@v1` installs the latest aegis release; `@vX.Y.Z` stays on aegis X.Y.Z.
+It also takes `apk`, `ipa`, `baseline`, `changed-only`, `min-score`, `strict` and the other options, and exposes the score, grade and counts as step outputs; see its [README](https://github.com/khaledSayedAbdellah/aegis-action#readme). `@v2` installs the latest aegis 2.x release; `@vX.Y.Z` stays on aegis X.Y.Z.
 
 Without the action:
 
@@ -700,12 +702,12 @@ resources:
     type: github
     endpoint: <your GitHub service connection>
     name: khaledSayedAbdellah/aegis
-    ref: refs/tags/v1.0.7
+    ref: refs/tags/v2.0.0
 
 steps:
 - template: ci/azure-pipelines/aegis-steps.yml@aegis
   parameters:
-    aegisVersion: 1.0.7   # installed from pub.dev; keep it equal to the ref above
+    aegisVersion: 2.0.0   # installed from pub.dev; keep it equal to the ref above
     failOn: high
 ```
 
@@ -717,36 +719,10 @@ See [ci/azure-pipelines/README.md](ci/azure-pipelines/README.md) for all paramet
 
 Run `aegis --list-rules` for the full list. [MASWE coverage](doc/maswe-coverage.md) lists every OWASP MASWE weakness with the rules that check it, and the ones aegis doesn't check yet.
 
-**Where `AEG-P01` looks for runtime protection.** Separately for Android and iOS, any of these counts:
-
-* a Dart package that the code imports: a known RASP package (freerasp, safe_device, flutter_jailbreak_detection and others), a package whose name says it (`root`, `jailbreak`, `rasp`, `integrity`, `anti_debug`...), or any package whose own Android or iOS code checks for root or jailbreak;
-* a native SDK declared in Gradle, CocoaPods, Swift Package Manager or `package.json` and used by the native code: freeRASP (Talsec), RootBeer, IOSSecuritySuite, DTTJailbreakDetection, Approov, Zimperium, or the build-time protectors DexGuard and DexProtector;
-* the app's own checks in Dart, Kotlin/Java or Swift/Objective-C, recognized by what they look for (su binaries and root apps, jailbreak files and URL schemes, `TracerPid`/`isDebuggerConnected`/`PT_DENY_ATTACH`, Frida/Xposed/Substrate). Comments don't count, and neither do names alone such as `isRooted()`. Own checks must cover root or jailbreak, debuggers and hooking; with only some of them the rule says which are missing. Emulator and app-virtualization (cloner) checks are listed too, as extras.
-
-A package or SDK that is declared but never used does not count, and the report says so. Everything found is listed in the report's evidence section.
-
-To read a package's code, aegis finds its files in `.dart_tool/package_config.json`, or in the pub cache at the version in `pubspec.lock`. When neither has them it runs `flutter pub get` (`dart pub get` for a Dart-only project) in the project, with `--enforce-lockfile` when a `pubspec.lock` exists so the lock file never changes, and with `--offline` when the audit is offline. The evidence section says when this happened. `--no-pub-get` turns it off; packages that are not resolved are then recognized by name only, and the evidence lists them.
-
-**Crash and analytics libraries are not runtime protection.** Sentry, Firebase Crashlytics, Bugsnag, Instabug, Datadog, AppsFlyer, Adjust, New Relic, App Center and Embrace check for root or jailbreak to label their own reports and never react to a threat. Their checks are listed as evidence and don't count. If they are the only checks, the finding says so.
-
-**Protection aegis doesn't know.** Name it in `aegis.yaml` under `rasp: packages:`: a Dart package (counted when the code imports it), a class or package prefix used by the Android code or found in an APK (`com.acme.guard.`), or an iOS framework or class prefix used by the Swift code or found in an IPA (`AcmeShield`). Libraries whose device checks only serve themselves go under `rasp: not_protection:` and are treated like the crash reporters above. The evidence says when protection was counted because of `aegis.yaml`.
-
-**With only an APK, AAB or IPA** (no source), `AEG-P01` reads the compiled app and attributes every check to the code that holds it:
-
-* a RASP SDK in the app passes: by its classes in the DEX files (freeRASP, RootBeer, Approov, Zimperium, DexProtector, DexGuard, safe_device, flutter_jailbreak_detection) or by its iOS framework or class names (freeRASP, IOSSecuritySuite, DTTJailbreakDetection, Approov, Zimperium);
-* checks in a crash or analytics library's classes, framework or `.so` file don't count, as above;
-* checks in the app's own classes, in the compiled Dart code (`libapp.so`, `App.framework`) or in the iOS executable count like own checks in source: root or jailbreak, debugger and hooking together pass, some of them are reported with what is missing;
-* when the code that holds the checks cannot be identified (R8 renamed the classes, or the library is linked into the iOS executable) and one of those libraries is in the same app, the checks may be the library's. The rule then gives no verdict and lists them for review, instead of reporting the app as protected;
-* an IPA downloaded from the App Store is encrypted, so the rule is incomplete unless a RASP framework is in it.
-
-A release build shrunk by R8 only keeps code that is called, so an SDK found in the artifact is in use. Protection added after the build (Appdome and similar) or that encrypts its own strings may not be visible this way.
+**Runtime protection (RASP) is tested, not looked for.** There are many packages, and their names and APIs change between versions, so neither the source nor the classes in an APK or IPA can tell whether an app is protected. aegis gives a verdict only when [the resilience probe](#the-resilience-probe) runs the app (`AEG-R01`–`AEG-R08`). Without a probe result, a MAS-R report lists runtime protection as not tested (`AEG-M09`), and the score is provisional unless you turned the probe off with `--no-probe`.
 
 | Id | Rule | MASVS |
 |---|---|---|
-| AEG-P01 | No runtime protection (RASP) on Android or iOS *(R)* | RESILIENCE-1/4 |
-| AEG-P02 | freeRASP installed but not running | RESILIENCE-1 |
-| AEG-P03 | freeRASP misconfigured (package name, hashes, bundle ids, team id, isProd) | RESILIENCE-2 |
-| AEG-P04 | Threats detected but no reaction | RESILIENCE-1/2/4 |
 | AEG-P05 | Firestore, Database, Storage, Functions, Auth, AI Logic or Data Connect without App Check *(L2, R)* | RESILIENCE-2 |
 | AEG-P06 | App Check debug provider reachable in release | RESILIENCE-2 |
 | AEG-P07 | No effective certificate pinning *(L2)* | NETWORK-2 |
@@ -809,7 +785,7 @@ A release build shrunk by R8 only keeps code that is called, so an SDK found in 
 | AEG-D18 | `flutter_secure_storage` items that can leave the device (not `_this_device`, or synchronizable) | STORAGE-1 |
 | AEG-D19 | Deep-link data (`uni_links`, `app_links`, go_router `state`, Flutter route names) that reaches `launchUrl`, a WebView, a file path or an HTTP request without an `if`/`switch` check, also through helpers that return it; in Kotlin, Java and Swift, Intent extras and incoming URLs that reach `loadUrl`, `startActivity`, files or a WebView; when the Dart code reads links through a link API (`uni_links`, `app_links`, go_router, `onGenerateRoute`) and handles no push payloads, it replaces manual check AEG-M08 and says so in its evidence | PLATFORM-1 |
 | AEG-D20 | Generated crypto keys or raw key bytes written to SharedPreferences, Hive, `UserDefaults` or files (Dart and native) | STORAGE-1 |
-| AEG-C01 | Dependency with known vulnerabilities (OSV): Dart packages from `pubspec.lock`; Maven from Gradle files, version catalogs, `gradle.lockfile` and the Android code of Flutter plugins; npm from `package-lock.json` / `yarn.lock`; Swift packages from `Package.resolved`. Each finding takes its advisory's severity (GitHub's rating on OSV), at most high; an unrated advisory is high. Libraries used only to build the app (`classpath`, `kapt`, `ksp`, `compileOnly`) are low. A plugin's library version is skipped when the app's own Gradle files under `android/` ask for a higher one, since Gradle ships the highest. CocoaPods has no OSV data and is listed as not checked. Skipped with `--offline` | CODE-3 |
+| AEG-C01 | Dependency with known vulnerabilities (OSV): Dart packages from `pubspec.lock`; Maven from Gradle files, version catalogs, `gradle.lockfile` and the Android code of Flutter plugins; npm from `package-lock.json` / `yarn.lock`; Swift packages from `Package.resolved`. Each finding takes its advisory's severity (GitHub's rating on OSV), at most high; an unrated advisory is high. Libraries used only to build the app (`classpath`, `kapt`, `ksp`, `compileOnly`, and packages `package-lock.json` marks `dev`) are low; `yarn.lock` doesn't mark them. A plugin's library version is skipped when the app's own Gradle files under `android/` ask for a higher one, since Gradle ships the highest. CocoaPods has no OSV data and is listed as not checked, and so are private packages, whose names are not sent (see [Configuration](#configuration--aegisyaml)). Skipped with `--offline` | CODE-3 |
 | AEG-C02 | Unpinned git dependencies, `dependency_overrides` | CODE-3 |
 | AEG-C03 | Discontinued pub.dev packages (skipped with `--offline`), and Dart or npm names one letter away from popular packages | CODE-3 |
 | AEG-C04 | Code loaded from outside the app: `DexClassLoader`, `System.load` or `PathClassLoader` on external or downloaded paths, `dlopen` outside the bundle, `eval` of non-literal JavaScript; CodePush, Expo Updates and Shorebird are listed for review | CODE-4 |
@@ -854,7 +830,7 @@ The tests need no network, emulator or Android tools: the CLI tests run `bin/aeg
 git tag vX.Y.Z && git push origin vX.Y.Z   # X.Y.Z: the version in pubspec.yaml
 ```
 
-The `Publish to pub.dev` workflow publishes that tag. It fails when the tag and `pubspec.yaml` disagree. It then creates the GitHub Release and copies `action/` (the GitHub Action) to [aegis-action](https://github.com/khaledSayedAbdellah/aegis-action) with tags `vX.Y.Z` and `v1`, so the action is only edited here. That step needs the repository secret `ACTION_DEPLOY_KEY`: the private half of a deploy key with write access on aegis-action. The `GitHub Action` CI job tests `action/` against this checkout.
+The `Publish to pub.dev` workflow publishes that tag. It fails when the tag and `pubspec.yaml` disagree. It then creates the GitHub Release and copies `action/` (the GitHub Action) to [aegis-action](https://github.com/khaledSayedAbdellah/aegis-action) with tags `vX.Y.Z` and the major, `vX`, so the action is only edited here. That step needs the repository secret `ACTION_DEPLOY_KEY`: the private half of a deploy key with write access on aegis-action. The `GitHub Action` CI job tests `action/` against this checkout.
 
 ## Use from Dart
 
@@ -906,8 +882,7 @@ are maintained in [`app_en.arb`](lib/src/l10n/app_en.arb) and
 [`app_ar.arb`](lib/src/l10n/app_ar.arb). Use `--lang ar` or `lang: ar` in
 `aegis.yaml` for Arabic HTML and Markdown report files. Terminal output stays in
 English, including `init`, `setup`, `doctor`, `run`, `probe` and `--list-rules`.
-The legacy `--lang` option on `setup`, `doctor` and `probe` is accepted but does
-not change terminal output. iOS probe evidence, partial-test limitations and incomplete
+iOS probe evidence, partial-test limitations and incomplete
 reasons have explicit Arabic translations; JSON retains English fields and adds
 Arabic counterparts. Tool names, paths, code excerpts and original external-tool
 logs remain unchanged. Keep technical product/tool names (including full tool display names), symbols,

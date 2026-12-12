@@ -36,7 +36,7 @@ String renderMarkdown(AuditReport r, {String lang = 'en'}) {
     }
   }
   b.writeln('| ${t.score} | **${r.score.value}/100 (${r.score.grade})**'
-      '${r.complete ? '' : '<br>**${L10n(lang).scoreProvisional}**<br>${L10n(lang).scoreProvisionalDetail}'}'
+      '${!r.provisional ? '' : '<br>**${L10n(lang).scoreProvisional}**<br>${L10n(lang).scoreProvisionalDetail}'}'
       '${[
     t.band(r.score),
     t.bestFixes(r.score)

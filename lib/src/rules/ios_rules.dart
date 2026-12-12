@@ -5,7 +5,7 @@ import '../l10n/messages.g.dart';
 
 import '../model.dart';
 import '../project.dart';
-import '../util.dart';
+import '../security/xml_lines.dart';
 import 'rule.dart';
 
 const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
@@ -52,7 +52,7 @@ class AtsArbitraryLoadsRule extends Rule {
     ]) {
       if (ats[key] == true) {
         out.add(inFile(
-            f.path, lineOfFirst(f.text, key), En.iosRulesIsTrue(key: key),
+            f.path, plistKeyLine(f.text, key), En.iosRulesIsTrue(key: key),
             messageAr: Ar.iosRulesIsTrue(key: key)));
       }
     }
@@ -93,7 +93,7 @@ class AtsExceptionsRule extends Rule {
       if (const {'localhost', '127.0.0.1'}.contains(domain)) return;
       if (cfg['NSExceptionAllowsInsecureHTTPLoads'] == true ||
           cfg['NSTemporaryExceptionAllowsInsecureHTTPLoads'] == true) {
-        out.add(inFile(f.path, lineOfFirst(f.text, domain),
+        out.add(inFile(f.path, plistKeyLine(f.text, domain),
             En.iosRulesAllowsInsecureHttpLoads(domain: domain),
             messageAr: Ar.iosRulesAllowsInsecureHttpLoads(domain: domain)));
       }
@@ -101,7 +101,7 @@ class AtsExceptionsRule extends Rule {
               cfg['NSTemporaryExceptionMinimumTLSVersion'])
           ?.toString();
       if (tls == 'TLSv1.0' || tls == 'TLSv1.1') {
-        out.add(inFile(f.path, lineOfFirst(f.text, domain),
+        out.add(inFile(f.path, plistKeyLine(f.text, domain),
             En.iosRulesAllows(domain: domain, tls: tls),
             messageAr: Ar.iosRulesAllows(domain: domain, tls: tls)));
       }
@@ -191,7 +191,7 @@ class FileSharingRule extends Rule {
     ]) {
       if (data[key] == true) {
         out.add(inFile(
-            f.path, lineOfFirst(f.text, key), En.iosRulesIsTrue2(key: key),
+            f.path, plistKeyLine(f.text, key), En.iosRulesIsTrue2(key: key),
             messageAr: Ar.iosRulesIsTrue2(key: key)));
       }
     }

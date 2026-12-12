@@ -140,8 +140,8 @@
   "@i18nSigningCertificateSha256Base64": {
     "description": "reporters/i18n.dart: localized message."
   },
-  "i18nCertificateSha256Base64ForFreeraspSigningcerthashes": "Certificate SHA-256 (Base64, for freeRASP signingCertHashes)",
-  "@i18nCertificateSha256Base64ForFreeraspSigningcerthashes": {
+  "i18nCertificateSha256Base64ForRaspConfig": "Certificate SHA-256 (Base64, the form RASP packages take)",
+  "@i18nCertificateSha256Base64ForRaspConfig": {
     "description": "reporters/i18n.dart: localized message."
   },
   "i18nBaseline": "Baseline",
@@ -790,6 +790,10 @@
   "@masvsDeepLinksAndPushPayloadsAreValidatedBefore": {
     "description": "masvs.dart: localized message."
   },
+  "masvsRuntimeProtectionNotTested": "Not tested in this audit: whether the app reacts to root or jailbreak, debuggers, hooking (Frida) and repackaging. Reading code cannot tell. Run the resilience probe on the built app: aegis run --mode apk, or --mode ipa.",
+  "@masvsRuntimeProtectionNotTested": {
+    "description": "masvs.dart: AEG-M09, listed when the resilience probe gave no result."
+  },
   "iosRulesAppTransportSecurityDisabledIos": "App Transport Security disabled (iOS)",
   "@iosRulesAppTransportSecurityDisabledIos": {
     "description": "rules/ios_rules.dart: localized message."
@@ -944,18 +948,6 @@
   },
   "binaryRulesSignReleaseBuildsWithYourOwnReleaseUploadKeystore": "Sign release builds with your own release/upload keystore.",
   "@binaryRulesSignReleaseBuildsWithYourOwnReleaseUploadKeystore": {
-    "description": "rules/binary_rules.dart: localized message."
-  },
-  "binaryRulesFreeraspDoesNotKnowThisApkSCertificate": "freeRASP does not know this APK's certificate",
-  "@binaryRulesFreeraspDoesNotKnowThisApkSCertificate": {
-    "description": "rules/binary_rules.dart: localized message."
-  },
-  "binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith": "freeRASP compares the running app's signing certificate with signingCertHashes. If the certificate that signed this APK is missing, every install of it triggers onAppIntegrity, and if your reaction blocks the app, real users are locked out.",
-  "@binaryRulesFreeraspComparesTheRunningAppSSigningCertificateWith": {
-    "description": "rules/binary_rules.dart: localized message."
-  },
-  "binaryRulesAddTheBase64Sha256ShownInTheFinding": "Add the Base64 SHA-256 shown in the finding to signingCertHashes. For Google Play, also add the Play App Signing certificate hash from Play Console.",
-  "@binaryRulesAddTheBase64Sha256ShownInTheFinding": {
     "description": "rules/binary_rules.dart: localized message."
   },
   "binaryRulesOldAndroidSdkLevelsInTheApk": "Old Android SDK levels in the APK",
@@ -1406,54 +1398,6 @@
   "@dartRulesRestrictNavigationWithNavigationdelegateOnnavigationrequestOrShouldoverrideurlloadingToYour": {
     "description": "rules/dart_rules.dart: localized message."
   },
-  "protectionRulesNoRuntimeProtectionRasp": "No runtime protection (RASP)",
-  "@protectionRulesNoRuntimeProtectionRasp": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesWithoutRaspTheAppCannotTellWhenIt": "Without RASP the app cannot tell when it runs on a rooted/jailbroken device, under a debugger, with Frida hooks, or after being repackaged.",
-  "@protectionRulesWithoutRaspTheAppCannotTellWhenIt": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesAddARaspSdkSuchAsFreeraspStart": "Use a RASP package or SDK such as freerasp and start it in main(), or check for root/jailbreak, debuggers and hooking (Frida/Xposed) in Dart or native code; then react to threats (block sensitive features, wipe secrets, notify the backend).",
-  "@protectionRulesAddARaspSdkSuchAsFreeraspStart": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesMissingFreeraspStartupWiring": "Missing freeRASP startup wiring",
-  "@protectionRulesMissingFreeraspStartupWiring": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns": "freeRASP only protects the app after Talsec.instance.start(config) runs and a ThreatCallback is attached. Otherwise it is dead weight that gives a false sense of security.",
-  "@protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig": "In main(): WidgetsFlutterBinding.ensureInitialized(); Talsec.instance.attachListener(callback); await Talsec.instance.start(config);",
-  "@protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesFreeraspIsMisconfigured": "freeRASP is misconfigured",
-  "@protectionRulesFreeraspIsMisconfigured": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesFreeraspChecksTheAppAgainstThePackageName": "freeRASP checks the app against the package name, signing certificate hashes and bundle ids you give it. Wrong, empty or copied-from-docs values make tamper detection fire on everyone or on no one, and isProd=false switches to dev mode in release.",
-  "@protectionRulesFreeraspChecksTheAppAgainstThePackageName": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesUseYourRealApplicationidBundleIdsThe": "Use your real applicationId / bundle ids, the Base64 SHA-256 of your upload AND Play App Signing certificates, your Apple team id, and isProd: kReleaseMode.",
-  "@protectionRulesUseYourRealApplicationidBundleIdsThe": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesThreatsAreDetectedButNothingHappens": "Threats are detected but nothing happens",
-  "@protectionRulesThreatsAreDetectedButNothingHappens": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat": "Detection without reaction is not protection. Callbacks that are missing, empty, or only print/log mean a rooted device, Frida or a repackaged app keeps full access.",
-  "@protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive": "For onPrivilegedAccess, onHooks, onAppIntegrity and onDebug: block sensitive features, wipe tokens from secure storage, report to your backend, or exit.",
-  "@protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
   "protectionRulesFirebaseUsedWithoutAppCheck": "Firebase used without App Check",
   "@protectionRulesFirebaseUsedWithoutAppCheck": {
     "description": "rules/protection_rules.dart: localized message."
@@ -1525,22 +1469,6 @@
   "protectionRulesBuildReleasesWithObfuscateSplitDebugInfoBuildSymbolsAndKeepThe": "Build releases with --obfuscate --split-debug-info=build/symbols and keep the symbols to read crash reports.",
   "@protectionRulesBuildReleasesWithObfuscateSplitDebugInfoBuildSymbolsAndKeepThe": {
     "description": "rules/protection_rules.dart: localized message."
-  },
-  "passTitlesRuntimeProtectionRaspIsPresent": "Runtime protection (RASP) is present",
-  "@passTitlesRuntimeProtectionRaspIsPresent": {
-    "description": "pass_titles.dart: localized message."
-  },
-  "passTitlesFreeraspStartupAndListenerCallsFoundInMain": "freeRASP startup and listener calls found in main",
-  "@passTitlesFreeraspStartupAndListenerCallsFoundInMain": {
-    "description": "pass_titles.dart: localized message."
-  },
-  "passTitlesFreeraspConfigurationMatchesTheApp": "freeRASP configuration matches the app",
-  "@passTitlesFreeraspConfigurationMatchesTheApp": {
-    "description": "pass_titles.dart: localized message."
-  },
-  "passTitlesDetectedThreatsTriggerARealReaction": "Detected threats trigger a real reaction",
-  "@passTitlesDetectedThreatsTriggerARealReaction": {
-    "description": "pass_titles.dart: localized message."
   },
   "passTitlesFirebaseIsProtectedByAppCheck": "Firebase is protected by App Check",
   "@passTitlesFirebaseIsProtectedByAppCheck": {
@@ -1704,10 +1632,6 @@
   },
   "passTitlesTheApkIsSignedWithAReleaseCertificate": "The APK is signed with a release certificate",
   "@passTitlesTheApkIsSignedWithAReleaseCertificate": {
-    "description": "pass_titles.dart: localized message."
-  },
-  "passTitlesFreeraspKnowsThisApkSCertificate": "freeRASP knows this APK's certificate",
-  "@passTitlesFreeraspKnowsThisApkSCertificate": {
     "description": "pass_titles.dart: localized message."
   },
   "passTitlesApkSdkLevelsAreCurrent": "APK SDK levels are current",
@@ -2313,48 +2237,6 @@
       }
     }
   },
-  "binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned": "signingCertHashes only has the upload key that signed {value1} (\"{value2}\", {value3}). Google Play re-signs the app with the app signing key, so every install from Play will trigger onAppIntegrity. Add the app signing key SHA-256 from Play Console (Test and release > App integrity > App signing), converted to Base64.",
-  "@binaryRulesSigningcerthashesOnlyHasTheUploadKeyThatSigned": {
-    "description": "rules/binary_rules.dart: localized message.",
-    "placeholders": {
-      "value1": {
-        "type": "Object"
-      },
-      "value2": {
-        "type": "Object"
-      },
-      "value3": {
-        "type": "Object"
-      }
-    }
-  },
-  "binaryRulesIsSignedByWithSha256": "{value1} is signed by \"{value2}\" with SHA-256 {value3}, which is not in signingCertHashes.",
-  "@binaryRulesIsSignedByWithSha256": {
-    "description": "rules/binary_rules.dart: localized message.",
-    "placeholders": {
-      "value1": {
-        "type": "Object"
-      },
-      "value2": {
-        "type": "Object"
-      },
-      "value3": {
-        "type": "Object"
-      }
-    }
-  },
-  "binaryRulesFreeraspPackagenameDiffersFromTheApk": "freeRASP packageName \"{packageName}\" differs from the APK package \"{value2}\".",
-  "@binaryRulesFreeraspPackagenameDiffersFromTheApk": {
-    "description": "rules/binary_rules.dart: localized message.",
-    "placeholders": {
-      "packageName": {
-        "type": "Object"
-      },
-      "value2": {
-        "type": "Object"
-      }
-    }
-  },
   "binaryRulesTargetsdkIs": "targetSdk is {target}.",
   "@binaryRulesTargetsdkIs": {
     "description": "rules/binary_rules.dart: localized message.",
@@ -2635,112 +2517,6 @@
   "@dartRulesWebviewSetwebcontentsdebuggingenabledTrueInNativeCode": {
     "description": "rules/dart_rules.dart: localized message."
   },
-  "protectionRulesNoFreeraspStartCallWasFoundInThe": "No freeRASP start call was found in the scanned source.",
-  "@protectionRulesNoFreeraspStartCallWasFoundInThe": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesNoFreeraspListenerRegistrationWasFoundInThe": "No freeRASP listener registration was found in the scanned source.",
-  "@protectionRulesNoFreeraspListenerRegistrationWasFoundInThe": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesIsprodIsSoReleaseBuildsRun": "isProd is \"{v}\", so release builds run freeRASP in dev mode.",
-  "@protectionRulesIsprodIsSoReleaseBuildsRun": {
-    "description": "rules/protection_rules.dart: localized message.",
-    "placeholders": {
-      "v": {
-        "type": "Object"
-      }
-    }
-  },
-  "protectionRulesPackagenameLooksLikeAPlaceholderOr": "packageName \"{v}\" looks like a placeholder or the freeRASP example.",
-  "@protectionRulesPackagenameLooksLikeAPlaceholderOr": {
-    "description": "rules/protection_rules.dart: localized message.",
-    "placeholders": {
-      "v": {
-        "type": "Object"
-      }
-    }
-  },
-  "protectionRulesPackagenameDoesNotMatchApplicationid": "packageName \"{v}\" does not match applicationId \"{appId}\".",
-  "@protectionRulesPackagenameDoesNotMatchApplicationid": {
-    "description": "rules/protection_rules.dart: localized message.",
-    "placeholders": {
-      "v": {
-        "type": "Object"
-      },
-      "appId": {
-        "type": "Object"
-      }
-    }
-  },
-  "protectionRulesAndroidconfigHasNoSigningcerthashes": "AndroidConfig has no signingCertHashes.",
-  "@protectionRulesAndroidconfigHasNoSigningcerthashes": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesSigningcerthashesIsEmpty": "signingCertHashes is empty.",
-  "@protectionRulesSigningcerthashesIsEmpty": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample": "signingCertHashes contains a placeholder or the documentation example.",
-  "@protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesASigningHashIsInHexFreeraspExpects": "A signing hash is in hex; freeRASP expects Base64 of the SHA-256.",
-  "@protectionRulesASigningHashIsInHexFreeraspExpects": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesOnlyOneSigningHashIsConfiguredAppsOn": "Only one signing hash is configured. Apps on Google Play need both the upload key and the Play App Signing key hashes.",
-  "@protectionRulesOnlyOneSigningHashIsConfiguredAppsOn": {
-    "description": "rules/protection_rules.dart: localized message."
-  },
-  "protectionRulesBundleidsContainsPlaceholder": "bundleIds contains placeholder \"{v}\".",
-  "@protectionRulesBundleidsContainsPlaceholder": {
-    "description": "rules/protection_rules.dart: localized message.",
-    "placeholders": {
-      "v": {
-        "type": "Object"
-      }
-    }
-  },
-  "protectionRulesBundleIdIsNotOneOf": "bundle id \"{v}\" is not one of the Runner bundle ids ({value2}).",
-  "@protectionRulesBundleIdIsNotOneOf": {
-    "description": "rules/protection_rules.dart: localized message.",
-    "placeholders": {
-      "v": {
-        "type": "Object"
-      },
-      "value2": {
-        "type": "Object"
-      }
-    }
-  },
-  "protectionRulesTeamidIsNotAValid10Character": "teamId \"{value1}\" is not a valid 10-character Apple team id.",
-  "@protectionRulesTeamidIsNotAValid10Character": {
-    "description": "rules/protection_rules.dart: localized message.",
-    "placeholders": {
-      "value1": {
-        "type": "Object"
-      }
-    }
-  },
-  "protectionRulesThreatcallbackDoesNotHandle": "ThreatCallback does not handle: {value1}.",
-  "@protectionRulesThreatcallbackDoesNotHandle": {
-    "description": "rules/protection_rules.dart: localized message.",
-    "placeholders": {
-      "value1": {
-        "type": "Object"
-      }
-    }
-  },
-  "protectionRulesTheseCallbacksOnlyLogOrDoNothing": "These callbacks only log or do nothing: {value1}.",
-  "@protectionRulesTheseCallbacksOnlyLogOrDoNothing": {
-    "description": "rules/protection_rules.dart: localized message.",
-    "placeholders": {
-      "value1": {
-        "type": "Object"
-      }
-    }
-  },
   "protectionRulesAppCheckMissingFor": "{services} used without Firebase App Check.",
   "@protectionRulesAppCheckMissingFor": {
     "description": "rules/protection_rules.dart: localized message.",
@@ -2945,14 +2721,6 @@
         "type": "Object"
       }
     }
-  },
-  "raspIndirectUnresolved": "Could not resolve the indirect freeRASP startup calls.",
-  "@raspIndirectUnresolved": {
-    "description": "Authored incomplete-check or probe explanation; technical values remain unchanged."
-  },
-  "raspOrderUnverified": "Could not verify the freeRASP listener and startup order in lib/main.dart.",
-  "@raspOrderUnverified": {
-    "description": "Authored incomplete-check or probe explanation; technical values remain unchanged."
   },
   "osvStatus": "osv.dev returned {status}",
   "@osvStatus": {
@@ -3166,7 +2934,7 @@
   "@setupPlatformRequired": {
     "description": "Setup platform selection and stage result."
   },
-  "setupPlatformConflict": "Use one of --android, --ios or --both. --aab is an alias for --android; use --remove separately.",
+  "setupPlatformConflict": "Use one of --android, --ios or --both, and --remove separately.",
   "@setupPlatformConflict": {
     "description": "Setup platform selection and stage result."
   },
@@ -3572,6 +3340,14 @@
   "extLinkUnavailable": "Domain association was not verified (offline, missing release signer, unreachable domain, or inspection limit).",
   "@extLinkUnavailable": {
     "description": "Extended security analysis: extLinkUnavailable"
+  },
+  "extLinkNotTested": "Domain association was not tested: it needs the signed release APK and the network. Run aegis with --apk and without --offline.",
+  "@extLinkNotTested": {
+    "description": "AEG-A13 in an audit that cannot test App Link association."
+  },
+  "extPermissionReview": "An exported component uses a permission that this app does not declare and aegis does not know. Check that only the intended app can hold it.",
+  "@extPermissionReview": {
+    "description": "AEG-A12 when the strength of a permission declared elsewhere is unknown."
   },
   "extEntitlement": "Entitlement needs review: {key} = {value}. Scope depends on the platform and provisioning profile.",
   "@extEntitlement": {
@@ -4317,6 +4093,15 @@
   "@sourceCoverageGap": {
     "description": "Source analysis coverage and cross-platform inspection."
   },
+  "sourceDesktopSkipped": "{count} desktop source files (windows/, linux/) were not inspected: aegis audits the mobile app.",
+  "@sourceDesktopSkipped": {
+    "description": "AEG-S01 note about the Windows and Linux runners of a Flutter project.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sourceInventory": "Detected frameworks: {frameworks}. Inspected source files: {files}. Lexical patterns only; not all security controls or dependency vulnerabilities are covered. Unsupported or unreadable inputs (first 20): {gaps}.",
   "@sourceInventory": {
     "description": "Source analysis coverage and cross-platform inspection.",
@@ -4344,263 +4129,6 @@
         "type": "String"
       }
     }
-  },
-  "raspNone": "{platform}: no RASP package or SDK is used, and no {check} detection was found in the Dart or native code.",
-  "@raspNone": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platform": {
-        "type": "String"
-      },
-      "check": {
-        "type": "String"
-      }
-    }
-  },
-  "raspPartial": "{platform}: the app's own checks detect {found} but not {missing}. Add the missing checks or use a RASP SDK that covers all of them.",
-  "@raspPartial": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platform": {
-        "type": "String"
-      },
-      "found": {
-        "type": "String"
-      },
-      "missing": {
-        "type": "String"
-      }
-    }
-  },
-  "raspUnused": "{name} is declared as a dependency, but nothing in the code uses it, so it does not protect the app.",
-  "@raspUnused": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "raspFoundPackage": "Runtime protection on {platforms}: the {name} package, imported in {file}.",
-  "@raspFoundPackage": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platforms": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "file": {
-        "type": "String"
-      }
-    }
-  },
-  "raspFoundPackageName": "Runtime protection on {platforms}: the {name} package (recognized by its name), imported in {file}.",
-  "@raspFoundPackageName": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platforms": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "file": {
-        "type": "String"
-      }
-    }
-  },
-  "raspFoundPackageCode": "Runtime protection on {platforms}: the {name} package, whose own code checks for {checks}, imported in {file}.",
-  "@raspFoundPackageCode": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platforms": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "checks": {
-        "type": "String"
-      },
-      "file": {
-        "type": "String"
-      }
-    }
-  },
-  "raspFoundSdk": "Runtime protection on {platforms}: the {name} SDK, used in {file}.",
-  "@raspFoundSdk": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platforms": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "file": {
-        "type": "String"
-      }
-    }
-  },
-  "raspFoundCustom": "The app's own runtime checks on {platform}: {checks}, in {files}.",
-  "@raspFoundCustom": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platform": {
-        "type": "String"
-      },
-      "checks": {
-        "type": "String"
-      },
-      "files": {
-        "type": "String"
-      }
-    }
-  },
-  "raspNoneBinary": "{platform}: no RASP SDK and no {check} detection was found in the {artifact}.",
-  "@raspNoneBinary": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platform": {
-        "type": "String"
-      },
-      "check": {
-        "type": "String"
-      },
-      "artifact": {
-        "type": "String"
-      }
-    }
-  },
-  "raspLibraryOnly": "{platform}: the only {check} detection belongs to {libraries}. It labels that library's own reports and never reacts to a threat, so it does not protect the app. No RASP package or SDK and no check of the app's own was found.",
-  "@raspLibraryOnly": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platform": {
-        "type": "String"
-      },
-      "check": {
-        "type": "String"
-      },
-      "libraries": {
-        "type": "String"
-      }
-    }
-  },
-  "raspLibraryChecks": "{name} checks for {checks} on {platforms} ({file}). It does this for its own reports, so it is not counted as protection.",
-  "@raspLibraryChecks": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "checks": {
-        "type": "String"
-      },
-      "platforms": {
-        "type": "String"
-      },
-      "file": {
-        "type": "String"
-      }
-    }
-  },
-  "raspFoundBinary": "Runtime protection on {platforms}: {name}, found in {file}.",
-  "@raspFoundBinary": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platforms": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "file": {
-        "type": "String"
-      }
-    }
-  },
-  "raspUncertain": "{platform}: checks for {checks} are in the {artifact} ({files}), but the code that holds them cannot be identified, and {libraries} is in the same {artifact} with the same kind of check for its own reports. They may not be the app's protection, so they are not counted: audit the source, or confirm them by hand.",
-  "@raspUncertain": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "platform": {
-        "type": "String"
-      },
-      "checks": {
-        "type": "String"
-      },
-      "artifact": {
-        "type": "String"
-      },
-      "files": {
-        "type": "String"
-      },
-      "libraries": {
-        "type": "String"
-      }
-    }
-  },
-  "raspBinaryEncrypted": "The IPA's code is encrypted (an App Store download), so its runtime protection cannot be read. Audit the IPA exported from Xcode, or the source.",
-  "@raspBinaryEncrypted": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection."
-  },
-  "raspPubGetRan": "Ran `{command}` to read the native code of the app's packages.",
-  "@raspPubGetRan": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "command": {
-        "type": "String"
-      }
-    }
-  },
-  "raspPubGetRanCreated": "Ran `{command}` to read the native code of the app's packages. It created pubspec.lock.",
-  "@raspPubGetRanCreated": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "command": {
-        "type": "String"
-      }
-    }
-  },
-  "raspPackagesNotResolved": "The native code of {packages} was not read because the dependencies are not resolved. Run `flutter pub get`, or drop --no-pub-get; until then only packages recognized by name count.",
-  "@raspPackagesNotResolved": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "packages": {
-        "type": "String"
-      }
-    }
-  },
-  "raspPubGetUnavailable": "The native code of {packages} was not read: `{command}` could not be started. Only packages recognized by name count.",
-  "@raspPubGetUnavailable": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "packages": {
-        "type": "String"
-      },
-      "command": {
-        "type": "String"
-      }
-    }
-  },
-  "raspPubGetFailed": "The native code of {packages} was not read: `{command}` failed. Only packages recognized by name count.",
-  "@raspPubGetFailed": {
-    "description": "rules/protection_rules.dart: AEG-P01 runtime protection detection.",
-    "placeholders": {
-      "packages": {
-        "type": "String"
-      },
-      "command": {
-        "type": "String"
-      }
-    }
-  },
-  "raspEvidenceTitle": "Runtime protection (RASP)",
-  "@raspEvidenceTitle": {
-    "description": "Security evidence group title for AEG-P01."
   },
   "backendPublicTitle": "Firebase security rules let anyone access the data",
   "@backendPublicTitle": {
@@ -4874,21 +4402,6 @@
       }
     }
   },
-  "raspFoundConfig": "Runtime protection on {platforms}: {name}, declared in aegis.yaml and used in {file}.",
-  "@raspFoundConfig": {
-    "description": "rules/protection_rules.dart: AEG-P01 protection declared in aegis.yaml.",
-    "placeholders": {
-      "platforms": {
-        "type": "String"
-      },
-      "name": {
-        "type": "String"
-      },
-      "file": {
-        "type": "String"
-      }
-    }
-  },
   "plainHiveBox": "Hive box \"{box}\" is opened without encryptionCipher, so its data is stored unencrypted.",
   "@plainHiveBox": {
     "description": "Phase 2 rules: UI and storage leaks.",
@@ -5082,7 +4595,28 @@
   "@podsNotChecked": {
     "description": "rules/dependency_rules.dart: AEG-C01 CocoaPods note."
   },
-  "buildOnlyAdvisories": "{count} of these dependencies are used only to build the app (Gradle buildscript classpath, kapt, ksp, compileOnly) and are not packaged in it, so they count as low: their advisories concern the build machine. The other findings take the severity of their advisory, at most high.",
+  "privateHostsNotChecked": "Packages that do not come from a public package host are not sent to OSV, so they are not checked for known vulnerabilities: {count}, from {hosts}. If a host only mirrors pub.dev or npm, add it to package_mirrors in aegis.yaml.",
+  "@privateHostsNotChecked": {
+    "description": "rules/dependency_rules.dart: AEG-C01 note on private packages.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      },
+      "hosts": {
+        "type": "Object"
+      }
+    }
+  },
+  "privatePackagesNotChecked": "Packages listed in private_packages in aegis.yaml are not sent to OSV, so they are not checked for known vulnerabilities: {count}.",
+  "@privatePackagesNotChecked": {
+    "description": "rules/dependency_rules.dart: AEG-C01 note on private packages.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "buildOnlyAdvisories": "{count} of these dependencies are used only to build the app (Gradle buildscript classpath, kapt, ksp, compileOnly; npm development packages) and are not packaged in it, so they count as low: their advisories concern the build machine. The other findings take the severity of their advisory, at most high.",
   "@buildOnlyAdvisories": {
     "description": "rules/dependency_rules.dart: AEG-C01 note on build-only dependencies.",
     "placeholders": {

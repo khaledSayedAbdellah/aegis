@@ -4,7 +4,7 @@
 # from this repository started by a tag matching its pattern `v{{version}}`.
 # After publishing, a GitHub Release is created from the tag's CHANGELOG.md
 # section, and the GitHub Action in action/ is copied to
-# khaledSayedAbdellah/aegis-action with tags vX.Y.Z and v1.
+# khaledSayedAbdellah/aegis-action with tags vX.Y.Z and vX.
 name: Publish to pub.dev
 
 on:
@@ -131,6 +131,8 @@ jobs:
             git commit -q -m "aegis $version"
           fi
           git tag -f "$TAG"
-          git tag -f v1
+          # A new major gets its own tag; the old one stays on its last release.
+          major="v${version%%.*}"
+          git tag -f "$major"
           git push origin HEAD:main
-          git push -f origin "refs/tags/$TAG" refs/tags/v1
+          git push -f origin "refs/tags/$TAG" "refs/tags/$major"

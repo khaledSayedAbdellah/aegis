@@ -89,6 +89,8 @@ lang: $lang  # Report files only; terminal output is always English.
 fail_on: high
 min_score: null  # No minimum score threshold; set a number from 0 to 100.
 scan_packages: true
+private_packages: []  # Names never sent to OSV or pub.dev. Example: [acme_*, com.acme.*]
+package_mirrors: []  # Hosts that mirror pub.dev or npm. Example: [artifacts.example.com]
 exclude: []  # Example: [lib/generated/**]
 rules: {}  # Example: {AEG-D07: false, AEG-C02: medium}
 baseline: aegis-baseline.json  # Used when the file exists.
@@ -127,13 +129,6 @@ ios_xcode_configuration: Release  # Native Simulator build configuration.
 
 # Optional literal tracker signature catalog (JSON); built-in inventory always runs.
 tracker_signatures: <path-to-file>
-
-# AEG-P01: runtime protection aegis doesn't know (Dart packages, Android class
-# prefixes, iOS frameworks or class prefixes), and libraries whose root or
-# jailbreak checks only serve their own reports.
-rasp:
-  packages: []         # e.g. [my_guard, com.acme.guard., AcmeShield]
-  not_protection: []   # e.g. [onesignal_flutter, com.onesignal., OneSignal]
 
 # Your team's own checks. Ids start with X-; give either a regex (pattern)
 # or a call (call, with optional receiver and args conditions). See the

@@ -13,13 +13,9 @@ void main() {
   test('explicit flags isolate platforms and retain the AAB alias', () {
     expect(setupTargetFromFlags(), isNull);
     expect(setupTargetFromFlags(android: true), SetupTarget.android);
-    expect(setupTargetFromFlags(aab: true), SetupTarget.android);
-    expect(setupTargetFromFlags(aab: true, android: true), SetupTarget.android);
     expect(setupTargetFromFlags(ios: true), SetupTarget.ios);
     expect(setupTargetFromFlags(both: true), SetupTarget.both);
     expect(() => setupTargetFromFlags(android: true, ios: true),
-        throwsFormatException);
-    expect(() => setupTargetFromFlags(aab: true, ios: true),
         throwsFormatException);
     expect(() => setupTargetFromFlags(both: true, android: true),
         throwsFormatException);
@@ -172,13 +168,8 @@ void main() {
       <String>[],
       ['--yes']
     ]) {
-      final result = await Process.run(Platform.resolvedExecutable, [
-        File('bin/aegis.dart').absolute.path,
-        'setup',
-        ...extra,
-        '--lang',
-        'en'
-      ]);
+      final result = await Process.run(Platform.resolvedExecutable,
+          [File('bin/aegis.dart').absolute.path, 'setup', ...extra]);
       expect(result.exitCode, 2);
       expect(result.stderr, contains('Select --android, --ios or --both'));
       expect(result.stdout, isNot(contains('Preparing')));
@@ -189,17 +180,10 @@ void main() {
       () async {
     for (final flags in [
       ['--android', '--ios'],
-      ['--both', '--remove'],
-      ['--aab', '--ios']
+      ['--both', '--remove']
     ]) {
-      final result = await Process.run(Platform.resolvedExecutable, [
-        File('bin/aegis.dart').absolute.path,
-        'setup',
-        ...flags,
-        '--yes',
-        '--lang',
-        'en'
-      ]);
+      final result = await Process.run(Platform.resolvedExecutable,
+          [File('bin/aegis.dart').absolute.path, 'setup', ...flags, '--yes']);
       expect(result.exitCode, 2);
       expect(result.stderr, contains('Use one of'));
       expect(result.stdout, isEmpty);

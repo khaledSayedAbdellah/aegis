@@ -8,8 +8,8 @@ macOS security, the host proxy, SIP, Gatekeeper or the host certificate store.
 | Rules | Scope |
 | --- | --- |
 | AEG-A11 | Android HTTP(S) link configuration, broad hosts, custom-scheme inventory |
-| AEG-A12 | Effective exported-component permissions, inherited application permissions, provider read/write and weak path permissions |
-| AEG-A13 | Public HTTPS `assetlinks.json`, package, relation and release signer matching; unavailable/offline/AAB upload signer stays incomplete |
+| AEG-A12 | Effective exported-component permissions, inherited application permissions, provider read/write and weak path permissions. Android's and Google Play services' own permissions are judged by their real level; a permission declared by another app is listed for review |
+| AEG-A13 | Public HTTPS `assetlinks.json`, package, relation and release signer matching. Source, AAB and `--offline` audits can't test it and list it for review; a host that could not be read makes it incomplete |
 | AEG-N01 | Explicit native TLS bypass patterns; compiled references are separate evidence |
 | AEG-N02 | Native and Flutter WebView local-file and mixed-content settings |
 | AEG-N03 | Explicit native weak cipher selections; ambiguous hash/random references are indicators |

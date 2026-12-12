@@ -1,0 +1,41 @@
+/// Where an element of an XML file or a key of a plist is written. A search for
+/// its name could stop at a comment or at another element.
+library;
+
+import 'package:xml/xml.dart';
+import 'package:xml/xml_events.dart';
+
+import '../util.dart';
+
+/// 1-based line of [element], parsed from [text], or of its [attribute] (the
+/// local name, such as `allowBackup`) when it has one. Null when [element] is
+/// not from [text].
+int? xmlLine(String text, XmlElement element, [String? attribute]) {
+  final index = element.document?.descendants
+      .whereType<XmlElement>()
+      .toList()
+      .indexOf(element);
+  if (index == null || index < 0) return null;
+  // Elements start in document order, so the nth start tag is the nth element.
+  final tag = parseEvents(text, withLocation: true)
+      .whereType<XmlStartElementEvent>()
+      .elementAtOrNull(index);
+  final start = tag?.start, stop = tag?.stop;
+  if (start == null || stop == null) return null;
+  final at = attribute == null
+      ? null
+      : RegExp('\\s(?:[\\w.\\-]+:)?${RegExp.escape(attribute)}\\s*=')
+          .firstMatch(_withoutValues(text.substring(start, stop)));
+  // The match starts at the space before the name, maybe a line break.
+  return lineAt(text, start + (at == null ? 0 : at.start + 1));
+}
+
+/// Blanks attribute values, which can hold text that looks like an attribute.
+String _withoutValues(String tag) => tag.replaceAllMapped(
+    RegExp('"[^"]*"|\'[^\']*\''), (m) => m[0]!.replaceAll(RegExp(r'\S'), '_'));
+
+/// 1-based line of `<key>`[key]`</key>` in a plist's [text], or null.
+int? plistKeyLine(String text, String key) => lineOfFirst(
+    text.replaceAllMapped(RegExp(r'<!--[\s\S]*?-->'),
+        (m) => m[0]!.replaceAll(RegExp(r'[^\n]'), ' ')),
+    RegExp('<key>\\s*${RegExp.escape(key)}\\s*</key>'));

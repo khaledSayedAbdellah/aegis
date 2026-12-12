@@ -1,25 +1,21 @@
-/// Rules that verify protections are wired correctly, not just installed.
+/// Rules about the app's protections: App Check, pinning, biometrics, screen
+/// capture and obfuscation.
 ///
-/// This is what makes aegis different from a plain checklist scanner: it
-/// checks whether your RASP is started, configured for *your* app, and whether
-/// a detected threat triggers a real reaction.
+/// Runtime protection (RASP) is not judged here. There are many packages and
+/// their names and APIs change, so neither the source nor the classes of the
+/// built app can tell whether it works: only the resilience probe does
+/// (AEG-R01..R08).
 library;
 
 import '../l10n/messages.g.dart';
 
-import 'dart:convert';
-import 'dart:io';
-
+import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
 import '../dart_scanner.dart';
 import '../model.dart';
 import '../project.dart';
-import '../project/package_roots.dart';
-import '../security/evidence.dart';
 import '../security/firebase_usage.dart';
-import '../security/rasp_binary.dart';
-import '../security/rasp_detection.dart';
 import '../util.dart';
 import 'dart_rules.dart' show guardedByDebug;
 import 'rule.dart';
@@ -32,1020 +28,6 @@ const _l2r = {MasProfile.l2, MasProfile.r};
 /// Dart files that import [package].
 List<DartFile> filesImporting(Project p, String package) =>
     p.dartFiles.where((f) => f.importsPackage(package)).toList();
-
-/// Calls to [name] whose receiver chain contains all of [receivers].
-List<(DartFile, CallSite)> findCalls(Project p, Set<String> names,
-    {List<String> receivers = const []}) {
-  final out = <(DartFile, CallSite)>[];
-  for (final f in p.dartFiles) {
-    for (final c in f.calls(names)) {
-      if (receivers.every(c.receivers.contains)) out.add((f, c));
-    }
-  }
-  return out;
-}
-
-final _localLogging = RegExp(
-    r'^(await\s+)?(print|debugPrint|log|developer\s*\.\s*log|_?log(ger)?\s*\.\s*\w+|Logger\s*\(\s*\)\s*\.\s*\w+|debugger|assert)\s*\(');
-
-/// Whether the callback value at [a] does nothing but local logging.
-/// Returns null when it cannot be decided (e.g. a tear-off defined elsewhere).
-bool? isTrivialReaction(Project p, DartFile f, Arg a) {
-  final first = f.tokens[a.start];
-  if (a.start == a.end) {
-    if (first.isIdent && first.text == 'null') return true;
-    if (first.isIdent) {
-      // Tear-off: look for the function body in the same or other files.
-      for (final file in [f, ...p.dartFiles.where((x) => x != f)]) {
-        final body = file.functionBody(first.text);
-        if (body != null) return _trivialBody(file, body.start, body.end);
-      }
-      return null;
-    }
-  }
-  if (first.isPunct('(')) {
-    final close = f.matchOf(a.start);
-    if (close == null || close >= a.end) return null;
-    var b = close + 1;
-    final asyncTok = f.at(b);
-    if (asyncTok != null && asyncTok.isIdent && asyncTok.text == 'async') b++;
-    return _trivialBody(f, b, a.end);
-  }
-  return null;
-}
-
-bool _trivialBody(DartFile f, int start, int end) {
-  final t = f.at(start);
-  if (t == null) return true;
-  if (t.isPunct('=>')) {
-    final expr = f.text(start + 1, end).trim();
-    if (expr.isEmpty || expr == 'null' || expr == '{}') return true;
-    return _localLogging.hasMatch(expr);
-  }
-  if (t.isPunct('{')) {
-    final close = f.matchOf(start) ?? end;
-    if (close == start + 1) return true; // empty block
-    final statements = <String>[];
-    var s = start + 1;
-    var k = start + 1;
-    while (k < close) {
-      final tk = f.tokens[k];
-      if (tk.isPunct('{') || tk.isPunct('(') || tk.isPunct('[')) {
-        final m = f.matchOf(k);
-        if (m != null && m < close) {
-          k = m + 1;
-          continue;
-        }
-      }
-      if (tk.isPunct(';')) {
-        statements.add(f.text(s, k - 1).trim());
-        s = k + 1;
-      }
-      k++;
-    }
-    if (s < close) statements.add(f.text(s, close - 1).trim());
-    return statements
-        .where((st) => st.isNotEmpty && st != 'return')
-        .every(_localLogging.hasMatch);
-  }
-  return false;
-}
-
-/// `applicationId` from the app Gradle file.
-String? androidApplicationId(Project p) {
-  final g = p.appGradle;
-  if (g == null) return null;
-  final m = RegExp(r'''applicationId\s*(=\s*)?["']([^"']+)["']''')
-      .firstMatch(stripCComments(g.text));
-  return m?.group(2);
-}
-
-/// `PRODUCT_BUNDLE_IDENTIFIER` values of the Runner target.
-Set<String> iosBundleIds(Project p) {
-  final f = File(p.abs('ios/Runner.xcodeproj/project.pbxproj'));
-  if (!f.existsSync()) return const {};
-  final ids = <String>{};
-  for (final m in RegExp(r'PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?([^";]+)"?;')
-      .allMatches(f.readAsStringSync())) {
-    final id = m.group(1)!.trim();
-    if (id.endsWith('RunnerTests') || id.contains(r'$(')) continue;
-    ids.add(id);
-  }
-  return ids;
-}
-
-/// The hashes given to `signingCertHashes`, and whether they are a list
-/// literal: `[...]`, `const [...]`, `<String>[...]`, over any number of
-/// lines, or a variable holding one (`signingCertHashes: kHashes`, declared
-/// in any file of the project).
-///
-/// [count] is the number of elements in the list, [values] the ones whose
-/// value could be read: a string literal (adjacent literals joined), a
-/// constant holding one, or freeRASP's
-/// `hashConverter.fromSha256toBase64(...)` of either, converted here the way
-/// the package does. An element built any other way (a function of the
-/// app's, a getter) still counts but has no value, so [count] can be larger
-/// than `values.length`. When the argument is not a list literal of plain
-/// elements (a call, a map lookup, a list built with `for`, `if` or `...`),
-/// [literal] is false and nothing is read: the hashes are there, and their
-/// number and values are only known at run time.
-({List<String> values, int count, bool literal}) signingHashes(
-    Project project, DartFile f, Arg a) {
-  var start = a.start;
-  if (f.tokens[start].isIdent && f.tokens[start].text == 'const') start++;
-  if (f.at(start)?.isPunct('<') ?? false) {
-    while (start <= a.end && !f.tokens[start].isPunct('>')) {
-      start++;
-    }
-    start++;
-  }
-  if (f.at(start)?.isPunct('[') ?? false) {
-    return _hashList(project, f, start);
-  }
-  // A variable: `const kHashes = [...]` here or in another file.
-  final t = f.tokens[a.start];
-  if (a.start == a.end && t.isIdent) {
-    final decl = _declaration(project, f, t.text, accept: (file, s, e) {
-      for (var k = s; k <= e; k++) {
-        if (file.tokens[k].isPunct('[')) return true;
-      }
-      return false;
-    });
-    if (decl != null) {
-      var open = decl.start;
-      while (!decl.file.tokens[open].isPunct('[')) {
-        open++;
-      }
-      return _hashList(project, decl.file, open);
-    }
-  }
-  return (values: const <String>[], count: 0, literal: false);
-}
-
-({List<String> values, int count, bool literal}) _hashList(
-    Project project, DartFile f, int open) {
-  if (f.matchOf(open) == null) {
-    return (values: const <String>[], count: 0, literal: true);
-  }
-  final elements = f.args(open);
-  // `for`, `if` and spread elements build the list at run time: the list is
-  // there, but how many hashes it holds and which is not read.
-  if (!elements.every(f.isPlainElement)) {
-    return (values: const <String>[], count: elements.length, literal: false);
-  }
-  final values = <String>[];
-  for (final e in elements) {
-    final v = _hashValue(project, f, e.start, e.end);
-    if (v != null) values.add(v);
-  }
-  return (values: values, count: elements.length, literal: true);
-}
-
-/// The value of one `signingCertHashes` element, or null when it can't be
-/// read.
-String? _hashValue(Project project, DartFile f, int start, int end,
-    {int depth = 0}) {
-  if (depth > 4) return null;
-  final s = _constString(project, f, start, end);
-  if (s != null) return s;
-  // `hashConverter.fromSha256toBase64(x)` or `HashConverter()...(x)`.
-  if (f.tokens[end].isPunct(')')) {
-    final open = f.matchOf(end);
-    if (open != null &&
-        open > start &&
-        f.tokens[open - 1].isIdent &&
-        f.tokens[open - 1].text == 'fromSha256toBase64' &&
-        open + 1 < end) {
-      final hex = _hashValue(project, f, open + 1, end - 1, depth: depth + 1);
-      if (hex == null) return null;
-      final clean = hex.replaceAll(RegExp(r'[\s:]'), '');
-      if (RegExp(r'^[0-9A-Fa-f]{64}$').hasMatch(clean)) {
-        return base64.encode([
-          for (var i = 0; i < 64; i += 2)
-            int.parse(clean.substring(i, i + 2), radix: 16)
-        ]);
-      }
-      // Wrong length: not a SHA-256, and not worth a "hex" finding either.
-      // A placeholder is kept so it is still reported as one.
-      return RegExp(r'^[0-9A-Fa-f]+$').hasMatch(clean) ? null : hex;
-    }
-  }
-  return null;
-}
-
-/// The string tokens [start]..[end] stand for: plain string literals
-/// (adjacent ones joined) or one identifier declared as such, in any file of
-/// the project. Null for anything else: a call such as `idFor('prod')` or
-/// `Env.get('TEAM_ID')` is not its argument.
-String? _constString(Project project, DartFile f, int start, int end) {
-  final s = _stringValue(f, start, end);
-  if (s != null) return s;
-  if (start == end && f.tokens[start].isIdent) {
-    final decl = _declaration(project, f, f.tokens[start].text,
-        accept: (file, s, e) => _stringValue(file, s, e) != null);
-    return decl == null ? null : _stringValue(decl.file, decl.start, decl.end);
-  }
-  return null;
-}
-
-/// The strings of a `[...]` / `const <String>[...]` argument whose elements
-/// [_constString] can read, or of a single such value. Elements it can't
-/// read are left out.
-List<String> _constStrings(Project project, DartFile f, Arg a) {
-  var start = a.start;
-  if (f.tokens[start].isIdent && f.tokens[start].text == 'const') start++;
-  if (f.at(start)?.isPunct('<') ?? false) {
-    while (start <= a.end && !f.tokens[start].isPunct('>')) {
-      start++;
-    }
-    start++;
-  }
-  if (start <= a.end && f.tokens[start].isPunct('[')) {
-    final out = <String>[];
-    for (final e in f.args(start)) {
-      final v = _constString(project, f, e.start, e.end);
-      if (v != null) out.add(v);
-    }
-    return out;
-  }
-  final v = _constString(project, f, a.start, a.end);
-  if (v != null) return [v];
-  // A list constant: `bundleIds: kIds`.
-  if (a.start == a.end && f.tokens[a.start].isIdent) {
-    final decl = _declaration(project, f, f.tokens[a.start].text,
-        accept: (file, s, e) =>
-            file.tokens[s].isPunct('[') ||
-            (file.tokens[s].isIdent &&
-                file.tokens[s].text == 'const' &&
-                s < e &&
-                file.tokens[s + 1].isPunct('[')));
-    if (decl != null) {
-      return _constStrings(project, decl.file, Arg(null, decl.start, decl.end));
-    }
-  }
-  return const [];
-}
-
-/// The text of tokens [start]..[end] when they are only plain string
-/// literals (adjacent ones joined, as Dart does), otherwise null.
-String? _stringValue(DartFile f, int start, int end) {
-  final b = StringBuffer();
-  for (var k = start; k <= end; k++) {
-    final t = f.tokens[k];
-    if (!t.isString || t.interpolated) return null;
-    b.write(t.value ?? '');
-  }
-  return b.toString();
-}
-
-/// Whether the declaration of the name at [k] is `const` or `final`
-/// (`static const String _x =`, `final x =`): an assignment such as `x = y;`
-/// or a mutable variable says nothing about the value at the call.
-bool _immutable(List<Tok> tokens, int k) {
-  for (var j = k - 1; j >= 0 && k - j <= 6; j--) {
-    final t = tokens[j];
-    if (t.isPunct(';') || t.isPunct('{') || t.isPunct('}') || t.isPunct('(')) {
-      return false;
-    }
-    if (t.isIdent && (t.text == 'const' || t.text == 'final')) return true;
-  }
-  return false;
-}
-
-/// The initializer of `name = ...;` in [f] or any other Dart file of the
-/// project, as a token range, for the first declaration [accept] agrees
-/// with.
-({DartFile file, int start, int end})? _declaration(
-    Project project, DartFile f, String name,
-    {required bool Function(DartFile file, int start, int end) accept}) {
-  for (final file in [f, ...project.dartFiles.where((d) => d != f)]) {
-    final tokens = file.tokens;
-    for (var k = 1; k + 1 < tokens.length; k++) {
-      final n = tokens[k];
-      if (!n.isIdent || n.text != name || !tokens[k + 1].isPunct('=')) {
-        continue;
-      }
-      if (tokens[k - 1].isPunct('.')) continue;
-      if (!_immutable(tokens, k)) continue;
-      var e = k + 2;
-      while (e < tokens.length && !tokens[e].isPunct(';')) {
-        final m = tokens[e].kind == TokKind.punct ? file.matchOf(e) : null;
-        e = (m != null && m > e) ? m + 1 : e + 1;
-      }
-      if (e >= tokens.length || e == k + 2) continue;
-      if (accept(file, k + 2, e - 1)) {
-        return (file: file, start: k + 2, end: e - 1);
-      }
-    }
-  }
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-
-class RaspPresenceRule extends Rule {
-  const RaspPresenceRule();
-
-  @override
-  RuleMeta get meta => const RuleMeta(
-        id: 'AEG-P01',
-        title: Bilingual(En.protectionRulesNoRuntimeProtectionRasp,
-            Ar.protectionRulesNoRuntimeProtectionRasp),
-        description: Bilingual(
-            En.protectionRulesWithoutRaspTheAppCannotTellWhenIt,
-            Ar.protectionRulesWithoutRaspTheAppCannotTellWhenIt),
-        fix: Bilingual(En.protectionRulesAddARaspSdkSuchAsFreeraspStart,
-            Ar.protectionRulesAddARaspSdkSuchAsFreeraspStart),
-        severity: Severity.high,
-        masvs: ['MASVS-RESILIENCE-1', 'MASVS-RESILIENCE-4'],
-        maswe: ['MASWE-0051', 'MASWE-0064', 'MASWE-0065'],
-        cwe: 'CWE-919',
-        profiles: _r,
-      );
-
-  @override
-  Future<RuleCheck> check(Project project, ProfileSet profile) async {
-    final apk = project.apk, ipa = project.ipa;
-    // Without source, protection is read from the compiled app.
-    final binary = !project.hasSource;
-    final artifact = apk?.kind ?? 'IPA';
-    final Set<String> platforms;
-    RaspInventory found;
-    PackageRoots? packages;
-    var unread = const <String>[];
-    if (binary) {
-      if (apk == null && ipa == null) return RuleCheck.notApplicable();
-      platforms = {apk != null ? raspAndroid : raspIos};
-      final declared = project.config.raspPackages;
-      final notProtection = project.config.notProtection;
-      found = apk != null
-          ? detectApkRasp(apk, declared: declared, notProtection: notProtection)
-          : detectIpaRasp(ipa!,
-              declared: declared, notProtection: notProtection);
-    } else {
-      var targets = {
-        if (project.hasAndroid) raspAndroid,
-        if (project.hasIos) raspIos,
-      };
-      // A Flutter app without its platform folders (not created yet, or kept
-      // elsewhere) still ships to both.
-      if (targets.isEmpty && project.isFlutterApp) {
-        targets = {raspAndroid, raspIos};
-      }
-      if (targets.isEmpty) return RuleCheck.notApplicable();
-      platforms = targets;
-      found = detectRasp(project, platforms);
-      // Other packages only count when their code checks the device: that
-      // needs their files, so resolve them when something is still missing.
-      final toScan = raspPackagesToScan(project);
-      if (toScan.isNotEmpty && !platforms.every(found.coversWithSdk)) {
-        packages = await resolvePackageRoots(project.root, toScan,
-            pubGet: project.pubGet, offline: project.offline);
-        found = detectRasp(project, platforms, roots: packages.roots);
-        unread = toScan.where((n) => !packages!.roots.containsKey(n)).toList()
-          ..sort();
-      }
-    }
-    String label(String platform) =>
-        platform == raspAndroid ? 'Android' : 'iOS';
-    String labels(Iterable<String> platforms) =>
-        [raspAndroid, raspIos].where(platforms.contains).map(label).join(', ');
-    String checks(Iterable<String> checks) => [
-          raspRoot,
-          raspJailbreak,
-          raspDebugger,
-          raspHooking,
-          raspEmulator,
-          raspVirtualization
-        ]
-            .where(checks.contains)
-            .map((c) => c == raspHooking ? 'hooking (Frida/Xposed)' : c)
-            .join(', ');
-    final artifactFile = apk?.fileName ?? ipa?.label ?? '.';
-    void evidence(
-            String file, String en, String ar, Map<String, Object?> data) =>
-        project.securityEvidence.add(SecurityEvidence(
-            meta.id, binary ? artifactFile : file, Bilingual(en, ar),
-            status: 'facts', data: {...data, 'runtimeVerified': false}));
-
-    for (final s in found.sdks) {
-      final on = labels(s.platforms);
-      final (en, ar) = switch (s.kind) {
-        'package' => (
-            En.raspFoundPackage(platforms: on, name: s.name, file: s.file),
-            Ar.raspFoundPackage(platforms: on, name: s.name, file: s.file)
-          ),
-        'package-name' => (
-            En.raspFoundPackageName(platforms: on, name: s.name, file: s.file),
-            Ar.raspFoundPackageName(platforms: on, name: s.name, file: s.file)
-          ),
-        'package-code' => (
-            En.raspFoundPackageCode(
-                platforms: on,
-                name: s.name,
-                checks: checks(s.checks),
-                file: s.file),
-            Ar.raspFoundPackageCode(
-                platforms: on,
-                name: s.name,
-                checks: checks(s.checks),
-                file: s.file)
-          ),
-        'config' => (
-            En.raspFoundConfig(platforms: on, name: s.name, file: s.file),
-            Ar.raspFoundConfig(platforms: on, name: s.name, file: s.file)
-          ),
-        'binary' => (
-            En.raspFoundBinary(platforms: on, name: s.name, file: s.file),
-            Ar.raspFoundBinary(platforms: on, name: s.name, file: s.file)
-          ),
-        _ => (
-            En.raspFoundSdk(platforms: on, name: s.name, file: s.file),
-            Ar.raspFoundSdk(platforms: on, name: s.name, file: s.file)
-          ),
-      };
-      evidence(s.file, en, ar, {
-        'source': s.kind,
-        'name': s.name,
-        'platforms': s.platforms.toList()..sort(),
-      });
-    }
-    for (final l in found.libraries) {
-      final on = labels(l.platforms);
-      evidence(
-          l.file,
-          En.raspLibraryChecks(
-              name: l.name,
-              checks: checks(l.checks),
-              platforms: on,
-              file: l.file),
-          Ar.raspLibraryChecks(
-              name: l.name,
-              checks: checks(l.checks),
-              platforms: on,
-              file: l.file),
-          {
-            'source': 'library',
-            'name': l.name,
-            'platforms': l.platforms.toList()..sort(),
-            'checks': l.checks.toList()..sort(),
-            'countsAsProtection': false,
-          });
-    }
-    final uncertainEn = <String>[], uncertainAr = <String>[];
-    for (final platform in [raspAndroid, raspIos].where(platforms.contains)) {
-      final custom = found.custom[platform];
-      if (custom == null) continue;
-      final files = {for (final f in custom.values) ...f}.toList()..sort();
-      final shown = files.take(5).join(', ');
-      final maybe = found.uncertain[platform];
-      final data = {
-        'source': 'custom',
-        'platform': platform,
-        'checks': {
-          for (final e in custom.entries) e.key: e.value.toList()..sort()
-        },
-      };
-      if (maybe != null && !found.coversWithSdk(platform)) {
-        final libraries = (maybe.toList()..sort()).join(', ');
-        final en = En.raspUncertain(
-            platform: label(platform),
-            checks: checks(custom.keys),
-            artifact: artifact,
-            files: shown,
-            libraries: libraries);
-        final ar = Ar.raspUncertain(
-            platform: label(platform),
-            checks: checks(custom.keys),
-            artifact: artifact,
-            files: shown,
-            libraries: libraries);
-        uncertainEn.add(en);
-        uncertainAr.add(ar);
-        evidence(files.first, en, ar, {
-          ...data,
-          'mayBelongTo': maybe.toList()..sort(),
-          'countsAsProtection': false,
-        });
-        continue;
-      }
-      evidence(
-          files.first,
-          En.raspFoundCustom(
-              platform: label(platform),
-              checks: checks(custom.keys),
-              files: shown),
-          Ar.raspFoundCustom(
-              platform: label(platform),
-              checks: checks(custom.keys),
-              files: shown),
-          data);
-    }
-    if (packages != null) {
-      final command = packages.command;
-      final names = unread.take(5).join(', ');
-      final (String, String)? note;
-      if (unread.isEmpty) {
-        note = command == null
-            ? null
-            : packages.created
-                ? (
-                    En.raspPubGetRanCreated(command: command),
-                    Ar.raspPubGetRanCreated(command: command)
-                  )
-                : (
-                    En.raspPubGetRan(command: command),
-                    Ar.raspPubGetRan(command: command)
-                  );
-      } else {
-        note = switch (packages.issue) {
-          'tool-missing' => (
-              En.raspPubGetUnavailable(packages: names, command: command!),
-              Ar.raspPubGetUnavailable(packages: names, command: command)
-            ),
-          'failed' => (
-              En.raspPubGetFailed(packages: names, command: command!),
-              Ar.raspPubGetFailed(packages: names, command: command)
-            ),
-          _ => (
-              En.raspPackagesNotResolved(packages: names),
-              Ar.raspPackagesNotResolved(packages: names)
-            ),
-        };
-      }
-      if (note != null) {
-        evidence('pubspec.yaml', note.$1, note.$2, {
-          'source': 'packages',
-          if (command != null) 'command': command,
-          if (packages.issue != null) 'issue': packages.issue,
-          'unread': unread,
-        });
-      }
-    }
-    if (found.unreadable) {
-      return RuleCheck.incompleteLocalized(
-          En.raspBinaryEncrypted, Ar.raspBinaryEncrypted);
-    }
-
-    final home = binary
-        ? (String _) => artifactFile
-        : File(project.abs('pubspec.yaml')).existsSync()
-            ? (String _) => 'pubspec.yaml'
-            : (String platform) =>
-                (platform == raspAndroid
-                        ? project.androidNativeSources
-                        : project.iosNativeSources)
-                    .firstOrNull
-                    ?.path ??
-                '.';
-    final out = <Finding>[];
-    for (final platform in [raspAndroid, raspIos].where(platforms.contains)) {
-      if (found.coversWithSdk(platform)) continue;
-      final custom = found.custom[platform] ?? const {};
-      final integrity = raspIntegrityCheck(platform);
-      if (!custom.containsKey(integrity)) {
-        final libraries = found.librariesChecking(platform).join(', ');
-        final (en, ar) = libraries.isNotEmpty
-            ? (
-                En.raspLibraryOnly(
-                    platform: label(platform),
-                    check: integrity,
-                    libraries: libraries),
-                Ar.raspLibraryOnly(
-                    platform: label(platform),
-                    check: integrity,
-                    libraries: libraries)
-              )
-            : binary
-                ? (
-                    En.raspNoneBinary(
-                        platform: label(platform),
-                        check: integrity,
-                        artifact: artifact),
-                    Ar.raspNoneBinary(
-                        platform: label(platform),
-                        check: integrity,
-                        artifact: artifact)
-                  )
-                : (
-                    En.raspNone(platform: label(platform), check: integrity),
-                    Ar.raspNone(platform: label(platform), check: integrity)
-                  );
-        out.add(inFile(home(platform), null, en, messageAr: ar));
-        continue;
-      }
-      if (found.uncertain.containsKey(platform)) continue;
-      final missing = [raspDebugger, raspHooking]
-          .where((c) => !custom.containsKey(c))
-          .toList();
-      if (missing.isEmpty) continue;
-      final file =
-          binary ? artifactFile : (custom[integrity]!.toList()..sort()).first;
-      out.add(inFile(
-          file,
-          null,
-          En.raspPartial(
-              platform: label(platform),
-              found: checks(custom.keys),
-              missing: checks(missing)),
-          messageAr: Ar.raspPartial(
-              platform: label(platform),
-              found: checks(custom.keys),
-              missing: checks(missing))));
-    }
-    if (out.isNotEmpty) {
-      for (final (name, file) in found.unused) {
-        out.add(inFile(file, null, En.raspUnused(name: name),
-            messageAr: Ar.raspUnused(name: name)));
-      }
-    }
-    if (out.isEmpty && uncertainEn.isNotEmpty) {
-      return RuleCheck.evidenceOnly(
-          uncertainEn.join(' '), uncertainAr.join(' '));
-    }
-    return RuleCheck(out);
-  }
-}
-
-class FreeRaspWiringRule extends Rule {
-  const FreeRaspWiringRule();
-
-  @override
-  RuleMeta get meta => const RuleMeta(
-        id: 'AEG-P02',
-        title: Bilingual(En.protectionRulesMissingFreeraspStartupWiring,
-            Ar.protectionRulesMissingFreeraspStartupWiring),
-        description: Bilingual(
-            En.protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns,
-            Ar.protectionRulesFreeraspOnlyProtectsTheAppAfterTalsecInstanceStartConfigRuns),
-        fix: Bilingual(
-            En.protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig,
-            Ar.protectionRulesInMainWidgetsflutterbindingEnsureinitializedTalsecInstanceAttachlistenerCallbackAwaitTalsecInstanceStartConfig),
-        severity: Severity.critical,
-        masvs: ['MASVS-RESILIENCE-1'],
-        maswe: ['MASWE-0051'],
-        cwe: 'CWE-693',
-        profiles: _all,
-      );
-
-  @override
-  RuleCheck check(Project project, ProfileSet profile) {
-    if (!project.usesPackage('freerasp')) {
-      return RuleCheck.notApplicable('freerasp not used');
-    }
-    const methods = {'start', 'attachListener'};
-    final candidates =
-        findCalls(project, methods, receivers: ['instance', 'Talsec']);
-    final entry =
-        project.dartFiles.where((f) => f.path == 'lib/main.dart').firstOrNull;
-    final body = entry?.functionBody('main', topLevel: true);
-    final direct = <String, int>{};
-    if (entry != null && body != null) {
-      // Only direct statements in the conventional entry point qualify.
-      // Helpers, conditional code and alternate entry points need review.
-      final imports = <String>{};
-      final tokens = entry.tokens;
-      for (var i = 0; i + 1 < body.start; i++) {
-        if (tokens[i].text != 'import' ||
-            !(tokens[i + 1].value ?? '').startsWith('package:freerasp/')) {
-          continue;
-        }
-        final end = tokens.indexWhere((t) => t.isPunct(';'), i + 2);
-        if (end == i + 2) imports.add('Talsec');
-        if (end == i + 4 && tokens[i + 2].text == 'as') {
-          imports.add('${tokens[i + 3].text}.Talsec');
-        }
-      }
-      // A local declaration with the same identifier makes the binding ambiguous.
-      imports.removeWhere((name) {
-        final identifier = name.split('.').first;
-        for (var i = 1; i < tokens.length - 1; i++) {
-          if (tokens[i].text != identifier) continue;
-          final previous = tokens[i - 1];
-          final next = tokens[i + 1];
-          if ({
-                'class',
-                'enum',
-                'mixin',
-                'typedef',
-                'type',
-                'final',
-                'var',
-                'const'
-              }.contains(previous.text) ||
-              previous.isIdent && next.isPunct('=')) {
-            return true;
-          }
-        }
-        return false;
-      });
-      var statementStart = body.start + 1;
-      final calls = {for (final c in entry.calls(methods)) c.nameIndex: c};
-      for (var i = statementStart; i < body.end; i++) {
-        if (tokens[i].isPunct(';')) {
-          statementStart = i + 1;
-          continue;
-        }
-        if (tokens[i].isPunct('{') ||
-            tokens[i].text == 'return' ||
-            tokens[i].text == 'throw') {
-          break;
-        }
-        final c = calls[i];
-        if (c != null &&
-            c.close + 1 < tokens.length &&
-            tokens[c.close + 1].isPunct(';') &&
-            entry.args(c.open).isNotEmpty) {
-          final first = tokens[statementStart].text == 'await'
-              ? statementStart + 1
-              : statementStart;
-          final receiver = tokens.sublist(first, i).map((t) => t.text).join();
-          if (imports.any((name) => receiver == '$name.instance.')) {
-            direct.putIfAbsent(c.name, () => i);
-          }
-        }
-        final end = entry.matchOf(i);
-        if (end != null && end > i) i = end;
-      }
-    }
-    if (direct.length == methods.length &&
-        direct['attachListener']! < direct['start']!) {
-      return RuleCheck([]);
-    }
-    final found = candidates.map((c) => c.$2.name).toSet();
-    final findings = [
-      if (!found.contains('start'))
-        inFile('pubspec.yaml', null,
-            En.protectionRulesNoFreeraspStartCallWasFoundInThe,
-            messageAr: Ar.protectionRulesNoFreeraspStartCallWasFoundInThe),
-      if (!found.contains('attachListener'))
-        inFile('pubspec.yaml', null,
-            En.protectionRulesNoFreeraspListenerRegistrationWasFoundInThe,
-            messageAr:
-                Ar.protectionRulesNoFreeraspListenerRegistrationWasFoundInThe),
-    ];
-    final indirect = candidates.isEmpty &&
-        project.dartFiles
-            .any((f) => f.tokens.any((t) => t.isIdent && t.text == 'Talsec'));
-    if (indirect) {
-      return RuleCheck.incompleteLocalized(
-          En.raspIndirectUnresolved, Ar.raspIndirectUnresolved);
-    }
-    if (body == null || direct.length != found.length || findings.isEmpty) {
-      return RuleCheck.incompleteLocalized(
-          En.raspOrderUnverified, Ar.raspOrderUnverified, findings);
-    }
-    return RuleCheck(findings);
-  }
-}
-
-class FreeRaspConfigRule extends Rule {
-  const FreeRaspConfigRule();
-
-  @override
-  RuleMeta get meta => const RuleMeta(
-        id: 'AEG-P03',
-        title: Bilingual(En.protectionRulesFreeraspIsMisconfigured,
-            Ar.protectionRulesFreeraspIsMisconfigured),
-        description: Bilingual(
-            En.protectionRulesFreeraspChecksTheAppAgainstThePackageName,
-            Ar.protectionRulesFreeraspChecksTheAppAgainstThePackageName),
-        fix: Bilingual(En.protectionRulesUseYourRealApplicationidBundleIdsThe,
-            Ar.protectionRulesUseYourRealApplicationidBundleIdsThe),
-        severity: Severity.high,
-        masvs: ['MASVS-RESILIENCE-2'],
-        maswe: ['MASWE-0057'],
-        cwe: 'CWE-693',
-        profiles: _all,
-      );
-
-  /// Values copied from the freeRASP documentation/example.
-  static const _docValues = [
-    'aheaditec',
-    'freeraspExample',
-    'AKoRuyLMM91E7lX/Zqp3u4jMmd0A7hH/Iqozu0TMVd0='
-  ];
-
-  bool _placeholder(String v) {
-    final l = v.toLowerCase();
-    return v.trim().isEmpty ||
-        _docValues.any((d) => v.contains(d)) ||
-        l.contains('your') ||
-        l.contains('xxx') ||
-        l.contains('todo') ||
-        l.contains('replace') ||
-        l == 'hash' ||
-        l.contains('...');
-  }
-
-  @override
-  RuleCheck check(Project project, ProfileSet profile) {
-    if (!project.usesPackage('freerasp')) return RuleCheck.notApplicable();
-    final out = <Finding>[];
-    final configs = findCalls(project, {'TalsecConfig'});
-    if (configs.isEmpty) {
-      return RuleCheck.notApplicable('No TalsecConfig found');
-    }
-    for (final (f, c) in configs) {
-      final args = f.args(c.open);
-      final isProd = f.namedArg(args, 'isProd');
-      if (isProd != null) {
-        final v = f.text(isProd.start, isProd.end).replaceAll(' ', '');
-        if (v == 'false' ||
-            v == 'kDebugMode' ||
-            v == '!kReleaseMode' ||
-            v == 'kProfileMode') {
-          out.add(at(f, isProd.start,
-              En.protectionRulesIsprodIsSoReleaseBuildsRun(v: v),
-              messageAr: Ar.protectionRulesIsprodIsSoReleaseBuildsRun(v: v)));
-        }
-      }
-    }
-
-    final appId = androidApplicationId(project);
-    // Named first: Dart 3.0.0's compiler crashes on a pattern `for` whose
-    // iterable contains a set literal.
-    final androidConfigs = findCalls(project, {'AndroidConfig'});
-    for (final (f, c) in androidConfigs) {
-      final args = f.args(c.open);
-      final pkg = f.namedArg(args, 'packageName');
-      if (pkg != null) {
-        final v = _constString(project, f, pkg.start, pkg.end);
-        if (v != null && _placeholder(v)) {
-          out.add(at(f, pkg.start,
-              En.protectionRulesPackagenameLooksLikeAPlaceholderOr(v: v),
-              messageAr:
-                  Ar.protectionRulesPackagenameLooksLikeAPlaceholderOr(v: v)));
-        } else if (v != null && appId != null && v != appId) {
-          out.add(at(
-              f,
-              pkg.start,
-              En.protectionRulesPackagenameDoesNotMatchApplicationid(
-                  v: v, appId: appId),
-              messageAr: Ar.protectionRulesPackagenameDoesNotMatchApplicationid(
-                  v: v, appId: appId)));
-        }
-      }
-      final hashes = f.namedArg(args, 'signingCertHashes');
-      if (hashes == null) {
-        out.add(at(f, c.nameIndex,
-            En.protectionRulesAndroidconfigHasNoSigningcerthashes,
-            messageAr: Ar.protectionRulesAndroidconfigHasNoSigningcerthashes));
-      } else {
-        final read = signingHashes(project, f, hashes);
-        final hs = read.values;
-        final isLiteralList = read.literal;
-        if (isLiteralList && read.count == 0) {
-          out.add(at(
-              f, hashes.start, En.protectionRulesSigningcerthashesIsEmpty,
-              messageAr: Ar.protectionRulesSigningcerthashesIsEmpty));
-        }
-        for (final h in hs) {
-          if (_placeholder(h)) {
-            out.add(at(f, hashes.start,
-                En.protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample,
-                messageAr: Ar
-                    .protectionRulesSigningcerthashesContainsAPlaceholderOrTheDocumentationExample));
-            break;
-          }
-          if (RegExp(r'^[0-9A-Fa-f:]{40,}$').hasMatch(h)) {
-            out.add(at(f, hashes.start,
-                En.protectionRulesASigningHashIsInHexFreeraspExpects,
-                messageAr:
-                    Ar.protectionRulesASigningHashIsInHexFreeraspExpects));
-            break;
-          }
-        }
-        if (isLiteralList && read.count == 1 && profile.resilience) {
-          out.add(at(f, hashes.start,
-              En.protectionRulesOnlyOneSigningHashIsConfiguredAppsOn,
-              messageAr:
-                  Ar.protectionRulesOnlyOneSigningHashIsConfiguredAppsOn));
-        }
-      }
-    }
-
-    final bundleIds = iosBundleIds(project);
-    // Named first: Dart 3.0.0's compiler crashes on a pattern `for` whose
-    // iterable contains a set literal.
-    final iosConfigs = findCalls(project, {'IOSConfig', 'IosConfig'});
-    for (final (f, c) in iosConfigs) {
-      final args = f.args(c.open);
-      final ids = f.namedArg(args, 'bundleIds') ?? f.namedArg(args, 'bundleId');
-      if (ids != null) {
-        for (final v in _constStrings(project, f, ids)) {
-          if (_placeholder(v)) {
-            out.add(at(f, ids.start,
-                En.protectionRulesBundleidsContainsPlaceholder(v: v),
-                messageAr:
-                    Ar.protectionRulesBundleidsContainsPlaceholder(v: v)));
-          } else if (bundleIds.isNotEmpty && !bundleIds.contains(v)) {
-            out.add(at(
-                f,
-                ids.start,
-                En.protectionRulesBundleIdIsNotOneOf(
-                    v: v, value2: bundleIds.join(', ')),
-                messageAr: Ar.protectionRulesBundleIdIsNotOneOf(
-                    v: v, value2: bundleIds.join(', '))));
-          }
-        }
-      }
-      final team = f.namedArg(args, 'teamId');
-      if (team != null) {
-        final v = _constString(project, f, team.start, team.end);
-        if (v != null && (_placeholder(v) || v.length != 10)) {
-          out.add(at(f, team.start,
-              En.protectionRulesTeamidIsNotAValid10Character(value1: v),
-              messageAr:
-                  Ar.protectionRulesTeamidIsNotAValid10Character(value1: v)));
-        }
-      }
-    }
-    return RuleCheck(out);
-  }
-}
-
-class FreeRaspReactionRule extends Rule {
-  const FreeRaspReactionRule();
-
-  @override
-  RuleMeta get meta => const RuleMeta(
-        id: 'AEG-P04',
-        title: Bilingual(En.protectionRulesThreatsAreDetectedButNothingHappens,
-            Ar.protectionRulesThreatsAreDetectedButNothingHappens),
-        description: Bilingual(
-            En.protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat,
-            Ar.protectionRulesDetectionWithoutReactionIsNotProtectionCallbacksThat),
-        fix: Bilingual(
-            En.protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive,
-            Ar.protectionRulesForOnprivilegedaccessOnhooksOnappintegrityAndOndebugBlockSensitive),
-        severity: Severity.medium,
-        l2Severity: Severity.high,
-        masvs: [
-          'MASVS-RESILIENCE-1',
-          'MASVS-RESILIENCE-2',
-          'MASVS-RESILIENCE-4'
-        ],
-        maswe: ['MASWE-0051', 'MASWE-0058', 'MASWE-0064', 'MASWE-0065'],
-        cwe: 'CWE-693',
-        profiles: _all,
-      );
-
-  static const critical = [
-    'onPrivilegedAccess',
-    'onHooks',
-    'onAppIntegrity',
-    'onDebug'
-  ];
-  static const recommended = [
-    'onSimulator',
-    'onUnofficialStore',
-    'onObfuscationIssues',
-    'onDeviceBinding'
-  ];
-
-  @override
-  RuleCheck check(Project project, ProfileSet profile) {
-    if (!project.usesPackage('freerasp')) return RuleCheck.notApplicable();
-    final callbacks = findCalls(project, {'ThreatCallback'});
-    if (callbacks.isEmpty) {
-      return RuleCheck.notApplicable('No ThreatCallback (reported by AEG-P02)');
-    }
-    final out = <Finding>[];
-    for (final (f, c) in callbacks) {
-      final args = f.args(c.open);
-      final names = args.map((a) => a.name).whereType<String>().toSet();
-      final wanted = profile.resilience || profile.isL2
-          ? [...critical, ...recommended]
-          : critical;
-      final missing = wanted.where((n) => !names.contains(n)).toList();
-      if (missing.isNotEmpty) {
-        out.add(at(
-            f,
-            c.nameIndex,
-            En.protectionRulesThreatcallbackDoesNotHandle(
-                value1: missing.join(', ')),
-            messageAr: Ar.protectionRulesThreatcallbackDoesNotHandle(
-                value1: missing.join(', '))));
-      }
-      final trivial = <String>[];
-      for (final a in args) {
-        if (a.name == null || !critical.contains(a.name)) continue;
-        if (isTrivialReaction(project, f, a) == true) trivial.add(a.name!);
-      }
-      if (trivial.isNotEmpty) {
-        out.add(at(
-            f,
-            c.nameIndex,
-            En.protectionRulesTheseCallbacksOnlyLogOrDoNothing(
-                value1: trivial.join(', ')),
-            messageAr: Ar.protectionRulesTheseCallbacksOnlyLogOrDoNothing(
-                value1: trivial.join(', '))));
-      }
-    }
-    return RuleCheck(out);
-  }
-}
 
 class AppCheckMissingRule extends Rule {
   const AppCheckMissingRule();
@@ -1445,6 +427,67 @@ class ScreenProtectionRule extends Rule {
   }
 }
 
+/// The `flutter build` commands of [script] that make a release of a mobile
+/// app, each with its line. Comments, text that only mentions the command
+/// (`echo`, a step's `name:`) and debug, profile and simulator builds are
+/// left out.
+List<({String command, int line})> releaseBuildCommands(ProjectFile script) {
+  final groovy = p.basename(script.path) == 'Jenkinsfile';
+  final text = script.text
+      .split('\n')
+      .map((l) => _withoutLineComment(l, groovy ? '//' : '#'))
+      .join('\n')
+      // Flags can follow on the next line; offsets stay the same.
+      .replaceAllMapped(
+          RegExp(r'\\\r?\n'), (m) => m[0]!.replaceAll(RegExp('.|\n'), ' '));
+  final build = RegExp(
+      r'flutter\s+build\s+(?:apk|appbundle|aab|ipa|ios)(?![\w-])(?:(?!&&)[^\n;|])*');
+  final notRelease = RegExp(
+      r'\s(?:--(?:debug|profile|simulator|config-only|help)|-h)(?![\w-])');
+  final onlyText =
+      RegExp(r'(?:^|[\s;&|@(])(?:echo|printf|print|puts|println|UI\.\w+)[\s(]|'
+          r'^\s*(?:-\s+)?(?:name|displayName|description|title|label)\s*:');
+  return [
+    for (final m in build.allMatches(text))
+      if (!notRelease.hasMatch(m[0]!) &&
+          !onlyText.hasMatch(_commandBefore(text, m.start)))
+        (command: _unquoted(m[0]!), line: lineAt(script.text, m.start))
+  ];
+}
+
+/// [command] without the end of a quote opened before it:
+/// `sh 'flutter build apk'`.
+String _unquoted(String command) {
+  final c = command.trim();
+  final end = RegExp(r'''["'][)\s]*$''').firstMatch(c);
+  if (end == null || end[0]![0].allMatches(c).length.isEven) return c;
+  return c.substring(0, end.start).trim();
+}
+
+/// What comes before [offset] in the same command of the same line.
+String _commandBefore(String text, int offset) => text
+    .substring(text.lastIndexOf('\n', offset == 0 ? 0 : offset - 1) + 1, offset)
+    .split(RegExp(r'&&|\|\||;'))
+    .last;
+
+/// [line] with the comment that starts with [mark] blanked. The mark counts
+/// at the start or after a space, outside quotes.
+String _withoutLineComment(String line, String mark) {
+  String? quote;
+  for (var i = 0; i < line.length; i++) {
+    final c = line[i];
+    if (quote != null) {
+      if (c == quote) quote = null;
+    } else if (c == '"' || c == "'") {
+      quote = c;
+    } else if (line.startsWith(mark, i) &&
+        (i == 0 || RegExp(r'\s').hasMatch(line[i - 1]))) {
+      return line.substring(0, i).padRight(line.length);
+    }
+  }
+  return line;
+}
+
 class ObfuscationBuildRule extends Rule {
   const ObfuscationBuildRule();
 
@@ -1468,26 +511,16 @@ class ObfuscationBuildRule extends Rule {
 
   @override
   RuleCheck check(Project project, ProfileSet profile) {
-    final re = RegExp(r'flutter\s+build\s+(apk|appbundle|aab|ipa|ios)\b[^\n]*');
     final out = <Finding>[];
     var found = false;
     for (final s in project.buildScripts) {
-      // Join shell line continuations so flags on the next line count.
-      final text = s.text.replaceAll(RegExp(r'\\\r?\n\s*'), ' ');
-      for (final m in re.allMatches(text)) {
+      for (final c in releaseBuildCommands(s)) {
         found = true;
-        if (!m.group(0)!.contains('--obfuscate')) {
-          final head = m.group(0)!;
-          final key = head.length > 18 ? head.substring(0, 18) : head;
-          final line = lineOfFirst(s.text, key) ?? lineAt(text, m.start);
-          out.add(inFile(
-              s.path,
-              line,
-              En.protectionRulesHasNoObfuscate(
-                  value1: shorten(m.group(0)!.trim(), 70)),
-              messageAr: Ar.protectionRulesHasNoObfuscate(
-                  value1: shorten(m.group(0)!.trim(), 70))));
-        }
+        if (c.command.contains('--obfuscate')) continue;
+        final shown = shorten(c.command, 70);
+        out.add(inFile(
+            s.path, c.line, En.protectionRulesHasNoObfuscate(value1: shown),
+            messageAr: Ar.protectionRulesHasNoObfuscate(value1: shown)));
       }
     }
     if (!found) {
@@ -1499,10 +532,6 @@ class ObfuscationBuildRule extends Rule {
 }
 
 const protectionRules = <Rule>[
-  RaspPresenceRule(),
-  FreeRaspWiringRule(),
-  FreeRaspConfigRule(),
-  FreeRaspReactionRule(),
   AppCheckMissingRule(),
   AppCheckDebugProviderRule(),
   PinningRule(),

@@ -9,6 +9,8 @@ import 'dart:io';
 import '../l10n/messages.g.dart';
 import '../model.dart';
 import '../project.dart';
+import '../project/package_hosts.dart';
+import '../util.dart';
 import 'rule.dart';
 
 const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
@@ -268,39 +270,12 @@ const popularNpmPackages = {
   'prettier',
 };
 
-/// Edit distance up to [limit] (larger distances return limit + 1), where
-/// swapping two neighbouring letters (`keychian`) counts as one edit.
-int _distance(String a, String b, int limit) {
-  if ((a.length - b.length).abs() > limit) return limit + 1;
-  final d = List.generate(
-      a.length + 1,
-      (i) => List<int>.generate(
-          b.length + 1, (j) => i == 0 ? j : (j == 0 ? i : 0)));
-  for (var i = 1; i <= a.length; i++) {
-    for (var j = 1; j <= b.length; j++) {
-      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-      var best = d[i - 1][j] + 1;
-      if (d[i][j - 1] + 1 < best) best = d[i][j - 1] + 1;
-      if (d[i - 1][j - 1] + cost < best) best = d[i - 1][j - 1] + cost;
-      if (i > 1 &&
-          j > 1 &&
-          a[i - 1] == b[j - 2] &&
-          a[i - 2] == b[j - 1] &&
-          d[i - 2][j - 2] + 1 < best) {
-        best = d[i - 2][j - 2] + 1;
-      }
-      d[i][j] = best;
-    }
-  }
-  return d[a.length][b.length];
-}
-
 /// The popular package [name] imitates, or null.
 String? lookAlike(String name, {Set<String> popular = popularPackages}) {
   if (name.length < 5 || popular.contains(name)) return null;
   for (final popular in popular) {
     if (popular.length < 5) continue;
-    if (_distance(name, popular, 1) == 1) return popular;
+    if (editDistance(name, popular, 1) == 1) return popular;
   }
   return null;
 }
@@ -351,15 +326,20 @@ class PackageHygieneRule extends Rule {
           En.packageLookAlike(package: name, popular: popular),
           messageAr: Ar.packageLookAlike(package: name, popular: popular)));
     }
-    if (project.offline || direct.isEmpty) return RuleCheck(out);
+    // A private package is not on pub.dev, and its name stays here.
+    final public = [
+      for (final name in direct)
+        if (isPublicPubPackage(project, name)) name
+    ];
+    if (project.offline || public.isEmpty) return RuleCheck(out);
 
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     var failed = 0;
     try {
       // A few requests at a time.
-      for (var i = 0; i < direct.length; i += 8) {
-        final batch = direct.skip(i).take(8);
+      for (var i = 0; i < public.length; i += 8) {
+        final batch = public.skip(i).take(8);
         final answers = await Future.wait(batch.map((name) async {
           try {
             final req = await client

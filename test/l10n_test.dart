@@ -182,8 +182,7 @@ void main() {
     }
   });
 
-  test('probe --lang ar keeps the terminal missing-target reason in English',
-      () async {
+  test('probe keeps the terminal missing-target reason in English', () async {
     final work = Directory.systemTemp.createTempSync('aegis-l10n-cli-');
     addTearDown(() => work.deleteSync(recursive: true));
     final ipa = fixture(work);
@@ -193,8 +192,6 @@ void main() {
           File('bin/aegis.dart').absolute.path,
           'probe',
           ipa.path,
-          '--lang',
-          'ar',
         ],
         workingDirectory: work.path);
     expect(result.exitCode, 2);
@@ -206,8 +203,7 @@ void main() {
     expect(result.stderr, isNot(contains(Ar.iosRequiresXcode)));
   });
 
-  test('probe --lang ar explains the missing AAB companion in English',
-      () async {
+  test('probe explains the missing AAB companion in English', () async {
     final work = Directory.systemTemp.createTempSync('aegis-l10n-aab-cli-');
     addTearDown(() => work.deleteSync(recursive: true));
     final result = await Process.run(
@@ -218,8 +214,6 @@ void main() {
           File('test/fixtures/aab/vulnerable.aab').absolute.path,
           '--project',
           work.path,
-          '--lang',
-          'ar',
         ],
         workingDirectory: work.path);
     expect(result.exitCode, 2);

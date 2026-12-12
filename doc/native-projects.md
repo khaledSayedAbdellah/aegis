@@ -45,7 +45,7 @@ AAB or IPA. Artifact-only folders remain supported.
     `XMLDecoder`, `NSKeyedUnarchiver.unarchiveObject`).
 - The six platform-protection families retain their existing scoped evidence and
   runtime behavior. Native source is available to the existing reference scans
-  and tracker inventory. Flutter/Dart-only dependency and RASP-setup rules do not
+  and tracker inventory. Flutter/Dart-only dependency rules do not
   run against a native-only project.
 - Custom rules in `aegis.yaml` (`custom_rules:`) work on native projects too;
   `pattern` rules read every text file, `call` rules read Dart only.

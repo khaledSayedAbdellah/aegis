@@ -2,6 +2,7 @@ import 'package:xml/xml.dart';
 import '../model.dart';
 import '../project.dart';
 import '../l10n/messages.g.dart';
+import '../security/android_permissions.dart';
 import '../security/evidence.dart';
 import '../security/metadata.dart';
 import '../security/public_json.dart';
@@ -123,6 +124,11 @@ class AndroidPermissionStrengthRule extends Rule {
             en = En.extPermissionWeak(operation: op, permission: permission);
             ar = Ar.extPermissionWeak(operation: op, permission: permission);
           }
+        } else if (anyAppCanHold(permission) case final weak?) {
+          if (weak) {
+            en = En.extPermissionWeak(operation: op, permission: permission);
+            ar = Ar.extPermissionWeak(operation: op, permission: permission);
+          }
         } else {
           unknown = true;
           project.securityEvidence.add(SecurityEvidence(
@@ -160,8 +166,10 @@ class AndroidPermissionStrengthRule extends Rule {
         }
       }
     }
-    return unknown
-        ? RuleCheck.incompleteLocalized(En.extIncomplete, Ar.extIncomplete, out)
+    // Another app declares the permission, so this one's files can't tell how
+    // strong it is: that is listed for review, not an unfinished check.
+    return unknown && out.isEmpty
+        ? RuleCheck.evidenceOnly(En.extPermissionReview, Ar.extPermissionReview)
         : RuleCheck(out);
   }
 }
@@ -191,7 +199,17 @@ bool authorizesAndroidAssociation(
       .every((s) => authorized.contains(s.replaceAll(':', '').toLowerCase()));
 }
 
+/// Where Android looks for the assetlinks.json of [hosts]: `*.example.com` is
+/// verified by the file on example.com, and a bare `*` by none.
+Set<String> associationDomains(Iterable<String> hosts) => {
+      for (final h in hosts)
+        if (h.replaceFirst(RegExp(r'^\*\.'), '') case final d
+            when !d.contains('*'))
+          d
+    };
+
 class AndroidAssociationRule extends Rule {
+  static const _maxHosts = 32;
   const AndroidAssociationRule({this.fetcher});
   final AssociationFetcher? fetcher;
   @override
@@ -216,17 +234,17 @@ class AndroidAssociationRule extends Rule {
         apk == null ||
         apk.isBundle ||
         apk.certificates.isEmpty) {
-      return RuleCheck.incompleteLocalized(
-          En.extLinkUnavailable, Ar.extLinkUnavailable);
+      // Only the released APK's certificate and the network can answer this.
+      return RuleCheck.evidenceOnly(En.extLinkNotTested, Ar.extLinkNotTested);
     }
     final out = <Finding>[];
-    var incomplete = hosts.length > 8;
-    for (final host in hosts.take(8)) {
+    final domains = associationDomains(hosts);
+    if (domains.isEmpty) {
+      return RuleCheck.evidenceOnly(En.extLinkNotTested, Ar.extLinkNotTested);
+    }
+    var incomplete = domains.length > _maxHosts;
+    for (final host in domains.take(_maxHosts)) {
       try {
-        if (host.contains('*')) {
-          incomplete = true;
-          continue;
-        }
         final uri = Uri(
             scheme: 'https', host: host, path: '/.well-known/assetlinks.json');
         final json = await (fetcher ?? fetchPublicJson)(uri);

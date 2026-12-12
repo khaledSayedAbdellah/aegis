@@ -195,6 +195,37 @@ const z = `ignored ${`text ${console.log(apiKey)}`}`;
     expect(renderHtml(r, lang: 'ar'), contains('نطاق تغطية فحص الكود'));
   });
 
+  test('the desktop runners of a Flutter project are outside the audit',
+      () async {
+    put('pubspec.yaml', 'name: app\ndependencies: {flutter: {sdk: flutter}}\n');
+    put('lib/main.dart', 'void main() {}');
+    put('windows/runner/main.cpp', 'int main() {}');
+    put('linux/main.cc', 'int main() {}');
+    var r = await audit();
+    expect(result(r, 'AEG-S01').status, RuleStatus.notApplicable);
+    expect(r.complete, isTrue);
+    expect(
+        r.securityEvidence
+            .where((e) => e.ruleId == 'AEG-S01')
+            .map((e) => e.detail.en)
+            .join(),
+        contains('2 desktop source files'));
+    // C++ that ships in the mobile app is still a gap.
+    put('android/app/src/main/cpp/native.cpp', 'int f() { return 1; }');
+    r = await audit();
+    expect(result(r, 'AEG-S01').status, RuleStatus.incomplete);
+  });
+
+  test('a Flutter plugin package has no Android app to read', () async {
+    put(
+        'pubspec.yaml',
+        'name: plug\ndependencies: {flutter: {sdk: flutter}}\n'
+            'flutter: {plugin: {platforms: {android: {package: a.b}}}}\n');
+    put('lib/plug.dart', 'void main() {}');
+    put('android/src/main/AndroidManifest.xml', '<manifest/>');
+    expect(result(await audit(), 'AEG-A01').status, RuleStatus.notApplicable);
+  });
+
   test('limited syntax retains verified failure but prevents complete pass',
       () async {
     put('main.ts', 'console.log(accessToken);\nconst unfinished = `text');

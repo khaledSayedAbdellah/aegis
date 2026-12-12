@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aegis/aegis.dart';
+import 'package:aegis/src/rules/probe_rules.dart' show probeRules;
 import 'package:aegis/src/scoring.dart' show computeScore, findingFactor;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-RuleMeta meta(String id) =>
-    [...allRules, ...apkRules].firstWhere((r) => r.meta.id == id).meta;
+RuleMeta meta(String id) => [...allRules, ...apkRules, ...probeRules]
+    .firstWhere((r) => r.meta.id == id)
+    .meta;
 
 RuleResult failed(String id, Severity s, {int findings = 1}) => RuleResult(
         meta: meta(id),
@@ -25,7 +27,7 @@ RuleResult passed(String id) => RuleResult(
 /// (release-20261107.1).
 List<RuleResult> aldreesL2r() => [
       failed('AEG-D01', Severity.high, findings: 3),
-      failed('AEG-P01', Severity.high),
+      failed('AEG-R01', Severity.high),
       failed('AEG-P05', Severity.medium),
       failed('AEG-P07', Severity.medium),
       failed('AEG-P08', Severity.medium, findings: 2),
@@ -107,7 +109,7 @@ void main() {
   group('What to fix next', () {
     test('blocking rules and the score once they are fixed', () {
       final s = computeScore(aldreesL2r());
-      expect(s.blockingRules, ['AEG-D01', 'AEG-P01']);
+      expect(s.blockingRules, ['AEG-D01', 'AEG-R01']);
       expect(s.afterBlockingFixed, 80);
       expect(s.band, (40, 70));
       expect(s.gains.keys.first, 'AEG-D01',

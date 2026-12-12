@@ -22,7 +22,7 @@ enum ToolState {
   /// Missing; the person installs it (the message says how).
   manual,
 
-  /// Not needed now (bundletool without `--aab`).
+  /// Not needed now (bundletool, unless Android setup asks for it).
   optional,
 }
 

@@ -6,6 +6,7 @@ import 'package:aegis/src/binary/zip.dart';
 import 'package:aegis/src/l10n/messages.g.dart';
 import 'package:aegis/src/rules/platform_security_rules.dart';
 import 'package:aegis/src/rules/runtime_security_rules.dart';
+import 'package:aegis/src/security/android_permissions.dart';
 import 'package:aegis/src/security/public_json.dart';
 import 'package:archive/archive.dart';
 import 'package:test/test.dart';
@@ -79,17 +80,26 @@ void main() {
             '''<activity android:name=".Link" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="*.example.com"/></intent-filter></activity>''')
       });
       expect(result(r, 'AEG-A11').findings, hasLength(2));
-      expect(result(r, 'AEG-A13').status, RuleStatus.incomplete);
+      expect(result(r, 'AEG-A13').status, RuleStatus.evidenceOnly);
     });
     test(
-        'verified exact host passes configuration but offline association stays incomplete',
+        'verified exact host passes configuration but association is not judged from source',
         () async {
       final r = await audit({
+        'lib/main.dart': 'void main() {}',
         manifestPath: manifest(
             '''<activity android:name=".Link" android:exported="true"><intent-filter android:autoVerify="true"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https" android:host="example.com"/></intent-filter></activity>''')
       });
       expect(result(r, 'AEG-A11').status, RuleStatus.passed);
-      expect(result(r, 'AEG-A13').status, RuleStatus.incomplete);
+      // It needs the signed APK and the network: not a pass, and not a check
+      // that a source audit started and could not finish.
+      expect(result(r, 'AEG-A13').status, RuleStatus.evidenceOnly);
+      expect(result(r, 'AEG-A13').note, contains('--apk'));
+      expect(r.complete, isTrue);
+    });
+    test('a wildcard host is verified on its root domain', () {
+      expect(associationDomains(['*.example.com', 'app.example.com', '*']),
+          {'example.com', 'app.example.com'});
     });
     test('non-browsable VIEW is not exempted from exported component checks',
         () async {
@@ -130,12 +140,40 @@ void main() {
       });
       expect(result(r, 'AEG-A12').findings.single.message, contains('write'));
     });
-    test('unknown external permission strength is incomplete', () async {
+    test('platform permissions are judged by their real protection level',
+        () async {
+      // What every Flutter APK has (androidx.profileinstaller), a tile, and
+      // the Google receivers of Firebase Messaging and Google Sign-In.
+      for (final permission in [
+        'android.permission.DUMP',
+        'android.permission.BIND_QUICK_SETTINGS_TILE',
+        'com.google.android.c2dm.permission.SEND',
+        'com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION',
+      ]) {
+        final r = await audit({
+          'lib/main.dart': 'void main() {}',
+          manifestPath: manifest(
+              '<receiver android:name=".R" android:exported="true" android:permission="$permission"/>')
+        });
+        expect(result(r, 'AEG-A12').status, RuleStatus.passed,
+            reason: permission);
+        expect(r.complete, isTrue, reason: permission);
+      }
+      // Any app gets a normal permission by asking for it.
+      final weak = await audit({
+        manifestPath: manifest(
+            '<receiver android:name=".R" android:exported="true" android:permission="android.permission.INTERNET"/>')
+      });
+      expect(result(weak, 'AEG-A12').findings.single.message,
+          contains('android.permission.INTERNET'));
+      expect(anyAppCanHold('android.permission.NOT_A_REAL_ONE'), isNull);
+    });
+    test('unknown external permission strength is left for review', () async {
       final r = await audit({
         manifestPath: manifest(
             '<service android:name=".S" android:exported="true" android:permission="another.app.ACCESS"/>')
       });
-      expect(result(r, 'AEG-A12').status, RuleStatus.incomplete);
+      expect(result(r, 'AEG-A12').status, RuleStatus.evidenceOnly);
       expect(
           r.securityEvidence
               .any((e) => e.ruleId == 'AEG-A12' && e.status == 'unavailable'),

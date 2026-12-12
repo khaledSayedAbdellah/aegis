@@ -8,7 +8,6 @@ import 'package:path/path.dart' as p;
 import '../../l10n/messages.g.dart';
 import '../../probe/ios_target.dart';
 import '../../probe/messages.dart';
-import '../../probe/pins.dart' show avdName, controlAvdName;
 import '../../reporters/pdf.dart';
 import '../../rules/ipa_rules.dart';
 import '../../rules/registry.dart' show extendedRules;
@@ -86,6 +85,9 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   } on FormatException catch (e) {
     stderr.writeln(e.message);
     exit(2);
+  }
+  for (final warning in [...config.warnings, ..._unknownRules(config)]) {
+    stderr.writeln('aegis: $warning');
   }
 
   final profileArg = args['profile'] as String?;
@@ -295,8 +297,8 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
                 projectRoot: p.absolute(path),
                 signedApk: args['probe-apk'] as String?,
                 expectedSigner: args['probe-cert-sha256'] as String?,
-                rootAvd: (args['root-avd'] as String?) ?? avdName,
-                controlAvd: (args['control-avd'] as String?) ?? controlAvdName)
+                rootAvd: args['root-avd'] as String?,
+                controlAvd: args['control-avd'] as String?)
         : ProbeOutcome.skipped(En.aegisTurnedOffWithNoProbe,
             skippedAr: Ar.aegisTurnedOffWithNoProbe, requested: false);
     probe = outcome;
@@ -371,6 +373,11 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   final strictFailure = (args['strict'] as bool) && !report.complete;
   if (updateBaseline && !report.complete) {
     stderr.writeln('aegis: audit incomplete; baseline was not updated.');
+    final ids = report.incomplete.map((r) => r.meta.id).join(', ');
+    if (ids.isNotEmpty) {
+      stderr.writeln('aegis: incomplete checks: $ids. The report says what '
+          'each one could not read; fix or exclude that input in aegis.yaml.');
+    }
     exit(2);
   }
   if (updateBaseline) {
@@ -482,17 +489,36 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   exit(code);
 }
 
+final _everyRule = [
+  ...allRules,
+  ...apkRules,
+  ...ipaRules,
+  ...probeRules,
+  ...iosProbeRules,
+  ...extendedRules,
+  ...runtimeSecurityRules
+];
+
+/// `rules:` entries that change nothing: a typo, or a rule that was removed.
+/// The audit only gets stricter without them, so they are not an error.
+List<String> _unknownRules(AegisConfig config) {
+  final known = {
+    for (final r in _everyRule) r.meta.id,
+    for (final r in config.customRules) r.id,
+  };
+  return [
+    for (final id in {
+      ...config.disabledRules,
+      ...config.severityOverrides.keys
+    })
+      if (!known.contains(id))
+        'aegis.yaml: rules: there is no rule "$id"; the entry is ignored.'
+  ];
+}
+
 void _listRules() {
   final seen = <String>{};
-  for (final r in [
-    ...allRules,
-    ...apkRules,
-    ...ipaRules,
-    ...probeRules,
-    ...iosProbeRules,
-    ...extendedRules,
-    ...runtimeSecurityRules
-  ]) {
+  for (final r in _everyRule) {
     final m = r.meta;
     if (!seen.add(m.id)) continue;
     final profiles = m.profiles.map((x) => x.name.toUpperCase()).join('/');

@@ -32,12 +32,15 @@ class ProjectFile {
 }
 
 class LockedPackage {
-  LockedPackage(this.name, this.version, this.source);
+  LockedPackage(this.name, this.version, this.source, {this.url});
   final String name;
   final String version;
 
   /// `hosted`, `git`, `path` or `sdk`.
   final String source;
+
+  /// The pub server (hosted) or repository (git) it comes from, if recorded.
+  final String? url;
 }
 
 class Project {
@@ -65,6 +68,10 @@ class Project {
   final List<ProjectFile> scriptSources = [];
   final Set<String> sourceFrameworks = {};
   final List<String> unsupportedSources = [];
+
+  /// Files of a Flutter project's `windows/` and `linux/` runners: those
+  /// platforms are outside the mobile audit.
+  final List<String> desktopSources = [];
   Iterable<ProjectFile> get nativeSources =>
       [...androidNativeSources, ...iosNativeSources, ...sharedNativeSources];
   final Map<String, ProjectFile?> _nativeReadCache = {};
@@ -145,6 +152,15 @@ class Project {
       : Directory(p.join(root, 'android')).existsSync();
   bool get hasIos =>
       nativeOnly ? _nativeIos : Directory(p.join(root, 'ios')).existsSync();
+
+  /// A plugin package: its `android/` folder is a library without `app/`.
+  bool get isFlutterPlugin {
+    final flutter = pubspec['flutter'];
+    return flutter is Map &&
+        flutter['plugin'] != null &&
+        !Directory(p.join(root, 'android', 'app')).existsSync();
+  }
+
   bool get isFlutterApp =>
       !nativeOnly &&
       (dependencies.containsKey('flutter') || hasAndroid || hasIos);
@@ -356,7 +372,8 @@ class Project {
         final file = _readNative(path);
         if (file != null) scriptSources.add(file);
       } else if (unsupportedSourceExtensions.contains(ext)) {
-        unsupportedSources.add(path);
+        (_isDesktopRunner(path) ? desktopSources : unsupportedSources)
+            .add(path);
       } else if ({'build.gradle', 'build.gradle.kts'}
           .contains(p.basename(path))) {
         final file = _readNative(path);
@@ -402,6 +419,18 @@ class Project {
     if (scriptSources.isNotEmpty && sourceFrameworks.isEmpty) {
       sourceFrameworks.add('JavaScript/TypeScript');
     }
+  }
+
+  /// Whether [path] is under a `windows/` or `linux/` folder that sits next
+  /// to a pubspec.yaml.
+  bool _isDesktopRunner(String path) {
+    final parts = path.split('/');
+    for (var i = 0; i < parts.length - 1; i++) {
+      if (!const {'windows', 'linux'}.contains(parts[i])) continue;
+      final pubspec = p.joinAll([root, ...parts.sublist(0, i), 'pubspec.yaml']);
+      if (File(pubspec).existsSync()) return true;
+    }
+    return false;
   }
 
   ProjectFile? _readNative(String path) {
@@ -533,10 +562,12 @@ class Project {
       }
       pkgs.forEach((k, v) {
         if (v is Map) {
+          final description = v['description'];
           locked[k.toString()] = LockedPackage(
               k.toString(),
               (v['version'] ?? '').toString(),
-              (v['source'] ?? 'hosted').toString());
+              (v['source'] ?? 'hosted').toString(),
+              url: description is Map ? description['url']?.toString() : null);
         }
       });
     } catch (_) {
