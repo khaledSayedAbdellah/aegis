@@ -275,7 +275,13 @@ def publish(github, number, key, run_id, body):
 
 
 def warn(message):
-    print("::warning title=aegis::%s" % escape_data("No pull request comment: " + message))
+    message = "No pull request comment: " + message
+    print("::warning title=aegis::%s" % escape_data(message))
+    # GitHub shows ten warnings of a step, and the findings can take them all.
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write("\n⚠️ %s\n" % prose(message, 500))
 
 
 def main():
