@@ -13,6 +13,7 @@ import 'binary/ios_static.dart';
 import 'binary/ios_signature.dart';
 import 'binary/signing.dart';
 import 'config.dart';
+import 'ignore_comment.dart';
 import 'l10n/messages.g.dart';
 import 'masvs.dart';
 import 'model.dart';
@@ -141,6 +142,18 @@ class AuditReport {
   bool get provisional => !complete || runtimeProtectionUntested;
 
   int get suppressed => results.fold(0, (s, r) => s + r.suppressed);
+
+  /// Findings hidden by `aegis:ignore` comments with an end date or a reason,
+  /// the first to end first.
+  List<IgnoredFinding> get ignored => [for (final r in results) ...r.ignored]
+    ..sort((a, b) {
+      final (x, y) = (a.note.until, b.note.until);
+      final byEnd = x == null || y == null
+          ? (x == null ? 1 : 0) - (y == null ? 1 : 0)
+          : x.compareTo(y);
+      if (byEnd != 0) return byEnd;
+      return '${a.ruleId} ${a.location}'.compareTo('${b.ruleId} ${b.location}');
+    });
 
   /// The most severe failing severity, if any.
   Severity? get worst {
@@ -368,6 +381,9 @@ Future<RuleCheck> _safeCheck(
 ///
 /// With [pubGet], `flutter pub get` or `dart pub get` runs in the project
 /// when AEG-C01 needs the files of packages that are not resolved yet.
+///
+/// [today] is the day the `until:` dates of `aegis:ignore` comments are
+/// compared with; the current one by default.
 Future<AuditReport> runAudit(
   String path, {
   AegisConfig? config,
@@ -380,6 +396,7 @@ Future<AuditReport> runAudit(
   ProbeOutcome? probe,
   RuntimeSecurityResult? runtimeSecurity,
   ChangedLines? changed,
+  DateTime? today,
 }) async {
   if (apkPath != null && ipaPath != null) {
     throw const FormatException(
@@ -427,12 +444,11 @@ Future<AuditReport> runAudit(
   final results = <RuleResult>[];
   final textCache = <String, List<String>>{};
 
-  bool suppressed(Finding f) {
-    if (f.file == null) return false;
-    if (cfg.isExcluded(f.file!)) return true;
-    if (f.line == null) return false;
+  /// The `aegis:ignore` comments for [f].
+  List<IgnoreNote> ignoresOf(Finding f) {
+    if (f.file == null || f.line == null) return const [];
     for (final d in project.dartFiles) {
-      if (d.path == f.file) return d.isSuppressed(f.ruleId, f.line!);
+      if (d.path == f.file) return d.ignoresOf(f.ruleId, f.line!);
     }
     final lines = textCache.putIfAbsent(f.file!, () {
       final file = File(p.join(project.root, f.file!));
@@ -443,14 +459,22 @@ Future<AuditReport> runAudit(
         return const [];
       }
     });
-    bool hit(int line) {
-      if (line < 1 || line > lines.length) return false;
+    IgnoreNote? hit(int line) {
+      if (line < 1 || line > lines.length) return null;
       final t = lines[line - 1];
-      return t.contains('aegis:ignore') && t.toUpperCase().contains(f.ruleId);
+      final at = t.indexOf('aegis:ignore');
+      if (at < 0) return null;
+      final options = parseIgnoreOptions(t.substring(at));
+      final ids = options == null ? t : t.substring(0, at + options.ids.length);
+      return ids.toUpperCase().contains(f.ruleId)
+          ? options?.note ?? const IgnoreNote()
+          : null;
     }
 
-    return hit(f.line!) || hit(f.line! - 1);
+    return [hit(f.line!), hit(f.line! - 1)].nonNulls.toList();
   }
+
+  final day = today ?? DateTime.now();
 
   final ruleSet = rules ??
       [
@@ -548,13 +572,25 @@ Future<AuditReport> runAudit(
     }
     final overridden = cfg.severityOverrides[meta.id] != null;
     final kept = <Finding>[];
+    final ignored = <IgnoredFinding>[];
     var hidden = 0;
     for (final f in check.findings) {
-      if (suppressed(f)) {
+      if (f.file != null && cfg.isExcluded(f.file!)) {
         hidden++;
-      } else {
+        continue;
+      }
+      final notes = ignoresOf(f);
+      final active = notes.where((n) => n.activeOn(day)).firstOrNull;
+      if (active == null) {
         // A severity set in aegis.yaml is the severity of every finding.
-        kept.add(findingOf(f, keepSeverity: !overridden));
+        kept.add(findingOf(f, keepSeverity: !overridden)
+          ..endedIgnore = notes.firstOrNull);
+        continue;
+      }
+      hidden++;
+      if (active.until != null || active.reason != null) {
+        ignored.add(IgnoredFinding(
+            ruleId: meta.id, file: f.file, line: f.line, note: active));
       }
     }
     // Findings with their own severity (a leaked AWS key, a Google key) set
@@ -581,6 +617,7 @@ Future<AuditReport> runAudit(
       baseSeverity: severity,
       findings: kept,
       suppressed: hidden,
+      ignored: ignored,
     ));
   }
 

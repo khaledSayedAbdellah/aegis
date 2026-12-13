@@ -191,6 +191,56 @@ class RuleMeta {
 }
 
 /// A single problem found in the project.
+/// [day] as `YYYY-MM-DD`.
+String isoDay(DateTime day) => '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
+
+/// The end date and the reason of an `aegis:ignore` comment.
+class IgnoreNote {
+  const IgnoreNote({this.until, this.badDate, this.reason});
+
+  /// The day the finding is reported again.
+  final DateTime? until;
+
+  /// What `until:` says when it isn't a date. The comment then hides nothing:
+  /// a mistyped date must not hide a problem for good.
+  final String? badDate;
+  final String? reason;
+
+  /// Whether the comment still hides its finding on [today].
+  bool activeOn(DateTime today) =>
+      badDate == null &&
+      (until == null ||
+          DateTime(today.year, today.month, today.day).isBefore(until!));
+
+  Map<String, Object?> toJson() => {
+        if (until != null) 'until': isoDay(until!),
+        if (badDate != null) 'invalidUntil': badDate,
+        if (reason != null) 'reason': reason,
+      };
+}
+
+/// A finding hidden by an `aegis:ignore` comment that gives an end date or a
+/// reason.
+class IgnoredFinding {
+  const IgnoredFinding(
+      {required this.ruleId, required this.note, this.file, this.line});
+  final String ruleId;
+  final String? file;
+  final int? line;
+  final IgnoreNote note;
+
+  String get location => line == null ? file ?? '' : '$file:$line';
+
+  Map<String, Object?> toJson() => {
+        'ruleId': ruleId,
+        if (file != null) 'file': file,
+        if (line != null) 'line': line,
+        ...note.toJson(),
+      };
+}
+
 class Finding {
   Finding({
     required this.ruleId,
@@ -233,6 +283,10 @@ class Finding {
   /// on a line the change touched. It still counts in the score.
   bool outsideChange = false;
 
+  /// The `aegis:ignore` comment that no longer hides this finding, because
+  /// its end date has come or can't be read.
+  IgnoreNote? endedIgnore;
+
   String messageOf(String lang) =>
       lang == 'ar' ? (messageAr ?? message) : message;
 
@@ -252,6 +306,7 @@ class Finding {
         if (severity != null) 'severity': severity!.name,
         if (baselined) 'baselined': true,
         if (outsideChange) 'outsideChange': true,
+        if (endedIgnore != null) 'endedIgnore': endedIgnore!.toJson(),
       };
 }
 
@@ -289,6 +344,7 @@ class RuleResult {
     Severity? baseSeverity,
     this.findings = const [],
     this.suppressed = 0,
+    this.ignored = const [],
     this.incomplete = false,
     this.note,
     this.noteAr,
@@ -328,6 +384,9 @@ class RuleResult {
 
   /// Findings hidden by inline `aegis:ignore` comments.
   final int suppressed;
+
+  /// Those of [suppressed] whose comment gives an end date or a reason.
+  final List<IgnoredFinding> ignored;
 
   /// Why the rule was not applicable, if relevant.
   final String? note;

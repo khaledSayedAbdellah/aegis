@@ -1,3 +1,8 @@
+## Unreleased
+
+* `aegis:ignore` comments can say when they end and why they are there: `// aegis:ignore AEG-D02 until:2027-03-01 reason:"ticket 412"`. From that day the finding is reported again, counts for `--fail-on`, and the report says that its exception ended. A date that can't be read hides nothing. The reports list these exceptions, and the JSON report has them in `ignored`. Comments without `until:` or `reason:` work as before.
+* Dart API: `runAudit` takes `today`, the day end dates are compared with. `AuditReport.ignored`, `RuleResult.ignored`, `Finding.endedIgnore`, `IgnoredFinding` and `IgnoreNote` are new.
+
 ## 2.0.1
 
 Documentation only: the rules, the score and the CLI are those of 2.0.0.

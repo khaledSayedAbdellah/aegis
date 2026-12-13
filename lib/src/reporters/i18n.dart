@@ -36,6 +36,28 @@ class Strings {
   String get why => L10n(lang).i18nWhy;
   String get categories => L10n(lang).i18nByCategory;
   String get suppressed => L10n(lang).i18nSuppressedByAegisIgnore;
+  String get ignoredTitle => L10n(lang).ignoredTitle;
+  String get ignoredHint => L10n(lang).ignoredHint;
+
+  /// Why an `aegis:ignore` comment no longer hides [f], or null.
+  String? endedIgnore(Finding f) {
+    final note = f.endedIgnore;
+    if (note == null) return null;
+    final l = L10n(lang);
+    return [
+      if (note.badDate != null)
+        l.ignoreBadDate(value: note.badDate!)
+      else
+        l.ignoreEnded(date: isoDay(note.until!)),
+      if (note.reason != null) l.ignoreReason(reason: note.reason!),
+    ].join(' ');
+  }
+
+  String ignoredUntil(IgnoreNote note) => note.until == null
+      ? L10n(lang).ignoredNoEnd
+      : L10n(lang).ignoredUntil(date: isoDay(note.until!));
+  String ignoredReason(IgnoreNote note) =>
+      note.reason ?? L10n(lang).ignoredNoReason;
 
   /// Why the score is in its band and what lifts it out, e.g. "40-69 while
   /// a HIGH problem is open (AEG-D01, AEG-R01); fixing them gives 80".

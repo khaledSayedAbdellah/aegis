@@ -604,6 +604,20 @@ const devUrl = 'http://10.0.0.5/api'; // aegis:ignore AEG-D02
 
 Use `// aegis:ignore-file AEG-D02` to suppress a rule for a whole Dart file. Suppressed findings are counted in every report.
 
+An exception can say why it is there and when it ends:
+
+```dart
+// aegis:ignore AEG-D02 until:2027-03-01 reason:"HTTPS on the test server is ticket 412"
+const devUrl = 'http://10.0.0.5/api';
+```
+
+* `until:` is the day the finding is reported again (`YYYY-MM-DD`, in the audit machine's time zone). It then counts in the score and for `--fail-on` like any other finding, and the report says that its exception ended. A date that can't be read hides nothing, and the report says so.
+* `reason:` is free text. Put it in quotes when something follows it.
+* Both are optional, work in every file `aegis:ignore` works in, and also with `aegis:ignore-file`. Comments without them hide the finding for good, as before.
+* The console, HTML and Markdown reports list these exceptions under "Accepted exceptions", the first to end first; the JSON report has them in `ignored`. The PDF has only open findings, as always.
+
+A finding about the whole project, such as `AEG-P07` (no certificate pinning), has no line to comment on: turn the rule off in `aegis.yaml` or use a baseline.
+
 ### Custom rules
 
 Teams can add their own checks under `custom_rules:`. Each needs an `id` starting with `X-`, a `title`, a `severity`, a `message`, a `fix`, and either a `pattern` (a regex run on whole files) or a `call` (a Dart function or method name):

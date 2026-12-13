@@ -7,6 +7,7 @@ import '../baseline.dart';
 import '../engine.dart';
 import '../model.dart';
 import '../probe/probe_model.dart';
+import 'i18n.dart';
 import 'probe_view.dart';
 
 /// The layout of the JSON report. Fields are only added within one format
@@ -109,6 +110,8 @@ Map<String, Object?> reportToJson(AuditReport r) => {
             ],
           }
       ],
+      if (r.ignored.isNotEmpty)
+        'ignored': [for (final i in r.ignored) i.toJson()],
       'manualChecks': [
         for (final m in r.manual)
           {'id': m.id, 'masvs': m.masvs, 'text': m.text.en}
@@ -172,7 +175,11 @@ String renderSarif(AuditReport r) {
                 {
                   'ruleId': res.meta.id,
                   'level': _sarifLevel(res.severityOf(f)),
-                  'message': {'text': f.message},
+                  'message': {
+                    'text': [f.message, const Strings('en').endedIgnore(f)]
+                        .nonNulls
+                        .join(' ')
+                  },
                   'partialFingerprints': {'aegis/v1': Baseline.fingerprint(f)},
                   if (r.usesBaseline)
                     'baselineState': f.baselined ? 'unchanged' : 'new',

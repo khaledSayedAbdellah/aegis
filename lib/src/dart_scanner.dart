@@ -7,6 +7,12 @@
 /// Dart 3 SDK and never conflicts with your app's own analyzer version.
 library;
 
+import 'ignore_comment.dart';
+import 'model.dart';
+
+/// The rules an `aegis:ignore` comment names, and its options.
+typedef _Ignore = ({Set<String> ids, IgnoreNote note});
+
 enum TokKind { ident, string, number, punct }
 
 class Tok {
@@ -94,8 +100,8 @@ class DartFile {
   final List<SourceComment> comments = [];
   final Map<int, int> _match = {};
   final List<int> _lineStarts = [0];
-  final Map<int, Set<String>> _suppress = {};
-  final Set<String> _fileSuppress = {};
+  final Map<int, List<_Ignore>> _suppress = {};
+  final List<_Ignore> _fileSuppress = [];
 
   void _computeLineStarts() {
     for (var i = 0; i < source.length; i++) {
@@ -164,26 +170,39 @@ class DartFile {
     for (final c in comments) {
       final m = re.firstMatch(c.text);
       if (m == null) continue;
-      final ids = m
-          .group(2)!
+      // The pattern ends at the first `:`, so a reason adds no ids.
+      final named = m[2]!;
+      final options =
+          parseIgnoreOptions(c.text.substring(m.end - named.length));
+      final ids = named
           .split(RegExp(r'[,\s]+'))
           .map((s) => s.trim().toUpperCase())
           .where((s) => s.startsWith('AEG-') || s.startsWith('X-'))
           .toSet();
+      final ignore = (ids: ids, note: options?.note ?? const IgnoreNote());
       if (m.group(1) != null) {
-        _fileSuppress.addAll(ids);
+        _fileSuppress.add(ignore);
       } else {
-        _suppress.putIfAbsent(c.line, () => <String>{}).addAll(ids);
+        _suppress.putIfAbsent(c.line, () => []).add(ignore);
       }
     }
   }
 
   /// Whether [ruleId] is suppressed on [line] (same line or the line above).
-  bool isSuppressed(String ruleId, int line) {
-    if (_fileSuppress.contains(ruleId)) return true;
-    return (_suppress[line]?.contains(ruleId) ?? false) ||
-        (_suppress[line - 1]?.contains(ruleId) ?? false);
-  }
+  /// Whatever its end date says: see [ignoresOf].
+  bool isSuppressed(String ruleId, int line) =>
+      ignoresOf(ruleId, line).isNotEmpty;
+
+  /// The `aegis:ignore` comments for [ruleId] on [line] or the line above,
+  /// and those for the whole file.
+  List<IgnoreNote> ignoresOf(String ruleId, int line) => [
+        for (final ignore in [
+          ...?_suppress[line],
+          ...?_suppress[line - 1],
+          ..._fileSuppress,
+        ])
+          if (ignore.ids.contains(ruleId)) ignore.note
+      ];
 
   /// Index of the bracket matching the one at [index], if any.
   int? matchOf(int index) => _match[index];

@@ -4,6 +4,7 @@ library;
 
 import '../engine.dart';
 import '../model.dart';
+import 'i18n.dart';
 
 /// How many findings are annotated before the rest are summarized in one line.
 const azureAnnotationLimit = 50;
@@ -45,10 +46,12 @@ String renderAzure(AuditReport r, {Severity? failOn, bool failing = false}) {
         props.add('sourcepath=${_escapeProperty(f.file!)}');
         if (f.line != null) props.add('linenumber=${f.line}');
       }
+      final ended = const Strings('en').endedIgnore(f);
       final where =
           f.location.isEmpty || _linkable(f.file) ? '' : ' (${f.location})';
       final text =
-          'aegis ${res.meta.id} [${severity.name}] ${res.meta.title.en}: ${f.message}$where';
+          'aegis ${res.meta.id} [${severity.name}] ${res.meta.title.en}: ${f.message}$where'
+          '${ended == null ? '' : ' $ended'}';
       b.writeln('##vso[task.logissue ${props.join(';')};]${_escapeData(text)}');
     }
   }

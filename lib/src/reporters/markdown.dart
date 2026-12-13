@@ -147,6 +147,9 @@ String renderMarkdown(AuditReport r, {String lang = 'en'}) {
     for (final f in res.newFindings) {
       final loc = f.location.isEmpty ? '' : '${_code(f.location)} — ';
       b.writeln('- $loc${_text(f.messageOf(lang))}');
+      if (t.endedIgnore(f) case final ended?) {
+        b.writeln('  - ⏰ ${_text(ended)}');
+      }
     }
     final knownCount = res.knownFindings.length;
     if (knownCount > 0) b.writeln('- _+ ${t.knownCount(knownCount)}_');
@@ -180,6 +183,18 @@ String renderMarkdown(AuditReport r, {String lang = 'en'}) {
     }
     b.writeln();
     b.writeln('_${t.updateHint}_');
+    b.writeln();
+  }
+
+  if (r.ignored.isNotEmpty) {
+    b.writeln('## ⊘ ${t.ignoredTitle} (${r.ignored.length})');
+    b.writeln();
+    for (final i in r.ignored) {
+      b.writeln('- `${i.ruleId}` ${_code(i.location)} — '
+          '${t.ignoredUntil(i.note)} · ${_text(t.ignoredReason(i.note))}');
+    }
+    b.writeln();
+    b.writeln('_${t.ignoredHint}_');
     b.writeln();
   }
 

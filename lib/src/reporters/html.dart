@@ -57,7 +57,8 @@ String renderHtml(AuditReport r, {String lang = 'en', bool compact = false}) {
   String findingLi(Finding f) =>
       '<li${f.baselined ? ' class="known"' : ''}>${f.location.isEmpty ? '' : '<code>${_e(f.location)}</code> '}${_e(f.messageOf(lang))}'
       '${f.baselined ? ' <span class="tag">${_e(t.isKnown)}</span>' : ''}'
-      '${f.snippet == null ? '' : '<pre>${_e(f.snippetOf(lang)!)}</pre>'}</li>';
+      '${f.snippet == null ? '' : '<pre>${_e(f.snippetOf(lang)!)}</pre>'}'
+      '${t.endedIgnore(f) == null ? '' : '<div class="muted">⏰ ${_e(t.endedIgnore(f)!)}</div>'}</li>';
 
   final newFailed = r.newFailed.toList();
   final knownOnly = r.failed.where((x) => !x.hasNew && x.hasKnown).toList();
@@ -114,6 +115,11 @@ String renderHtml(AuditReport r, {String lang = 'en', bool compact = false}) {
       : '<h2>↓ ${_e(t.resolved)} (${r.resolvedCount})</h2><ul>'
           '${r.baselineResolved.map((e) => '<li>✓ <code>${_e(e.ruleId)}</code> ${e.file == null ? '' : '<code>${_e(e.file!)}</code> '}${_e(e.message)}</li>').join()}'
           '</ul><p class="muted">${_e(t.updateHint)}</p>';
+  final ignored = r.ignored.isEmpty
+      ? ''
+      : '<h2>⊘ ${_e(t.ignoredTitle)} (${r.ignored.length})</h2><ul>'
+          '${r.ignored.map((i) => '<li><code>${_e(i.ruleId)}</code> <code>${_e(i.location)}</code> ${_e(t.ignoredUntil(i.note))} · ${_e(t.ignoredReason(i.note))}</li>').join()}'
+          '</ul><p class="muted">${_e(t.ignoredHint)}</p>';
   final baselineLine = [
     if (r.usesBaseline)
       '<div class="muted">${_e(t.baseline)}: <b>${_e(t.baselineLine(r.knownFindingCount, r.newFindingCount, r.resolvedCount))}</b></div>',
@@ -227,7 +233,7 @@ ${SecurityView(r.securityEvidence, lang, titles: {
 $incomplete'''}
 <h2>✗ ${_e(failedTitle)} (${newFailed.length})</h2>
 ${newFailed.isEmpty ? '<p>${_e(emptyText)}</p>' : ''}${failed.toString()}
-${compact ? '' : '''$resolved
+${compact ? '' : '''$resolved$ignored
 <h2>✓ ${_e(t.passed)} (${r.passed.length})</h2>
 <ul>$passed</ul>
 <h2>? ${_e(t.manual)}</h2>

@@ -196,6 +196,9 @@ class ConsoleReporter {
         if (f.snippet != null && f.snippet!.isNotEmpty) {
           b.writeln(_dim('      ${f.snippetOf(lang)}'));
         }
+        if (t.endedIgnore(f) case final ended?) {
+          b.writeln('      ${_yellow('↳')} $ended');
+        }
       }
       if (!verbose && fresh.length > 5) {
         b.writeln(_dim('    … +${fresh.length - 5} (--verbose)'));
@@ -239,6 +242,17 @@ class ConsoleReporter {
         b.writeln(_dim('  … +${r.baselineResolved.length - 10} (--verbose)'));
       }
       b.writeln(_dim('  ${t.updateHint}'));
+      b.writeln();
+    }
+
+    if (r.ignored.isNotEmpty) {
+      b.writeln(_bold('${_dim('⊘')} ${t.ignoredTitle} (${r.ignored.length})'));
+      b.writeln(line);
+      for (final i in r.ignored) {
+        b.writeln('  ${_dim(i.ruleId)} ${_cyan(i.location)}  '
+            '${t.ignoredUntil(i.note)} · ${t.ignoredReason(i.note)}');
+      }
+      b.writeln(_dim('  ${t.ignoredHint}'));
       b.writeln();
     }
 

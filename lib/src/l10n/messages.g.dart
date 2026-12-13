@@ -1116,6 +1116,21 @@ class L10n {
       ? Ar.i18nUploadKeyGooglePlayReSignsTheAppWith
       : En.i18nUploadKeyGooglePlayReSignsTheAppWith;
   String get i18nWhy => isArabic ? Ar.i18nWhy : En.i18nWhy;
+  String ignoreBadDate({required Object? value}) => isArabic
+      ? Ar.ignoreBadDate(value: value)
+      : En.ignoreBadDate(value: value);
+  String ignoreEnded({required Object? date}) =>
+      isArabic ? Ar.ignoreEnded(date: date) : En.ignoreEnded(date: date);
+  String ignoreReason({required Object? reason}) => isArabic
+      ? Ar.ignoreReason(reason: reason)
+      : En.ignoreReason(reason: reason);
+  String get ignoredHint => isArabic ? Ar.ignoredHint : En.ignoredHint;
+  String get ignoredNoEnd => isArabic ? Ar.ignoredNoEnd : En.ignoredNoEnd;
+  String get ignoredNoReason =>
+      isArabic ? Ar.ignoredNoReason : En.ignoredNoReason;
+  String get ignoredTitle => isArabic ? Ar.ignoredTitle : En.ignoredTitle;
+  String ignoredUntil({required Object? date}) =>
+      isArabic ? Ar.ignoredUntil(date: date) : En.ignoredUntil(date: date);
   String get incompleteChecks =>
       isArabic ? Ar.incompleteChecks : En.incompleteChecks;
   String iosAlive({required Object? seconds}) =>
@@ -3701,6 +3716,21 @@ abstract final class En {
   static const i18nUploadKeyGooglePlayReSignsTheAppWith =
       "upload key: Google Play re-signs the app with the app signing key";
   static const i18nWhy = "Why";
+  static String ignoreBadDate({required Object? value}) =>
+      "The aegis:ignore for this finding hides nothing, because its end date \"" +
+      value.toString() +
+      "\" is not a date. Write it as until:YYYY-MM-DD.";
+  static String ignoreEnded({required Object? date}) =>
+      "The aegis:ignore for this finding ended on " + date.toString() + ".";
+  static String ignoreReason({required Object? reason}) =>
+      "Reason given: " + reason.toString() + "";
+  static const ignoredHint =
+      "Findings hidden by aegis:ignore comments that give an end date or a reason. From its end date, a finding is reported again.";
+  static const ignoredNoEnd = "no end date";
+  static const ignoredNoReason = "no reason given";
+  static const ignoredTitle = "Accepted exceptions";
+  static String ignoredUntil({required Object? date}) =>
+      "until " + date.toString() + "";
   static const incompleteChecks = "Incomplete checks";
   static String iosAlive({required Object? seconds}) =>
       "The same process stayed alive for " + seconds.toString() + "s.";
@@ -5997,6 +6027,21 @@ abstract final class Ar {
   static const i18nUploadKeyGooglePlayReSignsTheAppWith =
       "upload key: Google Play بيعيد توقيع التطبيق بالـ app signing key";
   static const i18nWhy = "ليه مهم";
+  static String ignoreBadDate({required Object? value}) =>
+      "الـaegis:ignore بتاع المشكلة دي مش مخبّي حاجة، لأن \"" +
+      value.toString() +
+      "\" مش تاريخ. اكتبه كدا: until:YYYY-MM-DD.";
+  static String ignoreEnded({required Object? date}) =>
+      "الـaegis:ignore بتاع المشكلة دي انتهى يوم " + date.toString() + ".";
+  static String ignoreReason({required Object? reason}) =>
+      "السبب المكتوب: " + reason.toString() + "";
+  static const ignoredHint =
+      "مشاكل متخبّية بـaegis:ignore مكتوب معاه تاريخ أو سبب. المشكلة بترجع تظهر من يوم التاريخ دا.";
+  static const ignoredNoEnd = "من غير تاريخ نهاية";
+  static const ignoredNoReason = "من غير سبب";
+  static const ignoredTitle = "استثناءات مقبولة";
+  static String ignoredUntil({required Object? date}) =>
+      "لحد " + date.toString() + "";
   static const incompleteChecks = "فحوصات غير مكتملة";
   static String iosAlive({required Object? seconds}) =>
       "نفس عملية التطبيق فضلت شغالة لمدة " + seconds.toString() + " ثانية.";

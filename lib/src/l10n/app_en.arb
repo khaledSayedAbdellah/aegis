@@ -5167,5 +5167,57 @@
         "type": "String"
       }
     }
+  },
+  "ignoreEnded": "The aegis:ignore for this finding ended on {date}.",
+  "@ignoreEnded": {
+    "description": "reporters: aegis:ignore with until: or reason:.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ignoreBadDate": "The aegis:ignore for this finding hides nothing, because its end date \"{value}\" is not a date. Write it as until:YYYY-MM-DD.",
+  "@ignoreBadDate": {
+    "description": "reporters: aegis:ignore with until: or reason:.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ignoreReason": "Reason given: {reason}",
+  "@ignoreReason": {
+    "description": "reporters: aegis:ignore with until: or reason:.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "ignoredTitle": "Accepted exceptions",
+  "@ignoredTitle": {
+    "description": "reporters: aegis:ignore with until: or reason:."
+  },
+  "ignoredHint": "Findings hidden by aegis:ignore comments that give an end date or a reason. From its end date, a finding is reported again.",
+  "@ignoredHint": {
+    "description": "reporters: aegis:ignore with until: or reason:."
+  },
+  "ignoredUntil": "until {date}",
+  "@ignoredUntil": {
+    "description": "reporters: aegis:ignore with until: or reason:.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ignoredNoEnd": "no end date",
+  "@ignoredNoEnd": {
+    "description": "reporters: aegis:ignore with until: or reason:."
+  },
+  "ignoredNoReason": "no reason given",
+  "@ignoredNoReason": {
+    "description": "reporters: aegis:ignore with until: or reason:."
   }
 }
