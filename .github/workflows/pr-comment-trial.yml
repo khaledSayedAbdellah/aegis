@@ -1,0 +1,41 @@
+# Temporary: tries pr-comment on a real pull request. Not for main.
+name: PR comment trial
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  # As a project uses it: the published aegis, on each kind of runner.
+  published:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: ./action
+        continue-on-error: true
+        with:
+          path: example/vulnerable_app
+          pr-comment: true
+          changed-only: true
+          lang: ${{ matrix.os == 'macos-latest' && 'ar' || 'en' }}
+          upload-sarif: false
+          sarif-category: ${{ matrix.os }}
+          artifact-name: report-${{ matrix.os }}
+  # A pull request that adds no problem, and no report artifact.
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: ./action
+        with:
+          path: .
+          pr-comment: true
+          changed-only: true
+          upload-sarif: false
+          upload-artifact: false
