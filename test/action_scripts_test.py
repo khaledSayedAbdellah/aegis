@@ -138,7 +138,7 @@ from pathlib import Path
 args = sys.argv[1:]
 Path(os.environ['FAKE_ARGS']).write_text(json.dumps(args))
 out = args[args.index('--output') + 1]
-for kind, text in json.loads(os.environ.get('FAKE_REPORTS', '{}')).items():
+for kind, text in json.loads(Path(os.environ['FAKE_REPORTS']).read_text()).items():
     Path(out + '.' + kind).write_text(text)
 sys.exit(int(os.environ.get('FAKE_CODE', '0')))
 '''
@@ -173,8 +173,10 @@ class AuditScriptTests(unittest.TestCase):
             'GITHUB_OUTPUT': str(self.tmp / 'output'),
             'GITHUB_STEP_SUMMARY': str(self.tmp / 'summary'),
             'FAKE_ARGS': str(self.tmp / 'args'),
-            'FAKE_REPORTS': json.dumps(reports),
+            'FAKE_REPORTS': str(self.tmp / 'reports'),
         })
+        # In a file: Linux limits the length of a variable.
+        (self.tmp / 'reports').write_text(json.dumps(reports))
         base.update(env)
         result = subprocess.run(['bash', str(script or ACTION / 'scripts/audit.sh')],
                                 cwd=self.workspace, env={k: v for k, v in base.items() if v is not None},

@@ -228,6 +228,7 @@ class PublishTests(unittest.TestCase):
             'GITHUB_API_URL': 'http://127.0.0.1:%d' % self.github.server_port,
             'GITHUB_SERVER_URL': 'https://github.example', 'GITHUB_REPOSITORY': 'me/app',
             'GITHUB_EVENT_PATH': str(self.tmp / 'event.json'), 'GITHUB_RUN_ID': str(run),
+            'GITHUB_STEP_SUMMARY': str(self.tmp / 'summary'),
             'GITHUB_TOKEN': 'test-token', 'AEGIS_COMMENT_KEY': key,
             'PYTHONDONTWRITEBYTECODE': '1',
         })
@@ -246,6 +247,7 @@ class PublishTests(unittest.TestCase):
     def test_one_comment_is_written_then_updated(self):
         log = self.run_comment(score=84, run=10)
         self.assertEqual(log, 'Commented on pull request 7.\n')
+        self.assertFalse((self.tmp / 'summary').exists())
         self.assertIn('https://github.example/me/app/actions/runs/10', self.bodies()[0])
         self.assertEqual(self.github.tokens, {'Bearer test-token'})
         self.assertEqual(self.run_comment(score=91, run=11), 'Updated the comment on pull request 7.\n')
@@ -301,6 +303,10 @@ class PublishTests(unittest.TestCase):
             self.assertTrue(log.startswith('::warning title=aegis::No pull request comment: '), log)
             self.assertIn('`pull-requests: write`', log)
         self.assertEqual(self.bodies(), [])
+        # GitHub hides a warning after the tenth of a step.
+        summary = shown((self.tmp / 'summary').read_text(encoding='utf-8'))
+        self.assertEqual(summary.count('⚠️ No pull request comment: the job needs the permission '
+                                       '<code>pull-requests: write</code>'), 2)
 
     def test_a_pull_request_from_a_fork_is_a_warning(self):
         self.github.refuse = (403, ['POST'])

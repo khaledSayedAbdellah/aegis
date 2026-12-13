@@ -80,7 +80,7 @@ The action writes one comment with the score, up to 20 findings (the worst first
 
 * Without `changed-only`, the comment lists every open finding of the project that is not in the baseline, also those the pull request did not add.
 * Each audit of the repository has its own comment. They are told apart by `path` and `sarif-category`, so give the jobs of a matrix that audit the same path different categories.
-* A comment that can't be written is a warning and does not fail the job. That includes pull requests from forks, whose token is read-only.
+* A comment that can't be written is a warning, also in the job summary, and does not fail the job. That includes pull requests from forks, whose token is read-only.
 
 ### Accept the current findings
 
