@@ -28,7 +28,7 @@ dart analyze          # must print "No issues found!"
 dart test
 ```
 
-If you changed `lib/src/security/runtime_driver.py`, also run `python3 test/runtime_driver_test.py -v`.
+If you changed `lib/src/security/runtime_driver.py`, also run `python3 test/runtime_driver_test.py -v`. If you changed `action/`, run `python3 test/action_scripts_test.py` and `python3 test/action_comment_test.py`.
 
 Then:
 

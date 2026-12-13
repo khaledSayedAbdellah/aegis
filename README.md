@@ -709,6 +709,8 @@ steps:
       fail-on: high
 ```
 
+With `pr-comment: true` and the permission `pull-requests: write`, it also writes the score and the findings as one comment on the pull request and updates it on every push.
+
 It also takes `apk`, `ipa`, `baseline`, `changed-only`, `min-score`, `strict` and the other options, and exposes the score, grade and counts as step outputs; see its [README](https://github.com/khaledSayedAbdellah/aegis-action#readme). `@v2` installs the latest aegis 2.x release; `@vX.Y.Z` stays on aegis X.Y.Z.
 
 Without the action:

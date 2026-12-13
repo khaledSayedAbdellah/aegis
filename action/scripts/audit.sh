@@ -100,14 +100,7 @@ for kind in json sarif html md; do
   [ -f "$out/aegis.$kind" ] && output "$kind-file" "$out/aegis.$kind"
 done
 
-python=""
-for candidate in python3 python; do
-  if command -v "$candidate" >/dev/null 2>&1 &&
-    "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 6))' 2>/dev/null; then
-    python="$candidate"
-    break
-  fi
-done
+. "$action_dir/scripts/python.sh"
 if [ -f "$out/aegis.json" ] && [ -n "$python" ]; then
   annotate=false
   truthy "${AEGIS_ANNOTATIONS:-true}" && annotate=true

@@ -83,6 +83,12 @@ jobs:
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: stable
+      - name: Test the action's scripts
+        run: |
+          python3 test/action_scripts_test.py -v
+          python3 test/action_comment_test.py -v
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
       - run: dart pub get
       - name: Run the action on the example app
         id: audit

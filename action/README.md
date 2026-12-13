@@ -4,6 +4,7 @@ A GitHub Action that runs [aegis](https://pub.dev/packages/aegis), an OWASP MASV
 
 * **Code scanning alerts** for every finding, shown in the Security tab and on pull requests.
 * **Annotations** on the lines that need fixing.
+* **A pull request comment** with the score and the findings, updated on every push ([when you turn it on](#comment-on-the-pull-request)).
 * **A job summary** with the score, the category scores and the findings.
 * **HTML, JSON, SARIF and Markdown reports** as a workflow artifact (PDF on request).
 * **Step outputs** (score, grade, counts) for your own checks.
@@ -54,6 +55,33 @@ The job fails when a new finding reaches `fail-on`, or when the score is below `
 
 `apk` also takes an AAB (`build/app/outputs/bundle/release/app-release.aab`), and `ipa` takes an IPA. When `path` has no source, only the artifact is audited.
 
+### Comment on the pull request
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: write     # the comment
+
+jobs:
+  aegis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0       # for changed-only
+      - uses: khaledSayedAbdellah/aegis-action@v2
+        with:
+          pr-comment: true
+          changed-only: true   # only the findings on the lines the pull request changed
+```
+
+The action writes one comment with the score, up to 20 findings (the worst first), the checks that could not complete, and links to the full report and the run. Later pushes update the same comment. It is in the report's language (`lang`).
+
+* Without `changed-only`, the comment lists every open finding of the project that is not in the baseline, also those the pull request did not add.
+* Each audit of the repository has its own comment. They are told apart by `path` and `sarif-category`, so give the jobs of a matrix that audit the same path different categories.
+* A comment that can't be written is a warning and does not fail the job. That includes pull requests from forks, whose token is read-only.
+
 ### Accept the current findings
 
 Run `aegis . --update-baseline` once locally and commit `aegis-baseline.json`. The action then only fails on **new** findings; the known ones are still in the reports, marked as known.
@@ -91,6 +119,7 @@ Code scanning paths and annotations are made relative to the repository.
 | `sarif-category` | `aegis` | Code scanning category, to keep several audits of one repository apart. |
 | `annotations` | `true` | Annotate new findings (up to 50). |
 | `job-summary` | `true` | Show the report in the job summary. |
+| `pr-comment` | `false` | On pull requests, write the result as one comment and update it on every push. Needs `pull-requests: write`. |
 | `upload-artifact` | `true` | Upload the reports as an artifact. |
 | `artifact-name` | `aegis-report` | Name of that artifact. Use a different name for each job in a matrix. |
 | `args` | | Other aegis options, e.g. `--ignore-baseline --verbose`. |
@@ -118,7 +147,7 @@ To keep the job going after a failure and decide yourself:
 ## Notes
 
 * **Code scanning** needs `security-events: write`. It is free for public repositories; private repositories need GitHub Advanced Security. Without it the upload step fails without failing the job, and the annotations, summary and artifact still work. Set `upload-sarif: false` to skip it.
-* **Pull requests from forks** get a read-only token, so their alerts can't be uploaded. The rest of the action works.
+* **Pull requests from forks** get a read-only token, so their alerts can't be uploaded and `pr-comment` can't write. The rest of the action works.
 * The action uses Dart from the runner when there is one (for example after `subosito/flutter-action`), and installs the stable SDK otherwise.
 * It runs on Linux, macOS and Windows runners. iOS code-signature checks of an IPA need a macOS runner.
 * aegis checks configuration and code statically. It does not prove an app is secure; see the [aegis documentation](https://github.com/khaledSayedAbdellah/aegis#readme) for what each rule covers.
@@ -130,9 +159,9 @@ The action runs on your runner and sends nothing to its author: no telemetry, no
 * **pub.dev**, to install aegis and, when the project's dependencies are not resolved, to run `pub get` for it (`pub-get: false` turns that off). When the runner has no Dart, `dart-lang/setup-dart` downloads the SDK from Google's storage.
 * **api.osv.dev**, with the names and versions of the project's dependencies, to look up known vulnerabilities.
 * **The app's own link domains**, to read their `/.well-known/assetlinks.json` and `apple-app-site-association` files and check Android App Links and iOS universal links.
-* **GitHub**, to upload the SARIF file to the repository's code scanning (`github/codeql-action/upload-sarif`) and the reports as an artifact of the run (`actions/upload-artifact`).
+* **GitHub**, to upload the SARIF file to the repository's code scanning (`github/codeql-action/upload-sarif`) and the reports as an artifact of the run (`actions/upload-artifact`), and with `pr-comment: true` to read the comments of the pull request and write its own.
 
-`offline: true` turns off the OSV lookup and the link checks. The reports stay in your repository's code scanning, job summary and artifacts, under that repository's access rules. They quote the lines a finding is about, with the values of secrets they find masked (`AKIA…MPLE`).
+`offline: true` turns off the OSV lookup and the link checks. The reports stay in your repository's code scanning, job summary, artifacts and, with `pr-comment`, pull request comment, under that repository's access rules. They quote the lines a finding is about, with the values of secrets they find masked (`AKIA…MPLE`).
 
 ## Support
 

@@ -96,6 +96,9 @@ Map<String, Object?> reportToJson(AuditReport r) => {
             'title': res.status == RuleStatus.passed
                 ? res.meta.passTitle.en
                 : res.meta.title.en,
+            'titleAr': res.status == RuleStatus.passed
+                ? res.meta.passTitle.ar
+                : res.meta.title.ar,
             'status': res.status.name,
             'severity': res.severity.name,
             'masvs': res.meta.masvs,
