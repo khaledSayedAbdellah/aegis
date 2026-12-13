@@ -196,7 +196,8 @@ String isoDay(DateTime day) => '${day.year.toString().padLeft(4, '0')}-'
     '${day.month.toString().padLeft(2, '0')}-'
     '${day.day.toString().padLeft(2, '0')}';
 
-/// The end date and the reason of an `aegis:ignore` comment.
+/// The end date and the reason of an `aegis:ignore` comment, or of an
+/// `ignore:` entry in aegis.yaml.
 class IgnoreNote {
   const IgnoreNote({this.until, this.badDate, this.reason});
 
@@ -222,21 +223,30 @@ class IgnoreNote {
 }
 
 /// A finding hidden by an `aegis:ignore` comment that gives an end date or a
-/// reason.
+/// reason, or by an `ignore:` entry in aegis.yaml.
 class IgnoredFinding {
   const IgnoredFinding(
-      {required this.ruleId, required this.note, this.file, this.line});
+      {required this.ruleId,
+      required this.note,
+      this.file,
+      this.line,
+      this.configured = false});
   final String ruleId;
   final String? file;
   final int? line;
   final IgnoreNote note;
 
+  /// Whether aegis.yaml hides it, not a comment.
+  final bool configured;
+
+  /// Empty for a finding about the whole project.
   String get location => line == null ? file ?? '' : '$file:$line';
 
   Map<String, Object?> toJson() => {
         'ruleId': ruleId,
         if (file != null) 'file': file,
         if (line != null) 'line': line,
+        if (configured) 'configured': true,
         ...note.toJson(),
       };
 }
@@ -283,8 +293,8 @@ class Finding {
   /// on a line the change touched. It still counts in the score.
   bool outsideChange = false;
 
-  /// The `aegis:ignore` comment that no longer hides this finding, because
-  /// its end date has come or can't be read.
+  /// The `aegis:ignore` comment or `ignore:` entry that no longer hides this
+  /// finding, because its end date has come or can't be read.
   IgnoreNote? endedIgnore;
 
   String messageOf(String lang) =>
@@ -382,7 +392,7 @@ class RuleResult {
 
   final List<Finding> findings;
 
-  /// Findings hidden by inline `aegis:ignore` comments.
+  /// Findings hidden by `aegis:ignore` comments, `ignore:` or `exclude:`.
   final int suppressed;
 
   /// Those of [suppressed] whose comment gives an end date or a reason.

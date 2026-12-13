@@ -93,6 +93,8 @@ private_packages: []  # Names never sent to OSV or pub.dev. Example: [acme_*, co
 package_mirrors: []  # Hosts that mirror pub.dev or npm. Example: [artifacts.example.com]
 exclude: []  # Example: [lib/generated/**]
 rules: {}  # Example: {AEG-D07: false, AEG-C02: medium}
+# Accepted problems. Each is reported again from its date.
+ignore: []  # Example: [{rule: AEG-P07, until: 2027-03-01, reason: planned for March}]
 baseline: aegis-baseline.json  # Used when the file exists.
 
 # Release artifacts for aegis run --mode apk|aab|ipa.

@@ -190,7 +190,7 @@ String renderMarkdown(AuditReport r, {String lang = 'en'}) {
     b.writeln('## ⊘ ${t.ignoredTitle} (${r.ignored.length})');
     b.writeln();
     for (final i in r.ignored) {
-      b.writeln('- `${i.ruleId}` ${_code(i.location)} — '
+      b.writeln('- `${i.ruleId}` ${_code(t.ignoredPlace(i))} — '
           '${t.ignoredUntil(i.note)} · ${_text(t.ignoredReason(i.note))}');
     }
     b.writeln();

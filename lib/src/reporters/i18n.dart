@@ -56,6 +56,8 @@ class Strings {
   String ignoredUntil(IgnoreNote note) => note.until == null
       ? L10n(lang).ignoredNoEnd
       : L10n(lang).ignoredUntil(date: isoDay(note.until!));
+  String ignoredPlace(IgnoredFinding i) =>
+      i.location.isEmpty ? 'aegis.yaml' : i.location;
   String ignoredReason(IgnoreNote note) =>
       note.reason ?? L10n(lang).ignoredNoReason;
 

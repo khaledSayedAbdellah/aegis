@@ -567,6 +567,10 @@ exclude:
 rules:
   AEG-D07: false       # disable a rule
   AEG-C02: medium      # change a severity
+ignore:                # accepted problems, see "Exceptions" below
+  - rule: AEG-P07
+    until: 2027-03-01  # reported again from this day
+    reason: Pinning comes with the new server
 scan_packages: true    # also scan git/path dependencies (default)
 private_packages:      # names never sent to OSV or pub.dev, see below
   - com.acme.*
@@ -596,6 +600,8 @@ custom_rules:          # your own checks, see "Custom rules"
 
 `--offline` sends nothing and skips the check.
 
+### Exceptions
+
 Suppress a single finding with a comment on the same line or the line above (works in Dart, XML and Gradle files):
 
 ```dart
@@ -616,7 +622,18 @@ const devUrl = 'http://10.0.0.5/api';
 * Both are optional, work in every file `aegis:ignore` works in, and also with `aegis:ignore-file`. Comments without them hide the finding for good, as before.
 * The console, HTML and Markdown reports list these exceptions under "Accepted exceptions", the first to end first; the JSON report has them in `ignored`. The PDF has only open findings, as always.
 
-A finding about the whole project, such as `AEG-P07` (no certificate pinning), has no line to comment on: turn the rule off in `aegis.yaml` or use a baseline.
+A finding about the whole project, such as `AEG-P07` (no certificate pinning), has no line to comment on. Accept it in `aegis.yaml`:
+
+```yaml
+ignore:
+  - rule: AEG-P07
+    until: 2027-03-01
+    reason: Pinning comes with the new server
+```
+
+* An entry needs `until:`, `reason:` or both. A date that isn't one, or an unknown setting, stops aegis with exit code `2`.
+* It covers every finding of the rule, new ones too. For a rule that reports lines, such as `AEG-D02`, a comment on the line is safer.
+* Until the date, the rule counts as turned off: it is neither failed nor passed, and the reports list it under "Accepted exceptions". To turn a rule off for good, use `rules: {AEG-P07: false}`.
 
 ### Custom rules
 

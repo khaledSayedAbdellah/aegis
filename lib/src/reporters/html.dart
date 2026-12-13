@@ -118,7 +118,7 @@ String renderHtml(AuditReport r, {String lang = 'en', bool compact = false}) {
   final ignored = r.ignored.isEmpty
       ? ''
       : '<h2>⊘ ${_e(t.ignoredTitle)} (${r.ignored.length})</h2><ul>'
-          '${r.ignored.map((i) => '<li><code>${_e(i.ruleId)}</code> <code>${_e(i.location)}</code> ${_e(t.ignoredUntil(i.note))} · ${_e(t.ignoredReason(i.note))}</li>').join()}'
+          '${r.ignored.map((i) => '<li><code>${_e(i.ruleId)}</code> <code>${_e(t.ignoredPlace(i))}</code> ${_e(t.ignoredUntil(i.note))} · ${_e(t.ignoredReason(i.note))}</li>').join()}'
           '</ul><p class="muted">${_e(t.ignoredHint)}</p>';
   final baselineLine = [
     if (r.usesBaseline)

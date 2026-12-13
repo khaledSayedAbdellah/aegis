@@ -3721,11 +3721,11 @@ abstract final class En {
       value.toString() +
       "\" is not a date. Write it as until:YYYY-MM-DD.";
   static String ignoreEnded({required Object? date}) =>
-      "The aegis:ignore for this finding ended on " + date.toString() + ".";
+      "The exception for this finding ended on " + date.toString() + ".";
   static String ignoreReason({required Object? reason}) =>
       "Reason given: " + reason.toString() + "";
   static const ignoredHint =
-      "Findings hidden by aegis:ignore comments that give an end date or a reason. From its end date, a finding is reported again.";
+      "Findings hidden by aegis:ignore comments that give an end date or a reason, or by ignore: in aegis.yaml. From its end date, a finding is reported again.";
   static const ignoredNoEnd = "no end date";
   static const ignoredNoReason = "no reason given";
   static const ignoredTitle = "Accepted exceptions";
@@ -6032,11 +6032,11 @@ abstract final class Ar {
       value.toString() +
       "\" مش تاريخ. اكتبه كدا: until:YYYY-MM-DD.";
   static String ignoreEnded({required Object? date}) =>
-      "الـaegis:ignore بتاع المشكلة دي انتهى يوم " + date.toString() + ".";
+      "الاستثناء بتاع المشكلة دي انتهى يوم " + date.toString() + ".";
   static String ignoreReason({required Object? reason}) =>
       "السبب المكتوب: " + reason.toString() + "";
   static const ignoredHint =
-      "مشاكل متخبّية بـaegis:ignore مكتوب معاه تاريخ أو سبب. المشكلة بترجع تظهر من يوم التاريخ دا.";
+      "مشاكل متخبّية بـaegis:ignore مكتوب معاه تاريخ أو سبب، أو بـignore: في aegis.yaml. المشكلة بترجع تظهر من يوم التاريخ دا.";
   static const ignoredNoEnd = "من غير تاريخ نهاية";
   static const ignoredNoReason = "من غير سبب";
   static const ignoredTitle = "استثناءات مقبولة";

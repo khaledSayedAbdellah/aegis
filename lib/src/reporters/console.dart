@@ -249,7 +249,7 @@ class ConsoleReporter {
       b.writeln(_bold('${_dim('⊘')} ${t.ignoredTitle} (${r.ignored.length})'));
       b.writeln(line);
       for (final i in r.ignored) {
-        b.writeln('  ${_dim(i.ruleId)} ${_cyan(i.location)}  '
+        b.writeln('  ${_dim(i.ruleId)} ${_cyan(t.ignoredPlace(i))}  '
             '${t.ignoredUntil(i.note)} · ${t.ignoredReason(i.note)}');
       }
       b.writeln(_dim('  ${t.ignoredHint}'));

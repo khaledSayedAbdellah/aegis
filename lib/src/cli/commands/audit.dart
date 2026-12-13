@@ -499,7 +499,7 @@ final _everyRule = [
   ...runtimeSecurityRules
 ];
 
-/// `rules:` entries that change nothing: a typo, or a rule that was removed.
+/// `rules:` and `ignore:` entries that change nothing: a typo, or a rule that was removed.
 /// The audit only gets stricter without them, so they are not an error.
 List<String> _unknownRules(AegisConfig config) {
   final known = {
@@ -512,7 +512,10 @@ List<String> _unknownRules(AegisConfig config) {
       ...config.severityOverrides.keys
     })
       if (!known.contains(id))
-        'aegis.yaml: rules: there is no rule "$id"; the entry is ignored.'
+        'aegis.yaml: rules: there is no rule "$id"; the entry is ignored.',
+    for (final id in config.exceptions.keys)
+      if (!known.contains(id))
+        'aegis.yaml: ignore: there is no rule "$id"; the entry is ignored.'
   ];
 }
 

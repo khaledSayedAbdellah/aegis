@@ -449,6 +449,7 @@ void main() {
             'package_mirrors',
             'exclude',
             'rules',
+            'ignore',
             'baseline',
             'apk',
             'aab',

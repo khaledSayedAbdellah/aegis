@@ -1,4 +1,4 @@
-/// `until:` and `reason:` of an `aegis:ignore` comment.
+/// `until:` and `reason:` of an `aegis:ignore` comment or an `ignore:` entry.
 library;
 
 import 'model.dart';
@@ -42,7 +42,7 @@ final _date = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
     startsAt(end.start);
     final written =
         (end[1] ?? end[2] ?? '').replaceFirst(RegExp(r'[,;.]+$'), '');
-    until = _parseDate(written);
+    until = parseIsoDay(written);
     if (until == null) badDate = written;
     text = text.replaceRange(end.start, end.end, ' ' * (end.end - end.start));
   }
@@ -65,7 +65,7 @@ final _date = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 }
 
 /// A real `YYYY-MM-DD` day, or null: 2027-02-30 is not one.
-DateTime? _parseDate(String text) {
+DateTime? parseIsoDay(String text) {
   final m = _date.firstMatch(text);
   if (m == null) return null;
   final day = DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));

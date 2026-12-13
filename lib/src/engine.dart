@@ -144,7 +144,7 @@ class AuditReport {
   int get suppressed => results.fold(0, (s, r) => s + r.suppressed);
 
   /// Findings hidden by `aegis:ignore` comments with an end date or a reason,
-  /// the first to end first.
+  /// or by `ignore:` in aegis.yaml, the first to end first.
   List<IgnoredFinding> get ignored => [for (final r in results) ...r.ignored]
     ..sort((a, b) {
       final (x, y) = (a.note.until, b.note.until);
@@ -573,24 +573,33 @@ Future<AuditReport> runAudit(
     final overridden = cfg.severityOverrides[meta.id] != null;
     final kept = <Finding>[];
     final ignored = <IgnoredFinding>[];
+    final exceptions = cfg.exceptions[meta.id] ?? const [];
+    final exception = exceptions.where((n) => n.activeOn(day)).firstOrNull;
     var hidden = 0;
+    var configured = false;
     for (final f in check.findings) {
       if (f.file != null && cfg.isExcluded(f.file!)) {
         hidden++;
         continue;
       }
       final notes = ignoresOf(f);
-      final active = notes.where((n) => n.activeOn(day)).firstOrNull;
+      final comment = notes.where((n) => n.activeOn(day)).firstOrNull;
+      final active = comment ?? exception;
       if (active == null) {
         // A severity set in aegis.yaml is the severity of every finding.
         kept.add(findingOf(f, keepSeverity: !overridden)
-          ..endedIgnore = notes.firstOrNull);
+          ..endedIgnore = notes.firstOrNull ?? exceptions.firstOrNull);
         continue;
       }
       hidden++;
+      if (comment == null) configured = true;
       if (active.until != null || active.reason != null) {
         ignored.add(IgnoredFinding(
-            ruleId: meta.id, file: f.file, line: f.line, note: active));
+            ruleId: meta.id,
+            file: f.file,
+            line: f.line,
+            note: active,
+            configured: comment == null));
       }
     }
     // Findings with their own severity (a leaked AWS key, a Google key) set
@@ -609,7 +618,11 @@ Future<AuditReport> runAudit(
           ? RuleStatus.failed
           : check.isIncomplete
               ? RuleStatus.incomplete
-              : RuleStatus.passed,
+              // Like a rule that is turned off: "Certificate pinning is set
+              // up" would be wrong for a missing pinning that was accepted.
+              : configured
+                  ? RuleStatus.disabled
+                  : RuleStatus.passed,
       incomplete: check.isIncomplete,
       note: check.note,
       noteAr: check.noteAr,

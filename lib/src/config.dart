@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import 'ignore_comment.dart';
 import 'model.dart';
 import 'rules/custom_rules.dart';
 import 'util.dart';
@@ -17,6 +18,7 @@ class AegisConfig {
     this.failOn,
     this.minScore,
     this.disabledRules = const {},
+    this.exceptions = const {},
     this.exclude = const [],
     this.severityOverrides = const {},
     this.scanPackages = true,
@@ -56,6 +58,11 @@ class AegisConfig {
   /// Exit with code 1 when the score is below this value.
   final int? minScore;
   final Set<String> disabledRules;
+
+  /// `ignore:` — rules whose findings are hidden until a date, with the
+  /// reason, by rule id. For findings about the whole project, which have no
+  /// line for an `aegis:ignore` comment.
+  final Map<String, List<IgnoreNote>> exceptions;
   final List<String> exclude;
   final Map<String, Severity> severityOverrides;
 
@@ -225,6 +232,7 @@ class AegisConfig {
       failOn: _failOn(doc['fail_on']),
       minScore: _minScore(doc['min_score']),
       disabledRules: disabled,
+      exceptions: _exceptions(doc['ignore']),
       exclude: exclude,
       severityOverrides: overrides,
       scanPackages: _flag(doc, 'scan_packages', fallback: true),
@@ -257,6 +265,43 @@ class AegisConfig {
       customRules: CustomRuleSpec.parseAll(doc['custom_rules']),
       warnings: warnings,
     );
+  }
+
+  /// `ignore:`, a list of `{rule, until, reason}`. A mistake is an error: a
+  /// date that can't be read must not hide a problem, nor bring it back
+  /// without a word.
+  static Map<String, List<IgnoreNote>> _exceptions(Object? value) {
+    if (value == null) return const {};
+    const example = '"ignore: [{rule: AEG-P07, until: 2027-03-01, '
+        'reason: planned for March}]"';
+    Never fail(String problem) =>
+        throw FormatException('$fileName: ignore: $problem');
+    if (value is! List) fail('must be a list, e.g. $example.');
+    final out = <String, List<IgnoreNote>>{};
+    for (final entry in value) {
+      if (entry is! Map) fail('"$entry" must be a map, e.g. $example.');
+      for (final key in entry.keys) {
+        if (!const {'rule', 'until', 'reason'}.contains(key)) {
+          fail('unknown setting "$key". Use rule, until and reason.');
+        }
+      }
+      final rule = _path(entry['rule'])?.toUpperCase();
+      if (rule == null) fail('an entry has no rule, e.g. $example.');
+      final until = _path(entry['until']);
+      final reason = _path(entry['reason'])?.replaceAll(RegExp(r'\s+'), ' ');
+      if (until == null && reason == null) {
+        fail('$rule needs an until: date or a reason. To turn the rule off '
+            'for good, use "rules: {$rule: false}".');
+      }
+      final day = until == null ? null : parseIsoDay(until);
+      if (until != null && day == null) {
+        fail('$rule: until: "$until" is not a date. Write it as YYYY-MM-DD.');
+      }
+      out
+          .putIfAbsent(rule, () => [])
+          .add(IgnoreNote(until: day, reason: reason));
+    }
+    return out;
   }
 
   static const _severities = 'critical, high, medium, low or info';
@@ -350,6 +395,7 @@ class AegisConfig {
         failOn: failOn ?? this.failOn,
         minScore: minScore ?? this.minScore,
         disabledRules: disabledRules,
+        exceptions: exceptions,
         exclude: exclude,
         severityOverrides: severityOverrides,
         scanPackages: scanPackages,
@@ -383,7 +429,8 @@ class AegisConfig {
 
 /// Every key of aegis.yaml.
 const _keys = {
-  'profile', 'lang', 'fail_on', 'min_score', 'rules', 'exclude', //
+  'profile', 'lang', 'fail_on', 'min_score', 'rules', 'ignore', //
+  'exclude',
   'scan_packages', 'private_packages', 'package_mirrors', 'baseline', 'apk',
   'aab', 'ipa', 'probe_apk',
   'probe_cert_sha256', 'keep_emulators', 'ios_control_device',

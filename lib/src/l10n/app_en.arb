@@ -5168,7 +5168,7 @@
       }
     }
   },
-  "ignoreEnded": "The aegis:ignore for this finding ended on {date}.",
+  "ignoreEnded": "The exception for this finding ended on {date}.",
   "@ignoreEnded": {
     "description": "reporters: aegis:ignore with until: or reason:.",
     "placeholders": {
@@ -5199,7 +5199,7 @@
   "@ignoredTitle": {
     "description": "reporters: aegis:ignore with until: or reason:."
   },
-  "ignoredHint": "Findings hidden by aegis:ignore comments that give an end date or a reason. From its end date, a finding is reported again.",
+  "ignoredHint": "Findings hidden by aegis:ignore comments that give an end date or a reason, or by ignore: in aegis.yaml. From its end date, a finding is reported again.",
   "@ignoredHint": {
     "description": "reporters: aegis:ignore with until: or reason:."
   },
