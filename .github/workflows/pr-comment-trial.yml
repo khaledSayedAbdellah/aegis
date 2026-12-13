@@ -1,0 +1,60 @@
+# Temporary: tries pr-comment on a real pull request. Not for main.
+name: PR comment trial
+on:
+  pull_request:
+permissions:
+  contents: read
+env:
+  AEGIS_SKIP_INSTALL: '1'
+  AEGIS_COMMAND: dart run ${{ github.workspace }}/bin/aegis.dart
+jobs:
+  changed-lines:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - uses: ./action
+        continue-on-error: true
+        with:
+          path: example/vulnerable_app
+          pr-comment: true
+          changed-only: true
+          offline: true
+          upload-sarif: false
+          sarif-category: trial-changed
+          artifact-name: trial-changed
+  whole-project-arabic:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - uses: ./action
+        continue-on-error: true
+        with:
+          path: example/vulnerable_app
+          pr-comment: true
+          lang: ar
+          offline: true
+          upload-sarif: false
+          sarif-category: trial-all
+          artifact-name: trial-all
+  no-permission:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - uses: ./action
+        continue-on-error: true
+        with:
+          path: example/vulnerable_app
+          pr-comment: true
+          offline: true
+          upload-sarif: false
+          sarif-category: trial-denied
+          artifact-name: trial-denied
