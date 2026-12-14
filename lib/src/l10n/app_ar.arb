@@ -1345,5 +1345,9 @@
   "ignoredHint": "مشاكل متخبّية بـaegis:ignore مكتوب معاه تاريخ أو سبب، أو بـignore: في aegis.yaml. المشكلة بترجع تظهر من يوم التاريخ دا.",
   "ignoredUntil": "لحد {date}",
   "ignoredNoEnd": "من غير تاريخ نهاية",
-  "ignoredNoReason": "من غير سبب"
+  "ignoredNoReason": "من غير سبب",
+  "fixCommandHint": "صلّحها من الـterminal، من فولدر المشروع. هيوريك التعديل ويسألك الأول:",
+  "fixAllHint": "{count} من المشاكل دي ينفع تتصلّح تلقائي، من الـterminal في فولدر المشروع. هيوريك التعديلات ويسألك الأول:",
+  "fixCopy": "نسخ",
+  "fixCopied": "اتنسخ"
 }

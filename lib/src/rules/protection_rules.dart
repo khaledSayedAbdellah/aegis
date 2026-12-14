@@ -428,10 +428,12 @@ class ScreenProtectionRule extends Rule {
 }
 
 /// The `flutter build` commands of [script] that make a release of a mobile
-/// app, each with its line. Comments, text that only mentions the command
+/// app, each with its line and the offset in the script right after
+/// `flutter build apk`, where options can be added. Comments, text that only mentions the command
 /// (`echo`, a step's `name:`) and debug, profile and simulator builds are
 /// left out.
-List<({String command, int line})> releaseBuildCommands(ProjectFile script) {
+List<({String command, int line, int optionsAt})> releaseBuildCommands(
+    ProjectFile script) {
   final groovy = p.basename(script.path) == 'Jenkinsfile';
   final text = script.text
       .split('\n')
@@ -441,7 +443,7 @@ List<({String command, int line})> releaseBuildCommands(ProjectFile script) {
       .replaceAllMapped(
           RegExp(r'\\\r?\n'), (m) => m[0]!.replaceAll(RegExp('.|\n'), ' '));
   final build = RegExp(
-      r'flutter\s+build\s+(?:apk|appbundle|aab|ipa|ios)(?![\w-])(?:(?!&&)[^\n;|])*');
+      r'(flutter\s+build\s+(?:apk|appbundle|aab|ipa|ios)(?![\w-]))(?:(?!&&)[^\n;|])*');
   final notRelease = RegExp(
       r'\s(?:--(?:debug|profile|simulator|config-only|help)|-h)(?![\w-])');
   final onlyText =
@@ -451,7 +453,11 @@ List<({String command, int line})> releaseBuildCommands(ProjectFile script) {
     for (final m in build.allMatches(text))
       if (!notRelease.hasMatch(m[0]!) &&
           !onlyText.hasMatch(_commandBefore(text, m.start)))
-        (command: _unquoted(m[0]!), line: lineAt(script.text, m.start))
+        (
+          command: _unquoted(m[0]!),
+          line: lineAt(script.text, m.start),
+          optionsAt: m.start + m[1]!.length,
+        )
   ];
 }
 

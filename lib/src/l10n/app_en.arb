@@ -5219,5 +5219,26 @@
   "ignoredNoReason": "no reason given",
   "@ignoredNoReason": {
     "description": "reporters: aegis:ignore with until: or reason:."
+  },
+  "fixCommandHint": "Fix it from the terminal, in the project folder. It shows the change and asks first:",
+  "@fixCommandHint": {
+    "description": "html report: the command for an automatic fix."
+  },
+  "fixAllHint": "{count} of these problems can be fixed automatically, from the terminal in the project folder. It shows the changes and asks first:",
+  "@fixAllHint": {
+    "description": "html report: the command for an automatic fix.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "fixCopy": "Copy",
+  "@fixCopy": {
+    "description": "html report: the command for an automatic fix."
+  },
+  "fixCopied": "Copied",
+  "@fixCopied": {
+    "description": "html report: the command for an automatic fix."
   }
 }

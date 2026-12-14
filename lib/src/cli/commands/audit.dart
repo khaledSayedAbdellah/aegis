@@ -66,6 +66,8 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
       stdout.writeln(
           '  aegis probe                 Only the resilience probe on the configured APK, AAB or IPA.');
       stdout.writeln(
+          '  aegis fix RULE | --all      Fix a rule\'s findings, or all that can be fixed, after showing the change.');
+      stdout.writeln(
           '  aegis [project-path] [options]   Full control, for CI.\n');
       stdout.writeln(parser.usage);
     }
@@ -515,7 +517,8 @@ String _projectFile(String path) => const [
     ].firstWhere((f) => File(p.join(path, f)).existsSync(),
         orElse: () => 'aegis.yaml');
 
-final _everyRule = [
+/// Every built-in rule, whatever it reads.
+final everyRule = [
   ...allRules,
   ...apkRules,
   ...ipaRules,
@@ -529,7 +532,7 @@ final _everyRule = [
 /// The audit only gets stricter without them, so they are not an error.
 List<String> _unknownRules(AegisConfig config) {
   final known = {
-    for (final r in _everyRule) r.meta.id,
+    for (final r in everyRule) r.meta.id,
     for (final r in config.customRules) r.id,
   };
   return [
@@ -547,7 +550,7 @@ List<String> _unknownRules(AegisConfig config) {
 
 void _listRules() {
   final seen = <String>{};
-  for (final r in _everyRule) {
+  for (final r in everyRule) {
     final m = r.meta;
     if (!seen.add(m.id)) continue;
     final profiles = m.profiles.map((x) => x.name.toUpperCase()).join('/');

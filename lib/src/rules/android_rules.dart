@@ -18,7 +18,7 @@ const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
 
 /// Body of `buildTypes { release { ... } }` (Groovy or Kotlin DSL) without its
 /// comments, and the offset in [gradle] where it starts.
-({String body, int offset})? _releaseBlock(String gradle) {
+({String body, int offset})? releaseBuildType(String gradle) {
   final text = stripCComments(gradle);
   final buildTypes = findBlock(text, 'buildTypes');
   if (buildTypes == null) return null;
@@ -39,7 +39,7 @@ const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
 /// Line of the first [pattern] in the release build type, or null. The same
 /// setting may also be in a comment or in another build type.
 int? _releaseLine(String gradle, RegExp pattern) {
-  final release = _releaseBlock(gradle);
+  final release = releaseBuildType(gradle);
   final m = release == null ? null : pattern.firstMatch(release.body);
   return m == null ? null : lineAt(gradle, release!.offset + m.start);
 }
@@ -399,6 +399,10 @@ class ExportedComponentRule extends Rule {
   }
 }
 
+/// R8 turned off, in Groovy or the Kotlin DSL. Ends with the `false`.
+final minifyDisabled =
+    RegExp(r'(isMinifyEnabled\s*=\s*false|minifyEnabled\s*(=\s*)?false)');
+
 class MinifyDisabledRule extends Rule {
   const MinifyDisabledRule();
 
@@ -425,8 +429,7 @@ class MinifyDisabledRule extends Rule {
   RuleCheck check(Project project, ProfileSet profile) {
     final g = project.appGradle;
     if (g == null) return RuleCheck.notApplicable('No app build.gradle');
-    final line = _releaseLine(g.text,
-        RegExp(r'(isMinifyEnabled\s*=\s*false|minifyEnabled\s*(=\s*)?false)'));
+    final line = _releaseLine(g.text, minifyDisabled);
     if (line != null) {
       return RuleCheck([
         inFile(g.path, line,

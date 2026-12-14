@@ -1000,6 +1000,11 @@ class L10n {
       isArabic ? Ar.fileProviderPass : En.fileProviderPass;
   String get fileProviderTitle =>
       isArabic ? Ar.fileProviderTitle : En.fileProviderTitle;
+  String fixAllHint({required Object? count}) =>
+      isArabic ? Ar.fixAllHint(count: count) : En.fixAllHint(count: count);
+  String get fixCommandHint => isArabic ? Ar.fixCommandHint : En.fixCommandHint;
+  String get fixCopied => isArabic ? Ar.fixCopied : En.fixCopied;
+  String get fixCopy => isArabic ? Ar.fixCopy : En.fixCopy;
   String get i18nAegisSecurityAudit =>
       isArabic ? Ar.i18nAegisSecurityAudit : En.i18nAegisSecurityAudit;
   String get i18nApk => isArabic ? Ar.i18nApk : En.i18nApk;
@@ -3625,6 +3630,14 @@ abstract final class En {
       "Share one dedicated folder, for example `<cache-path name=\"shared\" path=\"shared/\"/>`, and copy only the files you mean to share into it.";
   static const fileProviderPass = "FileProvider paths are narrow";
   static const fileProviderTitle = "FileProvider shares too much";
+  static String fixAllHint({required Object? count}) =>
+      "" +
+      count.toString() +
+      " of these problems can be fixed automatically, from the terminal in the project folder. It shows the changes and asks first:";
+  static const fixCommandHint =
+      "Fix it from the terminal, in the project folder. It shows the change and asks first:";
+  static const fixCopied = "Copied";
+  static const fixCopy = "Copy";
   static const i18nAegisSecurityAudit = "Aegis security audit";
   static const i18nApk = "APK";
   static const i18nAppBundleAab = "App bundle (AAB)";
@@ -5935,6 +5948,14 @@ abstract final class Ar {
       "شارك فولدر واحد مخصص، زي `<cache-path name=\"shared\" path=\"shared/\"/>`، وانسخ فيه بس الملفات اللي عايز تشاركها.";
   static const fileProviderPass = "مسارات الـFileProvider محدودة";
   static const fileProviderTitle = "الـFileProvider بيشارك أكتر من اللازم";
+  static String fixAllHint({required Object? count}) =>
+      "" +
+      count.toString() +
+      " من المشاكل دي ينفع تتصلّح تلقائي، من الـterminal في فولدر المشروع. هيوريك التعديلات ويسألك الأول:";
+  static const fixCommandHint =
+      "صلّحها من الـterminal، من فولدر المشروع. هيوريك التعديل ويسألك الأول:";
+  static const fixCopied = "اتنسخ";
+  static const fixCopy = "نسخ";
   static const i18nAegisSecurityAudit = "تقرير Aegis الأمني";
   static const i18nApk = "الـ APK";
   static const i18nAppBundleAab = "الـ App Bundle (AAB)";

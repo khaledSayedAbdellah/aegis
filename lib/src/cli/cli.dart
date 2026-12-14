@@ -5,6 +5,7 @@ import 'package:args/args.dart';
 import 'arguments.dart';
 import 'commands/audit.dart';
 import 'commands/doctor.dart';
+import 'commands/fix.dart';
 import 'commands/init.dart';
 import 'commands/probe.dart';
 import 'commands/setup.dart';
@@ -35,6 +36,9 @@ Future<void> runCli(List<String> arguments) async {
   }
   if (root.command?.name == 'probe') {
     exit(await probeCommand(root.command!));
+  }
+  if (root.command?.name == 'fix') {
+    exit(await fixCommand(root.command!));
   }
   await auditCommand(root, parser);
 }

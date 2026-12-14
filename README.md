@@ -44,6 +44,7 @@ MASVS coverage: 17 of 24 controls checked automatically (71%)
 * [The resilience probe](#the-resilience-probe)
 * [Full control (CI)](#full-control-ci)
 * [Commands](#commands)
+* [Automatic fixes](#automatic-fixes)
 * [Scan the release APK or App Bundle](#scan-the-release-apk-or-app-bundle)
 * [iOS IPA audit and resilience probe](#ios-ipa-audit-and-resilience-probe)
   * [Device-independent iOS binary checks](#device-independent-ios-binary-checks)
@@ -296,6 +297,8 @@ Run `aegis --help`, or `aegis <command> --help`, for every option. Options go af
 | `aegis run --no-open` | Don't open the HTML report in the browser. |
 | `aegis run --lang ar` / `--profile banking` | Override aegis.yaml for this run. |
 | `aegis run -f console,html,pdf,md,json,sarif` | Choose the report formats (`run` defaults to `console,html,pdf`). |
+| `aegis fix AEG-A02` | Fixes one rule's findings, after showing the change and asking (see [Automatic fixes](#automatic-fixes)). |
+| `aegis fix --all` | The same for every finding that has an automatic fix. |
 | `aegis probe` | Only the resilience probe, on `apk:`/`aab:` or a path you pass (`--only root,hooking`, `--project`, `--profile`). |
 | `aegis [path] [options]` | Full control for CI: console only unless `-f`, never runs the probe. |
 | `aegis --apk app-release.apk` | CI: also audit a built APK or AAB. |
@@ -303,6 +306,32 @@ Run `aegis --help`, or `aegis <command> --help`, for every option. Options go af
 | `aegis --list-rules` | Lists every rule with its MASVS control. |
 
 Exit codes are `0` for success, `1` for findings at or above `fail_on` or a score below `min_score`, and `2` for invalid input or an incomplete audit in `--strict` mode. Reports list incomplete checks separately. An audit with zero completed rules cannot get a score of 100. Use `--strict` in CI when the audit must complete. A requested probe that was skipped or left an applicable check inconclusive fails strict mode under any MAS profile. Explicit opt-outs such as `--offline` and `--no-probe` remain available.
+
+## Automatic fixes
+
+`aegis fix` changes the settings where one answer is right for every app. It edits configuration files only, never your Dart, Kotlin or Swift code.
+
+```bash
+aegis fix AEG-A02     # the findings of one rule; several ids work too
+aegis fix --all       # everything in this table
+```
+
+| Rule | What it changes |
+|---|---|
+| `AEG-A02` | `android:allowBackup="false"` in the manifest |
+| `AEG-A03` | Removes `android:usesCleartextTraffic="true"` |
+| `AEG-A07` | Turns R8 on (`minifyEnabled`) in the release build type |
+| `AEG-P10` | Adds `--obfuscate --split-debug-info=build/symbols` to release builds in CI files and scripts |
+
+Run it in the project folder, or pass `--project`. It shows the lines that change and what can stop working because of them, and asks before it writes. Then it audits again: if a finding is still there or a new one appears, it puts the files back. Test a release build afterwards: no audit can tell whether R8 or obfuscation broke a feature.
+
+In the HTML report, each of these rules has its command and a button that copies it.
+
+It is meant for your machine: fix, test a release build, commit. Leave the audit to CI (`aegis --fail-on high`). A CI runner is deleted after the job, so a fix made there is lost unless the job opens a pull request with it, and a build from it would ship settings nobody reviewed.
+
+`--apply` writes without asking, for scripts. It refuses files that git could not bring back, because they have uncommitted changes or are not in git; `--allow-dirty` changes them too. Two fixes in a row can touch the same file, so give the rules to one command: `aegis fix AEG-A02 AEG-A03 --apply`. Without a terminal and without `--apply`, the changes are only shown.
+
+`--all` looks at the rules of your MAS profile, so `AEG-P10` needs MAS-R. Findings accepted with `aegis:ignore`, `ignore:` or `exclude:` are left alone; those in the baseline are fixed. The exit code is `0` when all was fixed, only shown, or there was nothing to fix, `1` when something you asked for was not fixed, and `2` for wrong usage.
 
 ## Scan the release APK or App Bundle
 
@@ -929,7 +958,7 @@ Without `--apk` it reads source and configuration only, so build-time values, me
 
 ## Roadmap
 
-* `--fix` for configuration findings.
+* More automatic fixes in `aegis fix`.
 * Optional AI-assisted triage (opt-in, local model support, secrets redacted before sending).
 
 ## Translation catalogs

@@ -5,6 +5,7 @@ import '../l10n/messages.g.dart';
 import 'dart:convert';
 
 import '../engine.dart';
+import '../fix/auto_fix.dart';
 import '../masvs.dart';
 import '../model.dart';
 import '../probe/probe_model.dart';
@@ -35,6 +36,40 @@ String _binaryHtml(AuditReport r, Strings t) {
   }
   return b.toString();
 }
+
+/// The command that fixes something, with a button that copies it. A page
+/// cannot run a command itself. The button only shows where the script runs.
+String _fixCommand(String hint, String command, L10n l) =>
+    '<div class="autofix"><span class="muted">${_e(hint)}</span> '
+    '<span class="cmd" dir="ltr"><code>${_e(command)}</code>'
+    '<button type="button" hidden data-copied="${_e(l.fixCopied)}">'
+    '${_e(l.fixCopy)}</button></span></div>';
+
+const _copyScript = '''
+<script>
+document.querySelectorAll('.cmd button').forEach(function (b) {
+  var code = b.previousElementSibling, label = b.textContent;
+  function done() {
+    b.textContent = b.dataset.copied;
+    setTimeout(function () { b.textContent = label; }, 1500);
+  }
+  // Where the clipboard is not allowed, the command is selected to be copied
+  // by hand.
+  function select() {
+    var r = document.createRange(), s = getSelection();
+    r.selectNodeContents(code);
+    s.removeAllRanges();
+    s.addRange(r);
+    try { if (document.execCommand('copy')) done(); } catch (e) {}
+  }
+  b.hidden = false;
+  b.onclick = function () {
+    if (!navigator.clipboard) return select();
+    navigator.clipboard.writeText(code.textContent).then(done, select);
+  };
+});
+</script>
+''';
 
 /// With [compact], only the header, the score with its category scores and
 /// the open findings (new and previously known, with their details) are
@@ -90,8 +125,22 @@ String renderHtml(AuditReport r, {String lang = 'en', bool compact = false}) {
     failed.writeln('<p><b>${_e(t.why)}:</b> ${_e(m.description.of(lang))}</p>');
     failed.writeln(
         '<p class="fix"><b>${_e(t.fix)}:</b> ${_e(m.fix.of(lang))}</p>');
+    if (!compact && autoFixes.containsKey(m.id)) {
+      failed.writeln(_fixCommand(
+          L10n(lang).fixCommandHint, 'aegis fix ${m.id}', L10n(lang)));
+    }
     failed.writeln('</details>');
   }
+
+  final fixable = compact
+      ? 0
+      : [...newFailed, ...knownOnly]
+          .where((x) => autoFixes.containsKey(x.meta.id))
+          .length;
+  final fixAll = fixable < 2
+      ? ''
+      : _fixCommand(
+          L10n(lang).fixAllHint(count: fixable), 'aegis fix --all', L10n(lang));
 
   final cats = StringBuffer();
   for (final c in r.score.categories.values) {
@@ -203,9 +252,10 @@ code{font-size:12.5px;color:var(--muted)}.fix{border-inline-start:3px solid var(
 .sev{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff}
 .sev-critical{background:#b42318}.sev-high{background:var(--bad)}.sev-medium{background:var(--warn)}.sev-low{background:var(--accent)}.sev-info{background:var(--muted)}
 ul{padding-inline-start:20px}.known{opacity:.7}.tag{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:0 6px;color:var(--muted)}.note{font-size:13px;color:var(--muted);margin-top:32px}
+.autofix{margin:10px 0}.cmd{display:inline-flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px 4px 10px;margin:4px 0}.cmd code{color:var(--fg)}.cmd button{font:inherit;font-size:12.5px;color:#fff;background:var(--accent);border:0;border-radius:6px;padding:3px 10px;cursor:pointer}
 .probe{width:100%;border-collapse:collapse;font-size:14px}.probe th,.probe td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
 @page{size:A4;margin:14mm 12mm}
-@media print{:root{--bg:#fff;--fg:#1c2330;--muted:#555f6d;--card:#fff;--line:#d0d5dd}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-size:12.5px}main{max-width:none;padding:0}.hero,.card,.probe tr,.evidence-item{break-inside:avoid}h2{break-after:avoid}.known{opacity:1}summary{cursor:auto}}
+@media print{:root{--bg:#fff;--fg:#1c2330;--muted:#555f6d;--card:#fff;--line:#d0d5dd}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-size:12.5px}main{max-width:none;padding:0}.hero,.card,.probe tr,.evidence-item{break-inside:avoid}h2{break-after:avoid}.known{opacity:1}summary{cursor:auto}.cmd button{display:none}}
 </style>
 </head>
 <body><main>
@@ -232,13 +282,13 @@ ${SecurityView(r.securityEvidence, lang, titles: {
                 }).html()}
 $incomplete'''}
 <h2>✗ ${_e(failedTitle)} (${newFailed.length})</h2>
-${newFailed.isEmpty ? '<p>${_e(emptyText)}</p>' : ''}${failed.toString()}
+${newFailed.isEmpty ? '<p>${_e(emptyText)}</p>' : ''}$fixAll${failed.toString()}
 ${compact ? '' : '''$resolved$ignored
 <h2>✓ ${_e(t.passed)} (${r.passed.length})</h2>
 <ul>$passed</ul>
 <h2>? ${_e(t.manual)}</h2>
 <ul>$manual</ul>
 <p class="note">${_e(t.disclaimer)}</p>'''}
-</main></body></html>
+</main>${fixable == 0 ? '' : _copyScript}</body></html>
 ''';
 }

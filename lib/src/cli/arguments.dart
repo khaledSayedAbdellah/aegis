@@ -179,12 +179,31 @@ ArgParser toolsParser({bool setup = false}) {
   return a;
 }
 
+ArgParser fixParser() => ArgParser()
+  ..addFlag('all',
+      negatable: false, help: 'Fix everything that has an automatic fix.')
+  ..addOption('project', defaultsTo: '.', help: 'The project to fix.')
+  ..addOption('profile',
+      abbr: 'p',
+      help:
+          "MAS profile that decides what --all looks at (default: the project's aegis.yaml, else L1).")
+  ..addFlag('apply',
+      negatable: false, help: 'Write the changes without asking.')
+  ..addFlag('allow-dirty',
+      negatable: false,
+      help:
+          'With --apply: also change files git could not bring back, because they have '
+          'uncommitted changes or are not in git.')
+  ..addFlag('color', defaultsTo: true, help: 'Colored output.')
+  ..addFlag('help', abbr: 'h', negatable: false, help: 'Show this help.');
+
 ArgParser rootParser() => auditParser()
   ..addCommand('run', auditParser(run: true))
   ..addCommand('init', initParser())
   ..addCommand('doctor', toolsParser())
   ..addCommand('setup', toolsParser(setup: true))
-  ..addCommand('probe', probeParser());
+  ..addCommand('probe', probeParser())
+  ..addCommand('fix', fixParser());
 
 ArgParser _iosOptions(ArgParser parser, {bool hide = false}) => parser
   ..addOption('ios-target',

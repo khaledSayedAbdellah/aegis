@@ -11,6 +11,20 @@ import '../util.dart';
 /// local name, such as `allowBackup`) when it has one. Null when [element] is
 /// not from [text].
 int? xmlLine(String text, XmlElement element, [String? attribute]) {
+  final tag = xmlStartTag(text, element);
+  if (tag == null) return null;
+  final (:start, :stop) = tag;
+  final at = attribute == null
+      ? null
+      : RegExp('\\s(?:[\\w.\\-]+:)?${RegExp.escape(attribute)}\\s*=')
+          .firstMatch(blankAttributeValues(text.substring(start, stop)));
+  // The match starts at the space before the name, maybe a line break.
+  return lineAt(text, start + (at == null ? 0 : at.start + 1));
+}
+
+/// Where the start tag of [element], parsed from [text], begins and ends. Null
+/// when [element] is not from [text].
+({int start, int stop})? xmlStartTag(String text, XmlElement element) {
   final index = element.document?.descendants
       .whereType<XmlElement>()
       .toList()
@@ -21,17 +35,12 @@ int? xmlLine(String text, XmlElement element, [String? attribute]) {
       .whereType<XmlStartElementEvent>()
       .elementAtOrNull(index);
   final start = tag?.start, stop = tag?.stop;
-  if (start == null || stop == null) return null;
-  final at = attribute == null
-      ? null
-      : RegExp('\\s(?:[\\w.\\-]+:)?${RegExp.escape(attribute)}\\s*=')
-          .firstMatch(_withoutValues(text.substring(start, stop)));
-  // The match starts at the space before the name, maybe a line break.
-  return lineAt(text, start + (at == null ? 0 : at.start + 1));
+  return start == null || stop == null ? null : (start: start, stop: stop);
 }
 
 /// Blanks attribute values, which can hold text that looks like an attribute.
-String _withoutValues(String tag) => tag.replaceAllMapped(
+/// The length stays, so an offset is the same place in [tag].
+String blankAttributeValues(String tag) => tag.replaceAllMapped(
     RegExp('"[^"]*"|\'[^\']*\''), (m) => m[0]!.replaceAll(RegExp(r'\S'), '_'));
 
 /// 1-based line of `<key>`[key]`</key>` in a plist's [text], or null.
