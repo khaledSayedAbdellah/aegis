@@ -18,7 +18,7 @@ Most scanners look for a RASP package in your code. aegis runs the app you ship 
 `aegis run` writes this report as HTML and PDF next to the terminal output:
 
 ```text
-🛡  Aegis security audit  ·  aegis 2.0.1
+🛡  Aegis security audit  ·  aegis 2.1.0
 ────────────────────────────────────────────────────────────────
 Project: my_bank
 MAS profile: L2+R
@@ -99,7 +99,7 @@ Other sources, when you need them:
 
 ```bash
 # A specific released version
-dart pub global activate aegis 2.0.1
+dart pub global activate aegis 2.1.0
 
 # Your local clone: every change in the clone is used right away, no reinstall
 dart pub global activate --source path ~/path/to/aegis
@@ -736,12 +736,12 @@ resources:
     type: github
     endpoint: <your GitHub service connection>
     name: khaledSayedAbdellah/aegis
-    ref: refs/tags/v2.0.1
+    ref: refs/tags/v2.1.0
 
 steps:
 - template: ci/azure-pipelines/aegis-steps.yml@aegis
   parameters:
-    aegisVersion: 2.0.1   # installed from pub.dev; keep it equal to the ref above
+    aegisVersion: 2.1.0   # installed from pub.dev; keep it equal to the ref above
     failOn: high
 ```
 
