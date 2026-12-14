@@ -1,0 +1,101 @@
+# aegis security audit — Bitbucket Pipelines.
+#
+# Copy the `definitions` block into your bitbucket-pipelines.yml and use the
+# step with `- step: *aegis`, as at the end of this file.
+#
+# What it does
+#   1. Installs aegis from pub.dev.
+#   2. Audits the project (and the APK or IPA, when given), using the
+#      project's aegis.yaml and aegis-baseline.json.
+#   3. Adds a Code Insights report to the commit: the score and the new
+#      findings, shown on the lines in the pull request. It needs no token.
+#   4. Keeps the HTML / Markdown / JSON / SARIF reports as an artifact.
+#   5. Fails the step when a new finding reaches AEGIS_FAIL_ON or the score is
+#      below AEGIS_MIN_SCORE.
+#
+# It needs aegis 2.1.0 or later. See ci/bitbucket/README.md for more.
+
+definitions:
+  steps:
+    - step: &aegis
+        name: aegis security audit
+        # Needs dart, git and curl. Use a Flutter image so that pub get can
+        # run for a Flutter app.
+        image: dart:stable
+        script:
+          # Settings. An empty value uses aegis.yaml, or turns the option off.
+          - export AEGIS_VERSION=2.1.0      # from pub.dev; empty installs the latest
+          - export AEGIS_PROJECT=.          # folder of the app
+          - export AEGIS_PROFILE=           # l1, l2, l1+r, l2+r or a preset (banking...)
+          - export AEGIS_APK=               # release APK or AAB to audit as well
+          - export AEGIS_IPA=               # release IPA to audit as well
+          - export AEGIS_LANG=en            # en or ar, for the HTML and Markdown reports
+          - export AEGIS_FAIL_ON=high       # critical, high, medium, low, or config for aegis.yaml
+          - export AEGIS_MIN_SCORE=         # fail when the score is below this
+          - export AEGIS_BASELINE=          # empty uses aegis-baseline.json in the project
+          - export AEGIS_CHANGED_ONLY=false # true: in pull requests, only findings on changed lines
+          - export AEGIS_STRICT=false       # true: fail when a check could not complete
+          - export AEGIS_OFFLINE=false      # true: skip the OSV vulnerability lookup
+          - export AEGIS_OUT=aegis-report   # folder for the reports (see artifacts below)
+          - export AEGIS_REPORT_ID=aegis    # one for each audit of the repository
+          - |
+            # The repository can belong to another user than the image's.
+            git config --global --add safe.directory "$BITBUCKET_CLONE_DIR" || true
+
+            dart pub global activate aegis $AEGIS_VERSION
+
+            set -- "$AEGIS_PROJECT" --format console,html,md,json,sarif,bitbucket --output "$AEGIS_OUT/aegis" --lang "$AEGIS_LANG" --no-color
+            if [ -n "$AEGIS_PROFILE" ]; then set -- "$@" --profile "$AEGIS_PROFILE"; fi
+            if [ -n "$AEGIS_APK" ]; then set -- "$@" --apk "$AEGIS_APK"; fi
+            if [ -n "$AEGIS_IPA" ]; then set -- "$@" --ipa "$AEGIS_IPA"; fi
+            if [ "$AEGIS_FAIL_ON" != config ]; then set -- "$@" --fail-on "$AEGIS_FAIL_ON"; fi
+            if [ -n "$AEGIS_MIN_SCORE" ]; then set -- "$@" --min-score "$AEGIS_MIN_SCORE"; fi
+            if [ -n "$AEGIS_BASELINE" ]; then set -- "$@" --baseline "$AEGIS_BASELINE"; fi
+            if [ "$AEGIS_STRICT" = true ]; then set -- "$@" --strict; fi
+            if [ "$AEGIS_OFFLINE" = true ]; then set -- "$@" --offline; fi
+            if [ "$AEGIS_CHANGED_ONLY" = true ]; then
+              base="${BITBUCKET_PR_DESTINATION_COMMIT:-}"
+              if [ -n "$base" ]; then
+                # Bitbucket clones only the last commits.
+                git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --unshallow || git fetch --quiet origin "$base" || true
+                set -- "$@" --changed-since "$base"
+              else
+                echo "AEGIS_CHANGED_ONLY works in pull request pipelines; this run lists every finding."
+              fi
+            fi
+
+            code=0
+            dart pub global run aegis "$@" || code=$?
+
+            # Pipelines signs requests sent through this proxy.
+            send() {
+              curl --silent --show-error --fail --output /dev/null --proxy http://localhost:29418 \
+                --header 'Content-Type: application/json' --request "$1" --data-binary "@$2" "$3"
+            }
+            report="http://api.bitbucket.org/2.0/repositories/$BITBUCKET_REPO_FULL_NAME/commit/$BITBUCKET_COMMIT/reports/$AEGIS_REPORT_ID"
+            if [ -f "$AEGIS_OUT/aegis.bitbucket-report.json" ]; then
+              # A step that runs again must not keep annotations that are gone.
+              curl --silent --output /dev/null --proxy http://localhost:29418 --request DELETE "$report" || true
+              if ! send PUT "$AEGIS_OUT/aegis.bitbucket-report.json" "$report"; then
+                echo "The Code Insights report was not sent. The reports are in the artifact."
+              elif [ "$(cat "$AEGIS_OUT/aegis.bitbucket-annotations.json")" != "[]" ]; then
+                send POST "$AEGIS_OUT/aegis.bitbucket-annotations.json" "$report/annotations" ||
+                  echo "The annotations were not sent. The reports are in the artifact."
+              fi
+            fi
+            exit "$code"
+        artifacts:
+          upload:
+            - name: aegis-report
+              type: scoped
+              paths:
+                - aegis-report/**
+              capture-on: always
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *aegis
+  branches:
+    main:
+      - step: *aegis

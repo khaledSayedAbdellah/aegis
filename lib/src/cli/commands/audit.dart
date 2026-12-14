@@ -8,6 +8,9 @@ import 'package:path/path.dart' as p;
 import '../../l10n/messages.g.dart';
 import '../../probe/ios_target.dart';
 import '../../probe/messages.dart';
+import '../../ci_path.dart';
+import '../../reporters/bitbucket.dart';
+import '../../reporters/gitlab.dart';
 import '../../reporters/pdf.dart';
 import '../../rules/ipa_rules.dart';
 import '../../rules/registry.dart' show extendedRules;
@@ -415,6 +418,18 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   if (formats.contains('sarif')) write('sarif', renderSarif(report));
   if (formats.contains('md')) write('md', renderMarkdown(report, lang: lang));
   if (formats.contains('html')) write('html', renderHtml(report, lang: lang));
+  if (formats.contains('gitlab')) {
+    write(
+        'gitlab.json',
+        renderGitlab(report,
+            prefix: repositoryPrefix(path), projectFile: _projectFile(path)));
+  }
+  if (formats.contains('bitbucket')) {
+    write('bitbucket-report.json',
+        renderBitbucketReport(report, failing: failing));
+    write('bitbucket-annotations.json',
+        renderBitbucketAnnotations(report, prefix: repositoryPrefix(path)));
+  }
   if (formats.contains('pdf')) {
     final reportMode = mode ??
         (ipaPath != null
@@ -488,6 +503,17 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   }
   exit(code);
 }
+
+/// The file that stands for the whole project where a report needs one.
+String _projectFile(String path) => const [
+      'pubspec.yaml',
+      'package.json',
+      'settings.gradle.kts',
+      'settings.gradle',
+      'Podfile',
+      'README.md',
+    ].firstWhere((f) => File(p.join(path, f)).existsSync(),
+        orElse: () => 'aegis.yaml');
 
 final _everyRule = [
   ...allRules,

@@ -3,6 +3,9 @@
 * `aegis:ignore` comments can say when they end and why they are there: `// aegis:ignore AEG-D02 until:2027-03-01 reason:"ticket 412"`. From that day the finding is reported again, counts for `--fail-on`, and the report says that its exception ended. A date that can't be read hides nothing. The reports list these exceptions, and the JSON report has them in `ignored`. Comments without `until:` or `reason:` work as before.
 * `ignore:` in `aegis.yaml` does the same for findings about the whole project, which have no line for a comment, such as `AEG-P07` (no certificate pinning): `ignore: [{rule: AEG-P07, until: 2027-03-01, reason: planned}]`. Until the date the rule counts as turned off and the reports list it; a date that isn't one is an error. `aegis init` writes the new key.
 * GitHub Action: `pr-comment: true` writes the score and the findings as one comment on the pull request and updates it on every push. It is off by default and needs `pull-requests: write`; without it, or on a pull request from a fork, the job gets a warning and goes on.
+* GitLab, Bitbucket and Codemagic: ready-made files in [`ci/`](ci/) with the settings of the Azure Pipelines template. GitLab shows the findings in the merge request's Code Quality report, Bitbucket in a Code Insights report with annotations on the lines. They have not run on the services themselves yet.
+* Two report formats for them: `-f gitlab` and `-f bitbucket`.
+* `AEG-P10` (release builds without `--obfuscate`) also reads `bitbucket-pipelines.yml`.
 * The JSON report has the Arabic title of each rule in `titleAr`.
 * Dart API: `AegisConfig.exceptions` is new. `runAudit` takes `today`, the day end dates are compared with. `AuditReport.ignored`, `RuleResult.ignored`, `Finding.endedIgnore`, `IgnoredFinding` and `IgnoreNote` are new.
 

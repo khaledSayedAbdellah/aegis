@@ -1,0 +1,140 @@
+# aegis security audit — GitLab CI/CD template.
+#
+# What it does
+#   1. Installs aegis from pub.dev.
+#   2. Audits the project (and the APK or IPA, when given), using the
+#      project's aegis.yaml and aegis-baseline.json.
+#   3. Shows the new findings in the merge request as a Code Quality report,
+#      and keeps the HTML / Markdown / JSON / SARIF reports as an artifact.
+#   4. Fails the job when a new finding reaches fail-on or the score is below
+#      min-score.
+#
+# Use it in .gitlab-ci.yml (GitLab 17 or later):
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/v2.1.0/ci/gitlab/aegis.yml
+#       inputs:
+#         version: 2.1.0   # from pub.dev; keep it equal to the tag above
+#         fail-on: high
+#
+# Or copy this file into your repository and use `- local: <path>`.
+#
+# It needs aegis 2.1.0 or later. See ci/gitlab/README.md for more.
+
+spec:
+  inputs:
+    project-dir:
+      description: Folder of the app, relative to the repository.
+      default: .
+    version:
+      description: aegis version from pub.dev, e.g. 2.1.0. Empty installs the latest.
+      default: ''
+    profile:
+      description: l1, l2, l1+r, l2+r or a preset (banking...). Empty uses aegis.yaml.
+      default: ''
+    apk:
+      description: Release APK or AAB to audit as well, relative to the repository.
+      default: ''
+    ipa:
+      description: Release IPA to audit as well, relative to the repository.
+      default: ''
+    lang:
+      description: Language of the HTML and Markdown reports.
+      options: [en, ar]
+      default: en
+    fail-on:
+      description: Fail on new findings at or above this severity. config uses fail_on from aegis.yaml.
+      options: [critical, high, medium, low, config]
+      default: high
+    min-score:
+      description: Fail when the score is below this. Empty uses aegis.yaml.
+      default: ''
+    baseline:
+      description: Baseline file. Empty uses aegis-baseline.json in the project, if any.
+      default: ''
+    changed-only:
+      description: In merge requests, list and fail on only the findings on changed lines.
+      type: boolean
+      default: false
+    strict:
+      description: Fail when an applicable check could not complete.
+      type: boolean
+      default: false
+    offline:
+      description: Skip the OSV vulnerability lookup.
+      type: boolean
+      default: false
+    job-name:
+      description: Name of the job. Must be unique when the file is included more than once.
+      default: aegis
+    stage:
+      description: Stage of the job.
+      default: test
+    image:
+      description: Docker image with dart and git. Use a Flutter image so that pub get can run for a Flutter app.
+      default: dart:stable
+    output-dir:
+      description: Folder for the reports, relative to the repository. Must be unique when the file is included more than once.
+      default: aegis-report
+    allow-failure:
+      description: Report only. A failing audit does not fail the pipeline.
+      type: boolean
+      default: false
+---
+"$[[ inputs.job-name ]]":
+  stage: $[[ inputs.stage ]]
+  image: $[[ inputs.image ]]
+  allow_failure: $[[ inputs.allow-failure ]]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # GitLab compares a merge request with the report of its target branch.
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    AEGIS_PROJECT: "$[[ inputs.project-dir ]]"
+    AEGIS_VERSION: "$[[ inputs.version ]]"
+    AEGIS_PROFILE: "$[[ inputs.profile ]]"
+    AEGIS_APK: "$[[ inputs.apk ]]"
+    AEGIS_IPA: "$[[ inputs.ipa ]]"
+    AEGIS_LANG: "$[[ inputs.lang ]]"
+    AEGIS_FAIL_ON: "$[[ inputs.fail-on ]]"
+    AEGIS_MIN_SCORE: "$[[ inputs.min-score ]]"
+    AEGIS_BASELINE: "$[[ inputs.baseline ]]"
+    AEGIS_CHANGED_ONLY: "$[[ inputs.changed-only ]]"
+    AEGIS_STRICT: "$[[ inputs.strict ]]"
+    AEGIS_OFFLINE: "$[[ inputs.offline ]]"
+    AEGIS_OUT: "$[[ inputs.output-dir ]]"
+  script:
+    - |
+      # The repository can belong to another user than the image's.
+      git config --global --add safe.directory "$CI_PROJECT_DIR" || true
+
+      dart pub global activate aegis $AEGIS_VERSION
+
+      set -- "$AEGIS_PROJECT" --format console,html,md,json,sarif,gitlab --output "$AEGIS_OUT/aegis" --lang "$AEGIS_LANG" --no-color
+      if [ -n "$AEGIS_PROFILE" ]; then set -- "$@" --profile "$AEGIS_PROFILE"; fi
+      if [ -n "$AEGIS_APK" ]; then set -- "$@" --apk "$AEGIS_APK"; fi
+      if [ -n "$AEGIS_IPA" ]; then set -- "$@" --ipa "$AEGIS_IPA"; fi
+      if [ "$AEGIS_FAIL_ON" != config ]; then set -- "$@" --fail-on "$AEGIS_FAIL_ON"; fi
+      if [ -n "$AEGIS_MIN_SCORE" ]; then set -- "$@" --min-score "$AEGIS_MIN_SCORE"; fi
+      if [ -n "$AEGIS_BASELINE" ]; then set -- "$@" --baseline "$AEGIS_BASELINE"; fi
+      if [ "$AEGIS_STRICT" = true ]; then set -- "$@" --strict; fi
+      if [ "$AEGIS_OFFLINE" = true ]; then set -- "$@" --offline; fi
+      if [ "$AEGIS_CHANGED_ONLY" = true ]; then
+        base="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}"
+        if [ -n "$base" ]; then
+          # GitLab clones only the last commits.
+          git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --unshallow || git fetch --quiet origin "$base" || true
+          set -- "$@" --changed-since "$base"
+        else
+          echo "changed-only works in merge request pipelines; this run lists every finding."
+        fi
+      fi
+
+      dart pub global run aegis "$@"
+  artifacts:
+    when: always
+    expose_as: aegis security audit
+    paths:
+      - $[[ inputs.output-dir ]]/
+    reports:
+      codequality: $[[ inputs.output-dir ]]/aegis.gitlab.json

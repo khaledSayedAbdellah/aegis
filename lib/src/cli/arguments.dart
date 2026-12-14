@@ -7,7 +7,9 @@ const reportFormats = [
   'html',
   'pdf',
   'sarif',
-  'azure'
+  'azure',
+  'gitlab',
+  'bitbucket',
 ];
 
 const auditModes = ['code', 'apk', 'aab', 'ipa'];
@@ -38,7 +40,9 @@ ArgParser auditParser({bool run = false}) => _iosOptions(
           help:
               'Output formats (comma separated). "pdf" writes the score and open findings to <mode>-<profile>-<date>.pdf '
               'next to the other reports, printed with Chrome, Edge or Chromium (or the browser in AEGIS_BROWSER). '
-              '"azure" prints Azure Pipelines annotations for new findings.')
+              '"azure" prints Azure Pipelines annotations for new findings. '
+              '"gitlab" writes a Code Quality report to <output>.gitlab.json. '
+              '"bitbucket" writes a Code Insights report to <output>.bitbucket-report.json and <output>.bitbucket-annotations.json.')
       ..addOption('output',
           abbr: 'o',
           defaultsTo: run ? 'build/aegis-report' : 'aegis-report',

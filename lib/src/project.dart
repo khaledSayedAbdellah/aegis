@@ -738,6 +738,7 @@ class Project {
       'bitrise.yml',
       'azure-pipelines.yml',
       '.gitlab-ci.yml',
+      'bitbucket-pipelines.yml',
       'Jenkinsfile',
       'Makefile',
       'melos.yaml',

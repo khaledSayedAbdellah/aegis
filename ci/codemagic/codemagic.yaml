@@ -1,0 +1,79 @@
+# aegis security audit — Codemagic.
+#
+# Copy the `definitions` block into your codemagic.yaml, then either use the
+# `aegis` workflow below, or add the script to a workflow that builds a
+# release, after the build (see ci/codemagic/README.md).
+#
+# What it does
+#   1. Installs aegis from pub.dev.
+#   2. Audits the project (and the APK or IPA, when given), using the
+#      project's aegis.yaml and aegis-baseline.json.
+#   3. Fails the build when a new finding reaches AEGIS_FAIL_ON or the score is
+#      below AEGIS_MIN_SCORE.
+#   4. Keeps the HTML / Markdown / JSON / SARIF reports as artifacts.
+
+definitions:
+  # Settings. Codemagic takes no empty values: leave out what you don't need,
+  # and aegis.yaml applies.
+  aegis_vars: &aegis_vars
+    AEGIS_VERSION: '2.1.0'          # from pub.dev; without it, the latest
+    AEGIS_FAIL_ON: high             # critical, high, medium, low, or config for aegis.yaml
+    # AEGIS_PROJECT: apps/shop      # folder of the app, if not the repository's root
+    # AEGIS_PROFILE: l2             # l1, l2, l1+r, l2+r or a preset (banking...)
+    # AEGIS_APK: build/app/outputs/flutter-apk/app-release.apk   # APK or AAB to audit as well
+    # AEGIS_IPA: build/ios/ipa/app.ipa                           # IPA to audit as well
+    # AEGIS_LANG: ar                # language of the HTML and Markdown reports; en without it
+    # AEGIS_MIN_SCORE: 70           # fail when the score is below this
+    # AEGIS_BASELINE: baseline.json # without it, aegis-baseline.json in the project
+    # AEGIS_CHANGED_ONLY: 'true'    # in pull requests, only findings on changed lines
+    # AEGIS_STRICT: 'true'          # fail when a check could not complete
+    # AEGIS_OFFLINE: 'true'         # skip the OSV vulnerability lookup
+    # AEGIS_OUT: reports            # folder for the reports; aegis-report without it
+  aegis_script: &aegis_script
+    name: aegis security audit
+    script: |
+      #!/bin/sh
+      set -e
+      dart pub global activate aegis $AEGIS_VERSION
+
+      set -- "${AEGIS_PROJECT:-.}" --format console,html,md,json,sarif --output "${AEGIS_OUT:-aegis-report}/aegis" --lang "${AEGIS_LANG:-en}" --no-color
+      if [ -n "$AEGIS_PROFILE" ]; then set -- "$@" --profile "$AEGIS_PROFILE"; fi
+      if [ -n "$AEGIS_APK" ]; then set -- "$@" --apk "$AEGIS_APK"; fi
+      if [ -n "$AEGIS_IPA" ]; then set -- "$@" --ipa "$AEGIS_IPA"; fi
+      if [ "${AEGIS_FAIL_ON:-high}" != config ]; then set -- "$@" --fail-on "${AEGIS_FAIL_ON:-high}"; fi
+      if [ -n "$AEGIS_MIN_SCORE" ]; then set -- "$@" --min-score "$AEGIS_MIN_SCORE"; fi
+      if [ -n "$AEGIS_BASELINE" ]; then set -- "$@" --baseline "$AEGIS_BASELINE"; fi
+      if [ "$AEGIS_STRICT" = true ]; then set -- "$@" --strict; fi
+      if [ "$AEGIS_OFFLINE" = true ]; then set -- "$@" --offline; fi
+      if [ "$AEGIS_CHANGED_ONLY" = true ]; then
+        target="${CM_PULL_REQUEST_DEST:-}"
+        if [ -n "$target" ]; then
+          git fetch --quiet origin "+refs/heads/$target:refs/remotes/origin/$target" || true
+          set -- "$@" --changed-since "origin/$target"
+        else
+          echo "AEGIS_CHANGED_ONLY works in pull request builds; this run lists every finding."
+        fi
+      fi
+
+      dart pub global run aegis "$@"
+
+workflows:
+  aegis:
+    name: aegis security audit
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      flutter: stable
+      vars: *aegis_vars
+    triggering:
+      events:
+        - pull_request
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: false   # the branch a pull request goes to
+    scripts:
+      - *aegis_script
+    artifacts:
+      - aegis-report/**

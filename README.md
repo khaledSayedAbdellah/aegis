@@ -58,6 +58,7 @@ MASVS coverage: 17 of 24 controls checked automatically (71%)
 * [CI](#ci)
   * [GitHub Actions](#github-actions)
   * [Azure Pipelines](#azure-pipelines)
+  * [GitLab, Bitbucket and Codemagic](#gitlab-bitbucket-and-codemagic)
 * [Rules](#rules)
 * [Development: run from source and run the tests](#development-run-from-source-and-run-the-tests)
 * [Use from Dart](#use-from-dart)
@@ -275,7 +276,7 @@ aegis --profile banking --lang ar      # banking app, Arabic report
 aegis -f console,html,sarif -o build/aegis
 ```
 
-`-f/--format` picks the outputs: `console` (the terminal), `html` (a page to open in a browser), `pdf`, `md`, `json`, `sarif` (code-scanning dashboards) and `azure` (Azure Pipelines annotations). `-o/--output` is the file name without extension (default `aegis-report`). `-v/--verbose` lists every finding in the console instead of the first five per rule, and the rules that did not apply, and `--no-color` turns off colors (they are also off when the output isn't a terminal).
+`-f/--format` picks the outputs: `console` (the terminal), `html` (a page to open in a browser), `pdf`, `md`, `json`, `sarif` (code-scanning dashboards), `azure` (Azure Pipelines annotations), `gitlab` (a GitLab Code Quality report, `<output>.gitlab.json`) and `bitbucket` (a Bitbucket Code Insights report, `<output>.bitbucket-report.json` and `<output>.bitbucket-annotations.json`). `-o/--output` is the file name without extension (default `aegis-report`). `-v/--verbose` lists every finding in the console instead of the first five per rule, and the rules that did not apply, and `--no-color` turns off colors (they are also off when the output isn't a terminal).
 
 **PDF report.** `pdf` (on by default for `aegis run`) writes a short version of the report to `<mode>-<profile>-<date>.pdf` in the same folder, for example `code-L1-2026-11-12.pdf`. It has the score with its category scores and the open findings only: the new ones and, with a baseline, the ones already known, each with its locations, why it matters and how to fix it. Coverage, probe results, passed checks and manual checks are in the HTML report. A second audit on the same day with the same mode and profile replaces it. aegis prints it with Chrome, Edge, Chromium or Brave in headless mode; set `AEGIS_BROWSER` (or `CHROME_PATH`) to use another Chromium-based browser. Without one, the other reports are still written and aegis says why the PDF was skipped.
 
@@ -748,6 +749,29 @@ No GitHub service connection? Copy `aegis-steps.yml` into your repository and us
 
 See [ci/azure-pipelines/README.md](ci/azure-pipelines/README.md) for all parameters and a full example. `-f azure` prints the same annotations from any script.
 
+### GitLab, Bitbucket and Codemagic
+
+Ready-made files for aegis 2.1.0 and later, with the same settings:
+
+| Service | How | Findings in the merge or pull request |
+|---|---|---|
+| [GitLab](ci/gitlab/README.md) | `include` the template | Code Quality report, on every tier |
+| [Bitbucket](ci/bitbucket/README.md) | Copy the step | Code Insights report and annotations on the lines, with no token |
+| [Codemagic](ci/codemagic/README.md) | Copy the workflow or the script | None: Codemagic shows only whether the build passed |
+
+In GitLab:
+
+```yaml
+include:
+  - remote: https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/v2.1.0/ci/gitlab/aegis.yml
+    inputs:
+      version: 2.1.0   # from pub.dev; keep it equal to the tag above
+      fail-on: high
+```
+
+They are tested with every change to aegis and checked against each service's schema, but have not run on the services themselves yet.
+
+
 ## Rules
 
 Run `aegis --list-rules` for the full list. [MASWE coverage](doc/maswe-coverage.md) lists every OWASP MASWE weakness with the rules that check it, and the ones aegis doesn't check yet.
@@ -857,7 +881,7 @@ The tests need no network, emulator or Android tools: the CLI tests run `bin/aeg
 
 **OpenSSL support table.** `openSslSupport` in `lib/src/rules/native_library_rules.dart` holds the supported OpenSSL branches and their end dates. A test fails six months after `openSslTableRead`: re-read [the release strategy](https://openssl-library.org/policies/releasestrat/) and update both.
 
-**Releasing.** Set the new version in `pubspec.yaml` and `lib/src/version.dart`, and where it is pinned in this README, the issue templates and `ci/azure-pipelines/`; add its section to `CHANGELOG.md`, merge to `main`, then push a tag with the same version:
+**Releasing.** Set the new version in `pubspec.yaml` and `lib/src/version.dart`, and where it is pinned in this README, the issue templates and `ci/` (a test fails when a version there is older); add its section to `CHANGELOG.md`, merge to `main`, then push a tag with the same version:
 
 ```bash
 git tag vX.Y.Z && git push origin vX.Y.Z   # X.Y.Z: the version in pubspec.yaml
