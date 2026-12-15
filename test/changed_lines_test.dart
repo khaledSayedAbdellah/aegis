@@ -130,10 +130,18 @@ Future<void> g(db, String c) => db.rawQuery('SELECT * FROM t WHERE c = \$c');
     expect(renderMarkdown(r),
         contains('only findings on lines changed since `HEAD`'));
     final sarif = jsonDecode(renderSarif(r)) as Map;
+    final uris = [
+      for (final x in sarif['runs'][0]['results'] as List)
+        if (x['ruleId'] == 'AEG-D11')
+          x['locations'][0]['physicalLocation']['artifactLocation']['uri']
+              as String
+    ];
+    // A URI: the space and the Arabic letters are encoded.
+    expect(uris, contains(Uri(path: 'lib/صفحة جديدة.dart').toString()));
     final lines = [
       for (final x in sarif['runs'][0]['results'] as List)
         if (x['ruleId'] == 'AEG-D11')
-          '${x['locations'][0]['physicalLocation']['artifactLocation']['uri']}:'
+          '${Uri.decodeComponent(x['locations'][0]['physicalLocation']['artifactLocation']['uri'] as String)}:'
               '${x['locations'][0]['physicalLocation']['region']['startLine']}'
     ];
     expect(

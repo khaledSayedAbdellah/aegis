@@ -427,7 +427,9 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   }
 
   if (formats.contains('json')) write('json', renderJson(report));
-  if (formats.contains('sarif')) write('sarif', renderSarif(report));
+  if (formats.contains('sarif')) {
+    write('sarif', renderSarif(report, projectFile: _projectFile(path)));
+  }
   if (formats.contains('md')) write('md', renderMarkdown(report, lang: lang));
   if (formats.contains('html')) write('html', renderHtml(report, lang: lang));
   if (formats.contains('gitlab')) {

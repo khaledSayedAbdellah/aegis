@@ -6,7 +6,9 @@ Usage: report.py <aegis.json> <aegis.sarif> <project path> <annotate: true|false
 
 import json
 import os
+import posixpath
 import sys
+from urllib.parse import quote
 
 LEVELS = {"critical": "error", "high": "error", "medium": "warning", "low": "notice"}
 MAX_ANNOTATIONS = 50
@@ -98,9 +100,11 @@ def relocate_sarif(sarif_file, project):
         for result in run.get("results", []):
             for location in result.get("locations", []):
                 artifact = location.get("physicalLocation", {}).get("artifactLocation", {})
-                path = in_repository(project, artifact.get("uri"))
-                if path:
-                    artifact["uri"] = path
+                uri = artifact.get("uri")
+                if in_repository(project, uri):
+                    # aegis writes the URI encoded, so the folder is too.
+                    folder = quote(os.path.normpath(project).replace(os.sep, "/"), safe="/")
+                    artifact["uri"] = posixpath.normpath(posixpath.join(folder, uri))
     with open(sarif_file, "w", encoding="utf-8") as f:
         json.dump(sarif, f, indent=2)
 

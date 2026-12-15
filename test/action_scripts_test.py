@@ -126,6 +126,9 @@ class ReportTests(unittest.TestCase):
                 ('apps/one', 'lib/a.dart', 'apps/one/lib/a.dart'),
                 ('.', 'lib/a.dart', 'lib/a.dart'),
                 ('apps/one', 'app.apk!/x', 'app.apk!/x'),
+                # aegis writes the URI encoded; the folder must be too.
+                ('my apps/one', 'lib/a%20b.dart', 'my%20apps/one/lib/a%20b.dart'),
+                ('تطبيق', 'lib/a.dart', '%D8%AA%D8%B7%D8%A8%D9%8A%D9%82/lib/a.dart'),
             ]:
                 path.write_text(json.dumps(sarif(uri)))
                 report.relocate_sarif(str(path), project)

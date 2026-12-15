@@ -11,6 +11,7 @@
 * CLI: `--fail-on` takes `info`, and `none` to turn off `fail_on:` of `aegis.yaml` for one run; `--min-score none` does the same for `min_score:`. `--min-score` outside 0 to 100 is a usage error (exit code `2`), as in `aegis.yaml`; `150` used to fail every audit and `-5` none. Two project paths, `aegis app1 app2`, are a usage error too: only the first was audited, and the exit code said all was well.
 * A report or baseline path that can't be written (`-o /dev/null/x`, a folder without permission) stops aegis with "Could not write ..." and exit code `2`, instead of a stack trace and exit code `255`. A PDF that can't be written is skipped with a warning, as before when no browser is found.
 * Arabic HTML and PDF reports: code snippets, paths and rule ids read left to right. In the right-to-left page a line such as `const url = 'http://...';` showed with its `;` at the start. Arabic text in a snippet, such as the probe's evidence, stays right to left.
+* SARIF: a path is written as a URI, with spaces and Arabic letters encoded (`lib/my%20file.dart`), as the SARIF format requires and CodeQL writes it. A place inside an APK, AAB or IPA (`app.apk!/lib/...`) or a package is given in the message, on a file of the project, as in the GitLab report; findings without a file use that file too, `settings.gradle` or `package.json` where there is no `pubspec.yaml`. The GitHub Action encodes the folder of a project in a subfolder the same way. `renderSarif` takes `projectFile`.
 
 ## 2.1.0
 

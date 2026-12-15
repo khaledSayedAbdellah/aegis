@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 
 import '../baseline.dart';
+import '../ci_path.dart';
 import '../engine.dart';
 import '../model.dart';
 import '../probe/probe_model.dart';
@@ -138,7 +139,11 @@ String _sarifLevel(Severity s) {
 }
 
 /// SARIF 2.1.0 for GitHub code scanning and other CI dashboards.
-String renderSarif(AuditReport r) {
+///
+/// Code scanning needs a file of the repository for every result:
+/// [projectFile] stands for findings about the whole project or inside an
+/// artifact (`app.apk!/...`), whose place is then given in the message.
+String renderSarif(AuditReport r, {String projectFile = 'pubspec.yaml'}) {
   final rules = r.results.where((x) => x.status == RuleStatus.failed).toList();
   // The baseline's fingerprint is the same for equal messages in one file,
   // and code scanning keeps one alert per fingerprint. The second and later
@@ -193,9 +198,12 @@ String renderSarif(AuditReport r) {
                   'ruleId': res.meta.id,
                   'level': _sarifLevel(res.severityOf(f)),
                   'message': {
-                    'text': [f.message, const Strings('en').endedIgnore(f)]
-                        .nonNulls
-                        .join(' ')
+                    'text': [
+                      f.message,
+                      if (!isRepositoryFile(f.file) && f.location.isNotEmpty)
+                        '(${f.location})',
+                      const Strings('en').endedIgnore(f)
+                    ].nonNulls.join(' ')
                   },
                   'partialFingerprints': {'aegis/v1': prints[f]},
                   if (r.usesBaseline)
@@ -203,8 +211,16 @@ String renderSarif(AuditReport r) {
                   'locations': [
                     {
                       'physicalLocation': {
-                        'artifactLocation': {'uri': f.file ?? 'pubspec.yaml'},
-                        if (f.line != null) 'region': {'startLine': f.line},
+                        'artifactLocation': {
+                          // A URI: a space or an Arabic letter is encoded.
+                          'uri': Uri(
+                                  path: isRepositoryFile(f.file)
+                                      ? f.file
+                                      : projectFile)
+                              .toString()
+                        },
+                        if (isRepositoryFile(f.file) && f.line != null)
+                          'region': {'startLine': f.line},
                       }
                     }
                   ],
