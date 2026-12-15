@@ -96,6 +96,9 @@ rules: {}  # Example: {AEG-D07: false, AEG-C02: medium}
 # Accepted problems. Each is reported again from its date.
 ignore: []  # Example: [{rule: AEG-P07, until: 2027-03-01, reason: planned for March}]
 baseline: aegis-baseline.json  # Used when the file exists.
+# true also writes a short report for a client or a reviewer with every audit:
+# client-<mode>-<profile>-<date>.pdf, or .html without Chrome or Edge.
+client_report: false
 
 # Release artifacts for aegis run --mode apk|aab|ipa.
 apk: <path-to-file>

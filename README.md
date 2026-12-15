@@ -281,6 +281,8 @@ aegis -f console,html,sarif -o build/aegis
 
 **PDF report.** `pdf` (on by default for `aegis run`) writes a short version of the report to `<mode>-<profile>-<date>.pdf` in the same folder, for example `code-L1-2026-11-12.pdf`. It has the score with its category scores and the open findings only: the new ones and, with a baseline, the ones already known, each with its locations, why it matters and how to fix it. Coverage, probe results, passed checks and manual checks are in the HTML report. A second audit on the same day with the same mode and profile replaces it. aegis prints it with Chrome, Edge, Chromium or Brave in headless mode; set `AEGIS_BROWSER` (or `CHROME_PATH`) to use another Chromium-based browser. Without one, the other reports are still written and aegis says why the PDF was skipped.
 
+**Client report.** `client_report: true` in `aegis.yaml` also writes, with every audit, a short report for a client or a reviewer, for example before a penetration test: `client-<mode>-<profile>-<date>.pdf` in the folder of the other reports, in the language of the reports. It says what was audited, that it is not a security certificate, the score, the result for each MASVS control, every open problem with its places, the accepted exceptions with their reason and end date, how many findings are hidden without a reason, the checks turned off, and what was not checked: incomplete checks, controls no check covers, and what a person has to review. It has no code snippets, so no secret can end up in it. Without a browser it is written as HTML, and aegis says why. It is off by default; `aegis init` writes `client_report: false`. The GitHub Action uploads it with the other reports.
+
 ## Commands
 
 Run `aegis --help`, or `aegis <command> --help`, for every option. Options go after the command: `aegis run --fail-on high`.
@@ -612,6 +614,7 @@ aab: build/app/outputs/bundle/release/app-release.aab       # for aegis run --mo
 # probe_apk: dist/app-release.apks                        # signed .apk, .apks, or APK directory for an AAB
 # probe_cert_sha256: "<app signing certificate SHA-256>"
 keep_emulators: false  # true keeps the probe's emulators running for the next run
+client_report: false   # true also writes a report for a client or a reviewer, see "Client report"
 custom_rules:          # your own checks, see "Custom rules"
   - id: X-HTTP-URL
     title: Plain HTTP URL

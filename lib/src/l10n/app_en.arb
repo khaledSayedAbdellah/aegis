@@ -5240,5 +5240,167 @@
   "fixCopied": "Copied",
   "@fixCopied": {
     "description": "html report: the command for an automatic fix."
+  },
+  "clientTitle": "Security audit summary",
+  "@clientTitle": {
+    "description": "client report: title."
+  },
+  "clientApp": "App",
+  "@clientApp": {
+    "description": "client report: the app's id and version."
+  },
+  "clientDate": "Date",
+  "@clientDate": {
+    "description": "client report: when the audit ran."
+  },
+  "clientTool": "Tool",
+  "@clientTool": {
+    "description": "client report: aegis and its version."
+  },
+  "clientNotCertificate": "This is not a security certificate. aegis checks the source code, its configuration and the release build for known problems, automatically. It does not replace a penetration test or a review by a person. What it did not check is listed at the end.",
+  "@clientNotCertificate": {
+    "description": "client report: the statement at the top."
+  },
+  "clientOutOf": "out of 100",
+  "@clientOutOf": {
+    "description": "client report: next to the score."
+  },
+  "clientControls": "MASVS controls",
+  "@clientControls": {
+    "description": "client report: heading of the control table."
+  },
+  "clientControlPassed": "Passed",
+  "@clientControlPassed": {
+    "description": "client report: a control whose checks found nothing."
+  },
+  "clientControlFailed": "Problems found",
+  "@clientControlFailed": {
+    "description": "client report: a control with an open problem."
+  },
+  "clientControlManual": "Review by a person",
+  "@clientControlManual": {
+    "description": "client report: a control only a manual check covers."
+  },
+  "clientControlNotCovered": "Not checked",
+  "@clientControlNotCovered": {
+    "description": "client report: a control no check covers."
+  },
+  "clientOpen": "Open problems ({count})",
+  "@clientOpen": {
+    "description": "client report: heading.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "clientNoOpen": "No open problems were found in what was checked.",
+  "@clientNoOpen": {
+    "description": "client report: no open problems."
+  },
+  "clientSeverity": "Severity",
+  "@clientSeverity": {
+    "description": "client report: column."
+  },
+  "clientProblem": "Problem",
+  "@clientProblem": {
+    "description": "client report: column."
+  },
+  "clientWhere": "Where",
+  "@clientWhere": {
+    "description": "client report: column."
+  },
+  "clientMore": "and {count} more",
+  "@clientMore": {
+    "description": "client report: more places than are listed.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "clientWholeApp": "the whole app",
+  "@clientWholeApp": {
+    "description": "client report: a problem with no file."
+  },
+  "clientKnown": "known since the baseline",
+  "@clientKnown": {
+    "description": "client report: a finding in the baseline."
+  },
+  "clientExceptions": "Accepted exceptions ({count})",
+  "@clientExceptions": {
+    "description": "client report: heading.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "clientExceptionsIntro": "Problems the team accepted for now, with the reason and the day they are reported again.",
+  "@clientExceptionsIntro": {
+    "description": "client report: under the heading."
+  },
+  "clientRule": "Rule",
+  "@clientRule": {
+    "description": "client report: column of the exceptions table."
+  },
+  "clientReason": "Reason",
+  "@clientReason": {
+    "description": "client report: column of the exceptions table."
+  },
+  "clientNoExceptions": "None.",
+  "@clientNoExceptions": {
+    "description": "client report: an empty list."
+  },
+  "clientHiddenNoReason": "Findings hidden by aegis:ignore comments or exclude: settings that give no reason or end date: {count}.",
+  "@clientHiddenNoReason": {
+    "description": "client report: findings hidden without a note.",
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "clientTurnedOff": "Checks turned off in aegis.yaml: {ids}.",
+  "@clientTurnedOff": {
+    "description": "client report: rules turned off.",
+    "placeholders": {
+      "ids": {
+        "type": "Object"
+      }
+    }
+  },
+  "clientNotChecked": "What was not checked",
+  "@clientNotChecked": {
+    "description": "client report: heading."
+  },
+  "clientIncomplete": "These checks could not finish, so they give no verdict:",
+  "@clientIncomplete": {
+    "description": "client report: incomplete checks."
+  },
+  "clientUncovered": "No automatic check covers these MASVS controls: {ids}.",
+  "@clientUncovered": {
+    "description": "client report: controls not covered.",
+    "placeholders": {
+      "ids": {
+        "type": "Object"
+      }
+    }
+  },
+  "clientManual": "A person has to review these:",
+  "@clientManual": {
+    "description": "client report: manual checks."
+  },
+  "clientFooter": "Made by aegis {version} on {date}. The score measures how well known protections are in place; a high score does not mean the app cannot be attacked.",
+  "@clientFooter": {
+    "description": "client report: last line.",
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      },
+      "date": {
+        "type": "Object"
+      }
+    }
   }
 }

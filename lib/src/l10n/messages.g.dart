@@ -554,6 +554,57 @@ class L10n {
       isArabic
           ? Ar.cleartextChannel(channel: channel, code: code)
           : En.cleartextChannel(channel: channel, code: code);
+  String get clientApp => isArabic ? Ar.clientApp : En.clientApp;
+  String get clientControlFailed =>
+      isArabic ? Ar.clientControlFailed : En.clientControlFailed;
+  String get clientControlManual =>
+      isArabic ? Ar.clientControlManual : En.clientControlManual;
+  String get clientControlNotCovered =>
+      isArabic ? Ar.clientControlNotCovered : En.clientControlNotCovered;
+  String get clientControlPassed =>
+      isArabic ? Ar.clientControlPassed : En.clientControlPassed;
+  String get clientControls => isArabic ? Ar.clientControls : En.clientControls;
+  String get clientDate => isArabic ? Ar.clientDate : En.clientDate;
+  String clientExceptions({required Object? count}) => isArabic
+      ? Ar.clientExceptions(count: count)
+      : En.clientExceptions(count: count);
+  String get clientExceptionsIntro =>
+      isArabic ? Ar.clientExceptionsIntro : En.clientExceptionsIntro;
+  String clientFooter({required Object? date, required Object? version}) =>
+      isArabic
+          ? Ar.clientFooter(date: date, version: version)
+          : En.clientFooter(date: date, version: version);
+  String clientHiddenNoReason({required Object? count}) => isArabic
+      ? Ar.clientHiddenNoReason(count: count)
+      : En.clientHiddenNoReason(count: count);
+  String get clientIncomplete =>
+      isArabic ? Ar.clientIncomplete : En.clientIncomplete;
+  String get clientKnown => isArabic ? Ar.clientKnown : En.clientKnown;
+  String get clientManual => isArabic ? Ar.clientManual : En.clientManual;
+  String clientMore({required Object? count}) =>
+      isArabic ? Ar.clientMore(count: count) : En.clientMore(count: count);
+  String get clientNoExceptions =>
+      isArabic ? Ar.clientNoExceptions : En.clientNoExceptions;
+  String get clientNoOpen => isArabic ? Ar.clientNoOpen : En.clientNoOpen;
+  String get clientNotCertificate =>
+      isArabic ? Ar.clientNotCertificate : En.clientNotCertificate;
+  String get clientNotChecked =>
+      isArabic ? Ar.clientNotChecked : En.clientNotChecked;
+  String clientOpen({required Object? count}) =>
+      isArabic ? Ar.clientOpen(count: count) : En.clientOpen(count: count);
+  String get clientOutOf => isArabic ? Ar.clientOutOf : En.clientOutOf;
+  String get clientProblem => isArabic ? Ar.clientProblem : En.clientProblem;
+  String get clientReason => isArabic ? Ar.clientReason : En.clientReason;
+  String get clientRule => isArabic ? Ar.clientRule : En.clientRule;
+  String get clientSeverity => isArabic ? Ar.clientSeverity : En.clientSeverity;
+  String get clientTitle => isArabic ? Ar.clientTitle : En.clientTitle;
+  String get clientTool => isArabic ? Ar.clientTool : En.clientTool;
+  String clientTurnedOff({required Object? ids}) =>
+      isArabic ? Ar.clientTurnedOff(ids: ids) : En.clientTurnedOff(ids: ids);
+  String clientUncovered({required Object? ids}) =>
+      isArabic ? Ar.clientUncovered(ids: ids) : En.clientUncovered(ids: ids);
+  String get clientWhere => isArabic ? Ar.clientWhere : En.clientWhere;
+  String get clientWholeApp => isArabic ? Ar.clientWholeApp : En.clientWholeApp;
   String clipboard({required Object? value}) =>
       isArabic ? Ar.clipboard(value: value) : En.clipboard(value: value);
   String get clipboardDescription =>
@@ -3187,6 +3238,55 @@ abstract final class En {
       " connection: " +
       code.toString() +
       ".";
+  static const clientApp = "App";
+  static const clientControlFailed = "Problems found";
+  static const clientControlManual = "Review by a person";
+  static const clientControlNotCovered = "Not checked";
+  static const clientControlPassed = "Passed";
+  static const clientControls = "MASVS controls";
+  static const clientDate = "Date";
+  static String clientExceptions({required Object? count}) =>
+      "Accepted exceptions (" + count.toString() + ")";
+  static const clientExceptionsIntro =
+      "Problems the team accepted for now, with the reason and the day they are reported again.";
+  static String clientFooter(
+          {required Object? date, required Object? version}) =>
+      "Made by aegis " +
+      version.toString() +
+      " on " +
+      date.toString() +
+      ". The score measures how well known protections are in place; a high score does not mean the app cannot be attacked.";
+  static String clientHiddenNoReason({required Object? count}) =>
+      "Findings hidden by aegis:ignore comments or exclude: settings that give no reason or end date: " +
+      count.toString() +
+      ".";
+  static const clientIncomplete =
+      "These checks could not finish, so they give no verdict:";
+  static const clientKnown = "known since the baseline";
+  static const clientManual = "A person has to review these:";
+  static String clientMore({required Object? count}) =>
+      "and " + count.toString() + " more";
+  static const clientNoExceptions = "None.";
+  static const clientNoOpen =
+      "No open problems were found in what was checked.";
+  static const clientNotCertificate =
+      "This is not a security certificate. aegis checks the source code, its configuration and the release build for known problems, automatically. It does not replace a penetration test or a review by a person. What it did not check is listed at the end.";
+  static const clientNotChecked = "What was not checked";
+  static String clientOpen({required Object? count}) =>
+      "Open problems (" + count.toString() + ")";
+  static const clientOutOf = "out of 100";
+  static const clientProblem = "Problem";
+  static const clientReason = "Reason";
+  static const clientRule = "Rule";
+  static const clientSeverity = "Severity";
+  static const clientTitle = "Security audit summary";
+  static const clientTool = "Tool";
+  static String clientTurnedOff({required Object? ids}) =>
+      "Checks turned off in aegis.yaml: " + ids.toString() + ".";
+  static String clientUncovered({required Object? ids}) =>
+      "No automatic check covers these MASVS controls: " + ids.toString() + ".";
+  static const clientWhere = "Where";
+  static const clientWholeApp = "the whole app";
   static String clipboard({required Object? value}) =>
       "`" + value.toString() + "` is copied to the clipboard.";
   static const clipboardDescription =
@@ -5519,6 +5619,53 @@ abstract final class Ar {
   static String cleartextChannel(
           {required Object? channel, required Object? code}) =>
       "اتصال " + channel.toString() + " غير مشفر: " + code.toString() + ".";
+  static const clientApp = "التطبيق";
+  static const clientControlFailed = "فيه مشاكل";
+  static const clientControlManual = "محتاج مراجعة يدوية";
+  static const clientControlNotCovered = "ما اتفحصش";
+  static const clientControlPassed = "سليم";
+  static const clientControls = "ضوابط MASVS";
+  static const clientDate = "التاريخ";
+  static String clientExceptions({required Object? count}) =>
+      "استثناءات مقبولة (" + count.toString() + ")";
+  static const clientExceptionsIntro =
+      "مشاكل التيم قبلها مؤقتًا، بالسبب واليوم اللي هتظهر فيه تاني.";
+  static String clientFooter(
+          {required Object? date, required Object? version}) =>
+      "اتعمل بـ aegis " +
+      version.toString() +
+      " يوم " +
+      date.toString() +
+      ". السكور بيقيس قد إيه الحمايات المعروفة موجودة؛ السكور العالي مش معناه إن التطبيق مايتخترقش.";
+  static String clientHiddenNoReason({required Object? count}) =>
+      "مشاكل مستخبية بتعليقات aegis:ignore أو بإعداد exclude: من غير سبب ولا تاريخ نهاية: " +
+      count.toString() +
+      ".";
+  static const clientIncomplete = "الفحوص دي ما خلصتش، فمالهاش حكم:";
+  static const clientKnown = "معروفة من الـbaseline";
+  static const clientManual = "لازم شخص يراجع دول:";
+  static String clientMore({required Object? count}) =>
+      "و" + count.toString() + " كمان";
+  static const clientNoExceptions = "مفيش.";
+  static const clientNoOpen = "مالقيناش مشاكل مفتوحة في اللي اتفحص.";
+  static const clientNotCertificate =
+      "ده مش شهادة أمان. aegis بيفحص الكود وإعداداته ونسخة الـrelease بحثًا عن مشاكل معروفة، بشكل تلقائي. مايغنيش عن اختبار اختراق ولا عن مراجعة بإيد شخص. اللي ما اتفحصش مكتوب في الآخر.";
+  static const clientNotChecked = "اللي ما اتفحصش";
+  static String clientOpen({required Object? count}) =>
+      "المشاكل المفتوحة (" + count.toString() + ")";
+  static const clientOutOf = "من 100";
+  static const clientProblem = "المشكلة";
+  static const clientReason = "السبب";
+  static const clientRule = "القاعدة";
+  static const clientSeverity = "الخطورة";
+  static const clientTitle = "ملخص الفحص الأمني";
+  static const clientTool = "الأداة";
+  static String clientTurnedOff({required Object? ids}) =>
+      "فحوص مقفولة في aegis.yaml: " + ids.toString() + ".";
+  static String clientUncovered({required Object? ids}) =>
+      "مفيش فحص تلقائي بيغطي ضوابط MASVS دي: " + ids.toString() + ".";
+  static const clientWhere = "فين";
+  static const clientWholeApp = "التطبيق كله";
   static String clipboard({required Object? value}) =>
       "`" + value.toString() + "` بيتنسخ على الـclipboard.";
   static const clipboardDescription =

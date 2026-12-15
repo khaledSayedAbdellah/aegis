@@ -43,6 +43,7 @@ class AegisConfig {
     this.probeApk,
     this.probeCertSha256,
     this.keepEmulators = false,
+    this.clientReport = false,
     this.trackerSignatures,
     this.runtimeSecurity = const {},
     this.customRules = const [],
@@ -120,6 +121,10 @@ class AegisConfig {
   /// when it finishes, so the next run skips the boot. By default they are
   /// shut down; an emulator that was already running is always left alone.
   final bool keepEmulators;
+
+  /// `client_report: true` writes a short report for a client or a reviewer
+  /// with every audit, next to the other reports.
+  final bool clientReport;
   final String? trackerSignatures;
   final Map<String, Object?> runtimeSecurity;
 
@@ -260,6 +265,7 @@ class AegisConfig {
       probeApk: _path(doc['probe_apk']),
       probeCertSha256: _path(doc['probe_cert_sha256']),
       keepEmulators: _flag(doc, 'keep_emulators', fallback: false),
+      clientReport: _flag(doc, 'client_report', fallback: false),
       trackerSignatures: _path(doc['tracker_signatures']),
       runtimeSecurity: _runtime(doc['runtime_security']),
       customRules: CustomRuleSpec.parseAll(doc['custom_rules']),
@@ -422,6 +428,7 @@ class AegisConfig {
         probeApk: probeApk,
         probeCertSha256: probeCertSha256,
         keepEmulators: keepEmulators,
+        clientReport: clientReport,
         trackerSignatures: trackerSignatures,
         runtimeSecurity: runtimeSecurity,
         customRules: customRules,
@@ -435,7 +442,7 @@ const _keys = {
   'exclude',
   'scan_packages', 'private_packages', 'package_mirrors', 'baseline', 'apk',
   'aab', 'ipa', 'probe_apk',
-  'probe_cert_sha256', 'keep_emulators', 'ios_control_device',
+  'probe_cert_sha256', 'keep_emulators', 'client_report', 'ios_control_device',
   'ios_jailbreak_device', 'ios_resigned_ipa', 'ios_simulator',
   'ios_simulator_app', 'ios_simulator_flavor', 'ios_simulator_target',
   'ios_xcode_project', 'ios_xcode_scheme', 'ios_xcode_configuration',

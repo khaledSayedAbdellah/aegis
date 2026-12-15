@@ -457,6 +457,7 @@ void main() {
             'probe_apk',
             'probe_cert_sha256',
             'keep_emulators',
+            'client_report',
             'ios_control_device',
             'ios_jailbreak_device',
             'ios_resigned_ipa',
@@ -489,6 +490,7 @@ void main() {
       expect(config.trackerSignatures, isNull);
       expect(config.scanPackages, isTrue);
       expect(config.keepEmulators, isFalse);
+      expect(config.clientReport, isFalse);
       expect(config.minScore, isNull);
       expect(config.exclude, isEmpty);
       expect(config.disabledRules, isEmpty);

@@ -10,6 +10,7 @@ import '../../probe/ios_target.dart';
 import '../../probe/messages.dart';
 import '../../ci_path.dart';
 import '../../reporters/bitbucket.dart';
+import '../../reporters/client.dart';
 import '../../reporters/gitlab.dart';
 import '../../reporters/pdf.dart';
 import '../../rules/ipa_rules.dart';
@@ -444,15 +445,15 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
     write('bitbucket-annotations.json',
         renderBitbucketAnnotations(report, prefix: repositoryPrefix(path)));
   }
+  final reportMode = mode ??
+      (ipaPath != null
+          ? 'ipa'
+          : apkPath == null
+              ? 'code'
+              : apkPath.toLowerCase().endsWith('.aab')
+                  ? 'aab'
+                  : 'apk');
   if (formats.contains('pdf')) {
-    final reportMode = mode ??
-        (ipaPath != null
-            ? 'ipa'
-            : apkPath == null
-                ? 'code'
-                : apkPath.toLowerCase().endsWith('.aab')
-                    ? 'aab'
-                    : 'apk');
     final pdf = p.join(p.dirname(output),
         pdfReportName(reportMode, report.profile, report.generatedAt));
     final browser = findPdfBrowser();
@@ -468,6 +469,10 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
     } else {
       stderr.writeln('aegis: PDF report not written: $problem.');
     }
+  }
+  if (config.clientReport) {
+    written.add(
+        await _writeClientReport(report, p.dirname(output), reportMode, lang));
   }
   if (formats.contains('console')) {
     final color = (args['color'] as bool) &&
@@ -518,6 +523,26 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
     exit(2);
   }
   exit(code);
+}
+
+/// Writes the report of `client_report: true` into [folder]: a PDF, or the
+/// same page as HTML when no browser can print it. Returns its path.
+Future<String> _writeClientReport(
+    AuditReport report, String folder, String mode, String lang) async {
+  String name(String extension) => p.join(folder,
+      clientReportName(mode, report.profile, report.generatedAt, extension));
+  final html = renderClientReport(report, lang: lang);
+  final browser = findPdfBrowser();
+  final problem = browser == null
+      ? 'no Chrome, Edge or Chromium found; install one or set AEGIS_BROWSER '
+          'to a Chromium-based browser'
+      : await writePdfReport(html, name('pdf'), browser).catchError(
+          (Object e) => '$e',
+          test: (e) => e is FileSystemException);
+  if (problem == null) return name('pdf');
+  stderr.writeln('aegis: client report written as HTML: $problem.');
+  _writeOrExit(File(name('html')), html);
+  return name('html');
 }
 
 /// Writes [content] to [file] and its folders, or says why it can't and
