@@ -67,7 +67,8 @@ void main() {
       final r = await audit(dir, ['--min-score=$value']);
       expect(r.exitCode, isNot(2), reason: value);
     }
-  });
+    // Seven runs of the CLI: slower than 30 seconds on Windows.
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('two project paths are a usage error, not an audit of the first',
       () async {
@@ -98,7 +99,7 @@ void writeErrors() {
       expect(r.stderr, contains('Could not write'), reason: format);
       expect(r.stderr, isNot(contains('#0 ')), reason: 'no stack trace');
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('a baseline that cannot be written is a clear usage error', () async {
     final dir = project();
