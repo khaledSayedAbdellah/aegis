@@ -82,6 +82,11 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
     return;
   }
 
+  if (args.rest.length > 1) {
+    stderr.writeln('aegis audits one project at a time, and got '
+        '${args.rest.length}: ${args.rest.join(', ')}. Run it once for each.');
+    exit(2);
+  }
   final path = args.rest.isEmpty ? '.' : args.rest.first;
 
   AegisConfig config;
@@ -110,13 +115,20 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   } else if (run && !config.langSet) {
     config = config.copyWith(lang: systemLang());
   }
-  final failOn = Severity.tryParse(args['fail-on'] as String?);
-  if (failOn != null) config = config.copyWith(failOn: failOn);
-  final minScoreArg = args['min-score'] as String?;
-  if (minScoreArg != null) {
+  final failOnArg = args['fail-on'] as String?;
+  if (failOnArg == 'none') {
+    config = config.copyWith(clearFailOn: true);
+  } else if (Severity.tryParse(failOnArg) case final failOn?) {
+    config = config.copyWith(failOn: failOn);
+  }
+  final minScoreArg = (args['min-score'] as String?)?.trim();
+  if (minScoreArg == 'none') {
+    config = config.copyWith(clearMinScore: true);
+  } else if (minScoreArg != null) {
     final v = int.tryParse(minScoreArg);
-    if (v == null) {
-      stderr.writeln('--min-score must be a number.');
+    if (v == null || v < 0 || v > 100) {
+      stderr.writeln('--min-score must be a whole number from 0 to 100, '
+          'or none; got "$minScoreArg".');
       exit(2);
     }
     config = config.copyWith(minScore: v);

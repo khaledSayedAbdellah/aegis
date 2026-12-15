@@ -722,6 +722,8 @@ The GitHub Action does this for pull requests with `changed-only: true`; give `a
 
 Exit codes: `0` ok, `1` `--fail-on` / `--min-score` threshold reached, `2` usage error.
 
+`--fail-on` takes `critical`, `high`, `medium`, `low` or `info`, and `--min-score` a whole number from 0 to 100. Both override `aegis.yaml`; `none` turns its `fail_on:` or `min_score:` off for one run. aegis audits one project per run: give it one path.
+
 ### GitHub Actions
 
 The [aegis GitHub Action](https://github.com/khaledSayedAbdellah/aegis-action) installs aegis, puts every finding in code scanning (the Security tab and pull requests), annotates the lines, writes the report to the job summary and keeps the HTML/JSON/SARIF reports as an artifact:

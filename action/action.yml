@@ -22,10 +22,10 @@ inputs:
     description: Release IPA to audit with the source (or alone when the path has no source).
     default: ''
   fail-on:
-    description: 'Fail when a new finding is at or above this severity: critical, high, medium or low. Empty uses aegis.yaml.'
+    description: 'Fail when a new finding is at or above this severity: critical, high, medium, low or info. none turns off fail_on of aegis.yaml. Empty uses aegis.yaml.'
     default: ''
   min-score:
-    description: Fail when the score is below this value. Empty uses aegis.yaml.
+    description: Fail when the score is below this value, 0 to 100. none turns off min_score of aegis.yaml. Empty uses aegis.yaml.
     default: ''
   baseline:
     description: Baseline file of accepted findings. Empty uses aegis-baseline.json in the project, if any.

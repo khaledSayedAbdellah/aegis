@@ -388,12 +388,14 @@ class AegisConfig {
     String? lang,
     Severity? failOn,
     int? minScore,
+    bool clearFailOn = false,
+    bool clearMinScore = false,
   }) =>
       AegisConfig(
         profile: profile ?? this.profile,
         lang: lang ?? this.lang,
-        failOn: failOn ?? this.failOn,
-        minScore: minScore ?? this.minScore,
+        failOn: clearFailOn ? null : failOn ?? this.failOn,
+        minScore: clearMinScore ? null : minScore ?? this.minScore,
         disabledRules: disabledRules,
         exceptions: exceptions,
         exclude: exclude,

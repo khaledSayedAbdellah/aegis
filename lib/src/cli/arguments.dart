@@ -48,11 +48,14 @@ ArgParser auditParser({bool run = false}) => _iosOptions(
           defaultsTo: run ? 'build/aegis-report' : 'aegis-report',
           help: 'Report path without extension for file formats.')
       ..addOption('fail-on',
-          allowed: ['critical', 'high', 'medium', 'low'],
+          allowed: ['critical', 'high', 'medium', 'low', 'info', 'none'],
           help:
-              'Exit with code 1 when a finding at or above this severity exists.')
+              'Exit with code 1 when a finding at or above this severity exists. '
+              '"none" turns off fail_on of aegis.yaml.')
       ..addOption('min-score',
-          help: 'Exit with code 1 when the score is below this value.')
+          help:
+              'Exit with code 1 when the score is below this value (0 to 100). '
+              '"none" turns off min_score of aegis.yaml.')
       ..addOption('baseline',
           help:
               'Baseline file of accepted findings (default: aegis-baseline.json in the project, '
