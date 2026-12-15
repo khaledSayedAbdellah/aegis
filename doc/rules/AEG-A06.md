@@ -19,7 +19,9 @@ Any app on the device can start an exported activity, service, receiver or provi
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Shop">
-        <service android:name=".SyncService" android:exported="true" />
+        <service
+            android:name=".SyncService"
+            android:exported="true" />
     </application>
 </manifest>
 ```
@@ -31,7 +33,9 @@ Any app on the device can start an exported activity, service, receiver or provi
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Shop" android:allowBackup="false">
-        <service android:name=".SyncService" android:exported="false" />
+        <service
+            android:name=".SyncService"
+            android:exported="false" />
     </application>
 </manifest>
 ```
@@ -50,7 +54,7 @@ On the line aegis reports, or on the line above it:
 <!-- aegis:ignore AEG-A06 until:2027-06-30 reason:"why it is fine here" -->
 ```
 
-XML allows no comment inside a tag. When the reported line is inside a tag that spans several lines, move that attribute to the first line of the tag and put the comment above the tag.
+XML allows no comment inside a tag. When the reported line is inside a tag written on several lines, put the comment above the tag.
 
 Or for every finding of the rule, in `aegis.yaml`:
 

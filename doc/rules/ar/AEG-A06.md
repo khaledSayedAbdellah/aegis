@@ -19,7 +19,9 @@
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Shop">
-        <service android:name=".SyncService" android:exported="true" />
+        <service
+            android:name=".SyncService"
+            android:exported="true" />
     </application>
 </manifest>
 ```
@@ -31,7 +33,9 @@
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Shop" android:allowBackup="false">
-        <service android:name=".SyncService" android:exported="false" />
+        <service
+            android:name=".SyncService"
+            android:exported="false" />
     </application>
 </manifest>
 ```
@@ -50,7 +54,7 @@
 <!-- aegis:ignore AEG-A06 until:2027-06-30 reason:"ليه مقبولة هنا" -->
 ```
 
-الـ XML مابيسمحش بتعليق جوه الـ tag. لو السطر اللي aegis بيبلّغ عنه جوه tag مكتوب على كذا سطر، انقل الـ attribute ده لأول سطر في الـ tag، وحط التعليق فوق الـ tag.
+الـ XML مابيسمحش بتعليق جوه الـ tag. لو السطر اللي aegis بيبلّغ عنه جوه tag مكتوب على كذا سطر، حط التعليق فوق الـ tag.
 
 أو لكل اللي القاعدة بتلاقيه، في `aegis.yaml`:
 

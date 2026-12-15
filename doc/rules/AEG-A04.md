@@ -75,7 +75,7 @@ On the line aegis reports, or on the line above it:
 <!-- aegis:ignore AEG-A04 until:2027-06-30 reason:"why it is fine here" -->
 ```
 
-XML allows no comment inside a tag. When the reported line is inside a tag that spans several lines, move that attribute to the first line of the tag and put the comment above the tag.
+XML allows no comment inside a tag. When the reported line is inside a tag written on several lines, put the comment above the tag.
 
 Or for every finding of the rule, in `aegis.yaml`:
 

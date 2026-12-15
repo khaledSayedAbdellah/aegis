@@ -19,8 +19,11 @@ A custom taskAffinity with singleTask, or allowTaskReparenting, lets another app
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Shop" android:allowBackup="false">
-        <activity android:name=".MainActivity" android:taskAffinity="com.example.shop.task"
-            android:exported="true" android:launchMode="singleTask">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.example.shop.task">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -37,8 +40,10 @@ A custom taskAffinity with singleTask, or allowTaskReparenting, lets another app
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Shop" android:allowBackup="false">
-        <activity android:name=".MainActivity"
-            android:exported="true" android:launchMode="singleTask">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -62,7 +67,7 @@ On the line aegis reports, or on the line above it:
 <!-- aegis:ignore AEG-A17 until:2027-06-30 reason:"why it is fine here" -->
 ```
 
-XML allows no comment inside a tag. When the reported line is inside a tag that spans several lines, move that attribute to the first line of the tag and put the comment above the tag.
+XML allows no comment inside a tag. When the reported line is inside a tag written on several lines, put the comment above the tag.
 
 Or for every finding of the rule, in `aegis.yaml`:
 

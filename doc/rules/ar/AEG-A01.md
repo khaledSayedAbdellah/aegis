@@ -18,7 +18,9 @@
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:debuggable="true" android:label="Shop">
+    <application
+        android:label="Shop"
+        android:debuggable="true">
     </application>
 </manifest>
 ```
@@ -48,7 +50,7 @@
 <!-- aegis:ignore AEG-A01 until:2027-06-30 reason:"ليه مقبولة هنا" -->
 ```
 
-الـ XML مابيسمحش بتعليق جوه الـ tag. لو السطر اللي aegis بيبلّغ عنه جوه tag مكتوب على كذا سطر، انقل الـ attribute ده لأول سطر في الـ tag، وحط التعليق فوق الـ tag.
+الـ XML مابيسمحش بتعليق جوه الـ tag. لو السطر اللي aegis بيبلّغ عنه جوه tag مكتوب على كذا سطر، حط التعليق فوق الـ tag.
 
 أو لكل اللي القاعدة بتلاقيه، في `aegis.yaml`:
 

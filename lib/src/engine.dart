@@ -468,7 +468,16 @@ Future<AuditReport> runAudit(
           : null;
     }
 
-    return [hit(f.line!), hit(f.line! - 1)].nonNulls.toList();
+    // In XML a comment can't sit inside a tag: an attribute on a later line
+    // of a tag is also covered by a comment above the tag.
+    final start = xmlExtensions.contains(p.extension(f.file!).toLowerCase())
+        ? xmlTagStart(lines, f.line!)
+        : null;
+    return {
+      f.line!,
+      f.line! - 1,
+      if (start != null) ...[start, start - 1],
+    }.map(hit).nonNulls.toList();
   }
 
   final day = today ?? DateTime.now();

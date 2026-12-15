@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aegis/aegis.dart';
+import 'package:aegis/src/ignore_comment.dart' show xmlExtensions, xmlTagStart;
 import 'package:aegis/src/rule_docs.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -250,8 +251,12 @@ void onLogin(String token) {
           final f = before.findings.first;
           expect(f.line, isNotNull, reason: 'no line: set lineComment: false');
           final lines = project[f.file]!.split('\n');
-          lines.insert(f.line! - 1,
-              pages.commentIn(f.file!, pages.ignoreComment(id, 'en')));
+          // As the page says: in XML, above the tag that holds the line.
+          final at = xmlExtensions.contains(p.extension(f.file!))
+              ? xmlTagStart(lines, f.line!) ?? f.line!
+              : f.line!;
+          lines.insert(
+              at - 1, pages.commentIn(f.file!, pages.ignoreComment(id, 'en')));
           project[f.file!] = lines.join('\n');
           final after = resultOf(await auditFiles(project), id);
           expect(after.findings.length, before.findings.length - 1,

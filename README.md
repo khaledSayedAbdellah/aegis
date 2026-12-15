@@ -643,7 +643,7 @@ const devUrl = 'http://10.0.0.5/api'; // aegis:ignore AEG-D02
 
 Use `// aegis:ignore-file AEG-D02` to suppress a rule for a whole Dart file. Suppressed findings are counted in every report.
 
-XML allows no comment inside a tag. When aegis reports an attribute of a tag written on several lines, move that attribute to the first line of the tag and put `<!-- aegis:ignore AEG-A01 -->` above the tag.
+XML allows no comment inside a tag. When aegis reports an attribute of a tag written on several lines, as in the manifest of `flutter create`, put `<!-- aegis:ignore AEG-A02 -->` above the tag. It covers that tag only.
 
 An exception can say why it is there and when it ends:
 

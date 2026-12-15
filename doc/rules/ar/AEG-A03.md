@@ -18,7 +18,9 @@ usesCleartextTraffic="true" بيخلي التطبيق يبعت بيانات عل
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" android:label="Shop">
+    <application
+        android:label="Shop"
+        android:usesCleartextTraffic="true">
     </application>
 </manifest>
 ```
@@ -29,8 +31,10 @@ usesCleartextTraffic="true" بيخلي التطبيق يبعت بيانات عل
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="false" android:allowBackup="false"
-        android:label="Shop">
+    <application
+        android:label="Shop"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
     </application>
 </manifest>
 ```
@@ -49,7 +53,7 @@ usesCleartextTraffic="true" بيخلي التطبيق يبعت بيانات عل
 <!-- aegis:ignore AEG-A03 until:2027-06-30 reason:"ليه مقبولة هنا" -->
 ```
 
-الـ XML مابيسمحش بتعليق جوه الـ tag. لو السطر اللي aegis بيبلّغ عنه جوه tag مكتوب على كذا سطر، انقل الـ attribute ده لأول سطر في الـ tag، وحط التعليق فوق الـ tag.
+الـ XML مابيسمحش بتعليق جوه الـ tag. لو السطر اللي aegis بيبلّغ عنه جوه tag مكتوب على كذا سطر، حط التعليق فوق الـ tag.
 
 أو لكل اللي القاعدة بتلاقيه، في `aegis.yaml`:
 

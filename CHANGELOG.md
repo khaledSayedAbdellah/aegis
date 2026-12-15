@@ -17,7 +17,7 @@
 * README: every place that lists the exit codes says that `2` is also an audit that did not complete with `--strict`.
 * Every rule has a page, in English and Arabic, in [`doc/rules`](https://github.com/khaledSayedAbdellah/aegis/blob/main/doc/rules/README.md): why it matters, an example that aegis reports and the same code fixed, and how to accept it. The examples are tested: the first is reported, the second passes and no other rule reports it. Rules that read a built APK or IPA, the probe's rules and those that list facts for review say how aegis finds the problem instead.
 * The HTML and Markdown reports link each open problem to its rule's page, in the language of the report. SARIF has the link in each rule's `helpUri`, which GitHub code scanning shows on the alert. Custom rules (`X-...`) have no page and no link. Scores, findings and the JSON report don't change.
-* README: in XML an `aegis:ignore` comment can't go inside a tag; the Exceptions section says where to put it.
+* `aegis:ignore` above an XML tag written on several lines covers the attributes on its later lines, such as `android:allowBackup` in the manifest of `flutter create`. XML allows no comment inside a tag, so these findings could not be hidden with a comment, and one put inside the tag broke the manifest. Applies to the manifest and other XML files, `Info.plist` and entitlements; the comment covers that tag only.
 
 ## 2.1.0
 

@@ -22,7 +22,9 @@ const examples = <String, RuleExample>{
   'AEG-A01': RuleExample(bad: {
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
-    <application android:debuggable="true" android:label="Shop">
+    <application
+        android:label="Shop"
+        android:debuggable="true">
     </application>
 </manifest>
 ''',
@@ -37,14 +39,18 @@ $_manifest
   'AEG-A02': RuleExample(bad: {
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
-    <application android:allowBackup="true" android:label="Shop">
+    <application
+        android:label="Shop"
+        android:allowBackup="true">
     </application>
 </manifest>
 ''',
   }, good: {
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
-    <application android:allowBackup="false" android:label="Shop">
+    <application
+        android:label="Shop"
+        android:allowBackup="false">
     </application>
 </manifest>
 ''',
@@ -52,15 +58,19 @@ $_manifest
   'AEG-A03': RuleExample(bad: {
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
-    <application android:usesCleartextTraffic="true" android:label="Shop">
+    <application
+        android:label="Shop"
+        android:usesCleartextTraffic="true">
     </application>
 </manifest>
 ''',
   }, good: {
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
-    <application android:usesCleartextTraffic="false" android:allowBackup="false"
-        android:label="Shop">
+    <application
+        android:label="Shop"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
     </application>
 </manifest>
 ''',
@@ -139,7 +149,9 @@ $_manifest
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
     <application android:label="Shop">
-        <service android:name=".SyncService" android:exported="true" />
+        <service
+            android:name=".SyncService"
+            android:exported="true" />
     </application>
 </manifest>
 ''',
@@ -147,7 +159,9 @@ $_manifest
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
     <application android:label="Shop" android:allowBackup="false">
-        <service android:name=".SyncService" android:exported="false" />
+        <service
+            android:name=".SyncService"
+            android:exported="false" />
     </application>
 </manifest>
 ''',
@@ -351,8 +365,11 @@ fun openOrderIntent(context: Context): PendingIntent {
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
     <application android:label="Shop" android:allowBackup="false">
-        <activity android:name=".MainActivity" android:taskAffinity="com.example.shop.task"
-            android:exported="true" android:launchMode="singleTask">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.example.shop.task">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -365,8 +382,10 @@ $_manifest
     'android/app/src/main/AndroidManifest.xml': '''
 $_manifest
     <application android:label="Shop" android:allowBackup="false">
-        <activity android:name=".MainActivity"
-            android:exported="true" android:launchMode="singleTask">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

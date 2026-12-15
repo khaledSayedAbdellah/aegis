@@ -229,11 +229,10 @@ void _accepting(StringBuffer b, String id, RuleExample? example, String lang) {
         ..writeln(_t(
             lang,
             'XML allows no comment inside a tag. When the reported line is '
-                'inside a tag that spans several lines, move that attribute to '
-                'the first line of the tag and put the comment above the tag.',
+                'inside a tag written on several lines, put the comment above '
+                'the tag.',
             'الـ XML مابيسمحش بتعليق جوه الـ tag. لو السطر اللي aegis بيبلّغ '
-                'عنه جوه tag مكتوب على كذا سطر، انقل الـ attribute ده لأول سطر '
-                'في الـ tag، وحط التعليق فوق الـ tag.'))
+                'عنه جوه tag مكتوب على كذا سطر، حط التعليق فوق الـ tag.'))
         ..writeln();
     }
     b.writeln(_t(lang, 'Or for every finding of the rule, in `aegis.yaml`:',

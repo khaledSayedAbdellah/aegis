@@ -95,3 +95,51 @@ DateTime? parseIsoDay(String text) {
   final day = DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
   return isoDay(day) == text ? day : null;
 }
+
+/// Files where an `aegis:ignore` comment is an XML comment.
+const xmlExtensions = {'.xml', '.plist', '.entitlements', '.xcprivacy'};
+
+/// The line (from 1) where the tag that [line] starts in begins, when [line]
+/// starts inside an XML tag written on several lines. XML allows no comment
+/// inside a tag, so the comment of an attribute on a later line goes above
+/// the tag. Null when [line] starts outside a tag.
+int? xmlTagStart(List<String> lines, int line) {
+  var at = 1;
+  int? tag;
+  String? quote;
+  var comment = false, cdata = false;
+  for (var n = 0; n < line - 1 && n < lines.length; n++, at++) {
+    final text = lines[n];
+    for (var i = 0; i < text.length; i++) {
+      if (comment) {
+        if (text.startsWith('-->', i)) {
+          comment = false;
+          i += 2;
+        }
+      } else if (cdata) {
+        if (text.startsWith(']]>', i)) {
+          cdata = false;
+          i += 2;
+        }
+      } else if (tag != null) {
+        final c = text[i];
+        if (quote != null) {
+          if (c == quote) quote = null;
+        } else if (c == '"' || c == "'") {
+          quote = c;
+        } else if (c == '>') {
+          tag = null;
+        }
+      } else if (text.startsWith('<!--', i)) {
+        comment = true;
+        i += 3;
+      } else if (text.startsWith('<![CDATA[', i)) {
+        cdata = true;
+        i += 8;
+      } else if (text[i] == '<') {
+        tag = at;
+      }
+    }
+  }
+  return tag;
+}
