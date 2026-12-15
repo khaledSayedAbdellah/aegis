@@ -36,6 +36,21 @@ void main() {
     }
   });
 
+  test('code reads left to right in the Arabic report, Arabic text does not',
+      () async {
+    final html = renderHtml(await broken(), lang: 'ar');
+    expect(html, contains('<html lang="ar" dir="rtl">'));
+    // Paths, rule ids and commands: always left to right, apart from the
+    // Arabic around them, so `lib/a.dart:1` and `;` stay where they are.
+    expect(
+        html,
+        contains('code{font-size:12.5px;color:var(--muted);'
+            'direction:ltr;unicode-bidi:isolate}'));
+    // Snippets take the direction of each line's first letter: code reads
+    // left to right, the probe's Arabic evidence right to left.
+    expect(html, contains('pre{unicode-bidi:plaintext;text-align:start}'));
+  });
+
   test('the report loads nothing from outside', () async {
     final report = await broken();
     for (final compact in [false, true]) {
