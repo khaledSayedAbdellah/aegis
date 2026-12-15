@@ -5402,5 +5402,9 @@
         "type": "Object"
       }
     }
+  },
+  "ruleDocLink": "More about this rule, with an example",
+  "@ruleDocLink": {
+    "description": "reporters: link to the rule page in doc/rules."
   }
 }

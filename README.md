@@ -643,6 +643,8 @@ const devUrl = 'http://10.0.0.5/api'; // aegis:ignore AEG-D02
 
 Use `// aegis:ignore-file AEG-D02` to suppress a rule for a whole Dart file. Suppressed findings are counted in every report.
 
+XML allows no comment inside a tag. When aegis reports an attribute of a tag written on several lines, move that attribute to the first line of the tag and put `<!-- aegis:ignore AEG-A01 -->` above the tag.
+
 An exception can say why it is there and when it ends:
 
 ```dart
@@ -809,6 +811,8 @@ They are tested with every change to aegis and checked against each service's sc
 ## Rules
 
 Run `aegis --list-rules` for the full list. [MASWE coverage](doc/maswe-coverage.md) lists every OWASP MASWE weakness with the rules that check it, and the ones aegis doesn't check yet.
+
+**Each rule has a page** in [doc/rules](doc/rules/README.md) ([بالعربي](doc/rules/ar/README.md)): why it matters, an example that aegis reports and the same code fixed, and how to accept it. The examples are tested: the first is reported, the second passes and no other rule reports it. Rules that read a built APK or IPA, the probe's rules and those that list facts for review say how aegis finds the problem instead. The HTML and Markdown reports link each open problem to its page, in the language of the report, and SARIF has the link in `helpUri`, which GitHub code scanning shows on the alert.
 
 **Runtime protection (RASP) is tested, not looked for.** There are many packages, and their names and APIs change between versions, so neither the source nor the classes in an APK or IPA can tell whether an app is protected. aegis gives a verdict only when [the resilience probe](#the-resilience-probe) runs the app (`AEG-R01`–`AEG-R08`). Without a probe result, a MAS-R report lists runtime protection as not tested (`AEG-M09`), and the score is provisional unless you turned the probe off with `--no-probe`.
 

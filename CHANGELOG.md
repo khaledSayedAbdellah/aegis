@@ -15,6 +15,9 @@
 * Arabic HTML and PDF reports: code snippets, paths and rule ids read left to right. In the right-to-left page a line such as `const url = 'http://...';` showed with its `;` at the start. Arabic text in a snippet, such as the probe's evidence, stays right to left.
 * SARIF: a path is written as a URI, with spaces and Arabic letters encoded (`lib/my%20file.dart`), as the SARIF format requires and CodeQL writes it. A place inside an APK, AAB or IPA (`app.apk!/lib/...`) or a package is given in the message, on a file of the project, as in the GitLab report; findings without a file use that file too, `settings.gradle` or `package.json` where there is no `pubspec.yaml`. The GitHub Action encodes the folder of a project in a subfolder the same way. `renderSarif` takes `projectFile`.
 * README: every place that lists the exit codes says that `2` is also an audit that did not complete with `--strict`.
+* Every rule has a page, in English and Arabic, in [`doc/rules`](https://github.com/khaledSayedAbdellah/aegis/blob/main/doc/rules/README.md): why it matters, an example that aegis reports and the same code fixed, and how to accept it. The examples are tested: the first is reported, the second passes and no other rule reports it. Rules that read a built APK or IPA, the probe's rules and those that list facts for review say how aegis finds the problem instead.
+* The HTML and Markdown reports link each open problem to its rule's page, in the language of the report. SARIF has the link in each rule's `helpUri`, which GitHub code scanning shows on the alert. Custom rules (`X-...`) have no page and no link. Scores, findings and the JSON report don't change.
+* README: in XML an `aegis:ignore` comment can't go inside a tag; the Exceptions section says where to put it.
 
 ## 2.1.0
 

@@ -2610,6 +2610,7 @@ class L10n {
           : En.protectionRulesWithoutPinningAUserInstalledOrCompromisedCaLets;
   String get releaseManifestDebuggable =>
       isArabic ? Ar.releaseManifestDebuggable : En.releaseManifestDebuggable;
+  String get ruleDocLink => isArabic ? Ar.ruleDocLink : En.ruleDocLink;
   String ruleError({required Object? error}) =>
       isArabic ? Ar.ruleError(error: error) : En.ruleError(error: error);
   String get runChooseMode => isArabic ? Ar.runChooseMode : En.runChooseMode;
@@ -4995,6 +4996,7 @@ abstract final class En {
       "Without pinning, a user-installed or compromised CA lets an attacker read and modify API traffic. Pinning that still trusts system roots can be bypassed the same way.";
   static const releaseManifestDebuggable =
       "android:debuggable=\"true\" is set in the manifest of the release source set, so release builds are debuggable.";
+  static const ruleDocLink = "More about this rule, with an example";
   static String ruleError({required Object? error}) =>
       "Rule error: " + error.toString() + "";
   static const runChooseMode = "Which mode do you want to audit?";
@@ -7344,6 +7346,7 @@ abstract final class Ar {
       "من غير pinning، أي CA متثبتة أو مخترقة تسمح للمهاجم يقرا ويعدّل الـ API traffic. والـ pinning اللي لسه بيثق في شهادات النظام ممكن يتخطى بنفس الطريقة.";
   static const releaseManifestDebuggable =
       "android:debuggable=\"true\" متحطوطة في الـmanifest بتاع الـrelease source set، فنسخ الـrelease بتبقى debuggable.";
+  static const ruleDocLink = "اعرف أكتر عن القاعدة دي، ومعاها مثال";
   static String ruleError({required Object? error}) =>
       "حدث خطأ أثناء الفحص: " + error.toString() + "";
   static const runChooseMode = "عاوز تعمل الفحص بأي مود؟";

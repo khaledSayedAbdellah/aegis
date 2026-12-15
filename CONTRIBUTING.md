@@ -35,6 +35,7 @@ Then:
 * **Add a test.** A new rule needs a test that fires and one that stays quiet on correct code. A fix for a false positive needs a test with the code that used to be flagged.
 * **Keep the two report languages in sync.** Text people read in reports lives in `lib/src/l10n/app_en.arb` and `app_ar.arb`. Add every key to both, then regenerate (see [Translation catalogs](README.md#translation-catalogs)). If you can't write the Arabic, put the English text in `app_ar.arb` and say so in the pull request.
 * **Update the docs.** New rules go in the [Rules](README.md#rules) table with their MASVS control. New options go in the README.
+* **Give a new rule its page.** Add an example to `tool/rule_pages/examples.dart`: a project that the rule reports and the same project fixed (or, for a rule that reads a built app or lists facts, a note on how aegis finds the problem). Then run `dart run tool/rule_pages.dart` to write `doc/rules`. Never delete a page: when a rule is removed, add it to `retired` in the same file, so older reports keep a working link.
 * **Add a line to `CHANGELOG.md`** under a heading for the next version.
 
 ## Adding a rule

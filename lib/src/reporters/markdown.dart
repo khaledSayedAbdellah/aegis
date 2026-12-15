@@ -5,6 +5,7 @@ import '../l10n/messages.g.dart';
 import '../engine.dart';
 import '../masvs.dart';
 import '../model.dart';
+import '../rule_docs.dart';
 import '../scoring.dart';
 import 'i18n.dart';
 import 'probe_view.dart';
@@ -158,6 +159,10 @@ String renderMarkdown(AuditReport r, {String lang = 'en'}) {
     b.writeln();
     b.writeln('**${t.fix}:** ${_text(m.fix.of(lang))}');
     b.writeln();
+    if (ruleDocUrl(m.id, lang) case final url?) {
+      b.writeln('[${L10n(lang).ruleDocLink}]($url)');
+      b.writeln();
+    }
   }
 
   final known = r.failed.where((x) => !x.hasNew && x.hasKnown).toList();

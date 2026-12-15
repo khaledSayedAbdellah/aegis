@@ -9,6 +9,7 @@ import '../fix/auto_fix.dart';
 import '../masvs.dart';
 import '../model.dart';
 import '../probe/probe_model.dart';
+import '../rule_docs.dart';
 import 'i18n.dart';
 import 'probe_view.dart';
 import 'ios_static_view.dart';
@@ -125,6 +126,10 @@ String renderHtml(AuditReport r, {String lang = 'en', bool compact = false}) {
     failed.writeln('<p><b>${_e(t.why)}:</b> ${_e(m.description.of(lang))}</p>');
     failed.writeln(
         '<p class="fix"><b>${_e(t.fix)}:</b> ${_e(m.fix.of(lang))}</p>');
+    if (ruleDocUrl(m.id, lang) case final url?) {
+      failed.writeln(
+          '<p class="muted"><a href="${_e(url)}" style="color:inherit">${_e(L10n(lang).ruleDocLink)}</a></p>');
+    }
     if (!compact && autoFixes.containsKey(m.id)) {
       failed.writeln(_fixCommand(
           L10n(lang).fixCommandHint, 'aegis fix ${m.id}', L10n(lang)));

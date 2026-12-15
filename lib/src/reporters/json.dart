@@ -8,6 +8,7 @@ import '../ci_path.dart';
 import '../engine.dart';
 import '../model.dart';
 import '../probe/probe_model.dart';
+import '../rule_docs.dart';
 import 'i18n.dart';
 import 'probe_view.dart';
 
@@ -177,6 +178,7 @@ String renderSarif(AuditReport r, {String projectFile = 'pubspec.yaml'}) {
                   'shortDescription': {'text': res.meta.title.en},
                   'fullDescription': {'text': res.meta.description.en},
                   'help': {'text': res.meta.fix.en},
+                  if (ruleDocUrl(res.meta.id) case final url?) 'helpUri': url,
                   'defaultConfiguration': {'level': _sarifLevel(res.severity)},
                   'properties': {
                     'tags': [
