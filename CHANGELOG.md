@@ -4,6 +4,7 @@
 * HTML report: the rules with an automatic fix have the command and a button that copies it.
 * A secret that one rule hides no longer shows in the snippet of another rule on the same line, for example a key inside an `http://` address that `AEG-D02` reports. Keys in a known format are hidden in every snippet, even when `AEG-D01` is turned off or its finding is accepted.
 * A redacted secret shows only its length, `[redacted, 14 chars]`. It used to show its first and last four characters, which for a 14-character password is more than half of it. Snippets change, findings and baselines don't.
+* APK, AAB and IPA files in ZIP64 format are read: more than 65,535 files, or past 4 GB. Such a file used to stop the audit with "Corrupt zip central directory", and one written without ZIP64 records had the files after the 65,535th left out without a word. That is now an error that says so.
 
 ## 2.1.0
 
