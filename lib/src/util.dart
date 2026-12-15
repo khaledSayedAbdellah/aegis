@@ -51,13 +51,11 @@ double shannonEntropy(String s) {
   return e;
 }
 
-/// Redacts a secret so the report itself never leaks it:
-/// `sk_live_abcdef123456` -> `sk_l…3456 (20 chars)`.
-String redact(String secret) {
-  final s = secret.trim();
-  if (s.length <= 8) return '${'*' * s.length} (${s.length} chars)';
-  return '${s.substring(0, 4)}…${s.substring(s.length - 4)} (${s.length} chars)';
-}
+/// Redacts a secret so the report itself never leaks it: only its length
+/// is left, `sk_live_abcdef123456` -> `[redacted, 20 chars]`. The rule's
+/// message says what kind of secret it is. Even a few characters from each
+/// end give away most of a short password.
+String redact(String secret) => '[redacted, ${secret.trim().length} chars]';
 
 /// Finds the `{ ... }` block that follows [keyword] in [text], skipping
 /// strings and comments. Returns the block content (without braces) and the

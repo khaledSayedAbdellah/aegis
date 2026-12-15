@@ -150,7 +150,7 @@ void main() {
           contains('injected at build time'));
       expect(
           secrets.where((f) =>
-              f.snippet == 'AKIA…MPLE (20 chars)' &&
+              f.snippet == '[redacted, 20 chars]' &&
               f.file!.endsWith('libapp.so')),
           isEmpty);
 

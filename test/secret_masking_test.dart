@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:aegis/aegis.dart';
+import 'package:aegis/src/util.dart' show redact;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -36,6 +37,25 @@ void main() {
   const awsKey = 'AKIAIOSFODNN7EXAMPLE';
   // Random enough for AEG-D01, in no known key format.
   const secret = 'q8Zr3vK1sBn7Lp2x';
+
+  test('a redacted value shows only its length, none of its characters', () {
+    expect(redact('SuperSecret123'), '[redacted, 14 chars]');
+    expect(redact('abc'), '[redacted, 3 chars]');
+    expect(redact('  $awsKey  '), '[redacted, 20 chars]');
+  });
+
+  test('a signing password in Gradle shows none of its characters', () async {
+    final r = await audit({
+      'android/app/build.gradle': 'android {\n  signingConfigs {\n'
+          '    release {\n      storePassword "SuperSecret123"\n    }\n'
+          '  }\n}\n',
+      'android/app/src/main/AndroidManifest.xml':
+          '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+              '<application/></manifest>\n',
+    });
+    final snippets = [for (final f in findings(r, 'AEG-A09')) f.snippet];
+    expect(snippets, ['storePassword = [redacted, 14 chars]']);
+  });
 
   test('a key in a known format is hidden in the snippet of another rule',
       () async {
@@ -92,8 +112,8 @@ void main() {
         reason: 'the line must be cut inside the secret');
     final r = await audit({'lib/a.dart': '$line\n'});
     final d02 = findings(r, 'AEG-D02').single.snippet!;
-    expect(d02, endsWith('(16 chars)...'));
-    expect(d02, isNot(contains(secret.substring(0, 8))));
+    expect(d02, endsWith('[redacted, 16 chars]...'));
+    expect(d02, isNot(contains(secret.substring(0, 4))));
   });
 
   test('the same text in another file is left alone', () async {

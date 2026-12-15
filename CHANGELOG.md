@@ -3,6 +3,7 @@
 * `aegis fix AEG-A02` fixes the findings of one rule, and `aegis fix --all` every finding that has an automatic fix: `AEG-A02` (backup), `AEG-A03` (cleartext traffic), `AEG-A07` (R8 off) and `AEG-P10` (no `--obfuscate`). It shows the lines that change and what may stop working, asks, writes, and audits again; when the result is not better it puts the files back. Only configuration files are changed. `--apply` writes without asking, for scripts, and then only files that git can bring back.
 * HTML report: the rules with an automatic fix have the command and a button that copies it.
 * A secret that one rule hides no longer shows in the snippet of another rule on the same line, for example a key inside an `http://` address that `AEG-D02` reports. Keys in a known format are hidden in every snippet, even when `AEG-D01` is turned off or its finding is accepted.
+* A redacted secret shows only its length, `[redacted, 14 chars]`. It used to show its first and last four characters, which for a 14-character password is more than half of it. Snippets change, findings and baselines don't.
 
 ## 2.1.0
 
