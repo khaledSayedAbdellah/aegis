@@ -14,6 +14,30 @@ final _plainReason = RegExp(r'(?:^|\s)reason\s*:\s*(.*)$');
 final _until = RegExp(r'(?:^|\s)until\s*:(?:\s*(\d\S*)|(\S+)|\s*$)');
 final _date = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 
+final _comment = RegExp(r'aegis\s*:\s*ignore(-file)?\s+([A-Za-z0-9_\-, ]+)');
+
+/// The first `aegis:ignore` comment in [text]: the rule ids it names, upper
+/// case, whether it is `aegis:ignore-file`, and its options. Null when [text]
+/// has none. Only whole ids after `aegis:ignore` count: `X-FOO-BAR` does not
+/// name `X-FOO`, and an id in the words after the ids is only text.
+({Set<String> ids, bool wholeFile, IgnoreNote note})? parseIgnoreComment(
+    String text) {
+  final m = _comment.firstMatch(text);
+  if (m == null) return null;
+  // The pattern ends at the first `:`, so a reason adds no ids.
+  final named = m[2]!;
+  final options = parseIgnoreOptions(text.substring(m.end - named.length));
+  return (
+    ids: named
+        .split(RegExp(r'[,\s]+'))
+        .map((s) => s.trim().toUpperCase())
+        .where((s) => s.startsWith('AEG-') || s.startsWith('X-'))
+        .toSet(),
+    wholeFile: m[1] != null,
+    note: options?.note ?? const IgnoreNote(),
+  );
+}
+
 /// Reads the options in [comment], the text after `aegis:ignore`. Returns
 /// null when it has none, and the text before the first one: what names the
 /// rules. A rule id inside a reason is not an id to hide.

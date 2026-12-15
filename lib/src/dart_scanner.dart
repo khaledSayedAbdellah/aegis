@@ -166,21 +166,11 @@ class DartFile {
   }
 
   void _collectSuppressions() {
-    final re = RegExp(r'aegis\s*:\s*ignore(-file)?\s+([A-Za-z0-9_\-, ]+)');
     for (final c in comments) {
-      final m = re.firstMatch(c.text);
-      if (m == null) continue;
-      // The pattern ends at the first `:`, so a reason adds no ids.
-      final named = m[2]!;
-      final options =
-          parseIgnoreOptions(c.text.substring(m.end - named.length));
-      final ids = named
-          .split(RegExp(r'[,\s]+'))
-          .map((s) => s.trim().toUpperCase())
-          .where((s) => s.startsWith('AEG-') || s.startsWith('X-'))
-          .toSet();
-      final ignore = (ids: ids, note: options?.note ?? const IgnoreNote());
-      if (m.group(1) != null) {
+      final comment = parseIgnoreComment(c.text);
+      if (comment == null) continue;
+      final ignore = (ids: comment.ids, note: comment.note);
+      if (comment.wholeFile) {
         _fileSuppress.add(ignore);
       } else {
         _suppress.putIfAbsent(c.line, () => []).add(ignore);

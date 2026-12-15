@@ -462,13 +462,9 @@ Future<AuditReport> runAudit(
     });
     IgnoreNote? hit(int line) {
       if (line < 1 || line > lines.length) return null;
-      final t = lines[line - 1];
-      final at = t.indexOf('aegis:ignore');
-      if (at < 0) return null;
-      final options = parseIgnoreOptions(t.substring(at));
-      final ids = options == null ? t : t.substring(0, at + options.ids.length);
-      return ids.toUpperCase().contains(f.ruleId)
-          ? options?.note ?? const IgnoreNote()
+      final comment = parseIgnoreComment(lines[line - 1]);
+      return comment != null && comment.ids.contains(f.ruleId)
+          ? comment.note
           : null;
     }
 

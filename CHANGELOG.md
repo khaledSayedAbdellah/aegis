@@ -6,6 +6,7 @@
 * A redacted secret shows only its length, `[redacted, 14 chars]`. It used to show its first and last four characters, which for a 14-character password is more than half of it. Snippets change, findings and baselines don't.
 * APK, AAB and IPA files in ZIP64 format are read: more than 65,535 files, or past 4 GB. Such a file used to stop the audit with "Corrupt zip central directory", and one written without ZIP64 records had the files after the 65,535th left out without a word. That is now an error that says so.
 * SARIF: equal findings in one file, such as two `print(token)` lines, had the same fingerprint, and GitHub code scanning showed them as one alert. The second and later now get `-2`, `-3` and so on, as in the GitLab report; the first keeps its fingerprint, so open alerts stay open.
+* `aegis:ignore` in files that aren't Dart (Gradle, the manifest, `Info.plist`, YAML, custom rules' files) names rules by whole ids, as in Dart: `aegis:ignore X-TODO-LATER` no longer hides `X-TODO`, and an id before the comment or in the words after the ids hides nothing.
 
 ## 2.1.0
 

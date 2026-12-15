@@ -143,6 +143,41 @@ void main() {
       expect(await a02('<!-- aegis:ignore AEG-A03 -->'), (1, 0));
     });
 
+    test('only a whole id hides, as in Dart', () async {
+      Future<(int, int)> a02(String comment) async {
+        final r = result(
+            await audit({
+              'android/app/src/main/AndroidManifest.xml':
+                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                      '$comment\n'
+                      '<application android:allowBackup="true"/>\n</manifest>',
+            }),
+            'AEG-A02');
+        return (r.findings.length, r.suppressed);
+      }
+
+      // An id that holds the rule's id is another rule.
+      expect(await a02('<!-- aegis:ignore AEG-A020 -->'), (1, 0));
+      expect(await a02('<!-- aegis:ignore XAEG-A02 -->'), (1, 0));
+      // An id before the comment, or in words after the ids, is only text.
+      expect(await a02('<!-- AEG-A02 aegis:ignore AEG-A03 -->'), (1, 0));
+      expect(await a02('<!-- aegis:ignore AEG-A03 (AEG-A02 is wanted) -->'),
+          (1, 0));
+      // Several ids, commas, lower case.
+      expect(await a02('<!-- aegis:ignore AEG-A03, aeg-a02 -->'), (0, 1));
+    });
+
+    test('a custom rule is not hidden by a longer id', () async {
+      final r = await audit({
+        'notes.txt': 'TODO one # aegis:ignore X-TODO-LATER\n',
+      }, aegisYaml: '''
+custom_rules:
+  - {id: X-TODO, title: t, severity: low, pattern: "TODO \\\\w+", message: "{match}", fix: f}
+''');
+      expect(result(r, 'X-TODO').findings, hasLength(1));
+      expect(result(r, 'X-TODO').suppressed, 0);
+    });
+
     test('Info.plist and a workflow file', () async {
       final r = await audit({
         'ios/Runner/Info.plist': '<plist version="1.0"><dict>\n'
