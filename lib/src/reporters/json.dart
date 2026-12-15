@@ -140,6 +140,20 @@ String _sarifLevel(Severity s) {
 /// SARIF 2.1.0 for GitHub code scanning and other CI dashboards.
 String renderSarif(AuditReport r) {
   final rules = r.results.where((x) => x.status == RuleStatus.failed).toList();
+  // The baseline's fingerprint is the same for equal messages in one file,
+  // and code scanning keeps one alert per fingerprint. The second and later
+  // get a number; the first keeps the fingerprint it always had. Counted over
+  // every finding, so --changed-since doesn't renumber them.
+  final seen = <String, int>{};
+  final prints = {
+    for (final res in rules)
+      for (final f in res.findings)
+        f: () {
+          final print = Baseline.fingerprint(f);
+          final n = seen[print] = (seen[print] ?? 0) + 1;
+          return n == 1 ? print : '$print-$n';
+        }()
+  };
   final sarif = {
     r'$schema': 'https://json.schemastore.org/sarif-2.1.0.json',
     'version': '2.1.0',
@@ -183,7 +197,7 @@ String renderSarif(AuditReport r) {
                         .nonNulls
                         .join(' ')
                   },
-                  'partialFingerprints': {'aegis/v1': Baseline.fingerprint(f)},
+                  'partialFingerprints': {'aegis/v1': prints[f]},
                   if (r.usesBaseline)
                     'baselineState': f.baselined ? 'unchanged' : 'new',
                   'locations': [
