@@ -16,6 +16,7 @@ import '../security/evidence.dart';
 import '../security/native_analysis.dart' show withoutComments;
 import '../security/xml_lines.dart';
 import '../util.dart' show stripCComments;
+import 'android_manifest.dart';
 import 'rule.dart';
 
 const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
@@ -300,8 +301,8 @@ class TaskHijackingRule extends Rule {
 
   @override
   RuleCheck check(Project project, ProfileSet profile) {
-    final manifest = project.androidManifestXml;
-    if (manifest == null) return RuleCheck.notApplicable();
+    if (unreadableManifest(project) case final verdict?) return verdict;
+    final manifest = project.androidManifestXml!;
     // Android 11 (API 30) fixed the StrandHogg attacks this enables.
     final min = _gradleSdk(project, 'minSdk');
     if (min != null && min >= 30) return RuleCheck([]);

@@ -12,6 +12,7 @@ import '../model.dart';
 import '../project.dart';
 import '../security/xml_lines.dart';
 import '../util.dart';
+import 'android_manifest.dart';
 import 'rule.dart';
 
 const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
@@ -67,18 +68,8 @@ class DebuggableRule extends Rule {
 
   @override
   RuleCheck check(Project project, ProfileSet profile) {
-    final m = project.androidManifest;
-    if (m == null && !project.hasAndroid) {
-      return RuleCheck.notApplicable('No Android project');
-    }
-    if (m == null && project.isFlutterPlugin) {
-      return RuleCheck.notApplicable('A Flutter plugin has no Android app');
-    }
-    if (m == null ||
-        project.androidManifestXml?.rootElement.name.local != 'manifest') {
-      return RuleCheck.incompleteLocalized(
-          En.androidManifestUnreadable, Ar.androidManifestUnreadable);
-    }
+    if (unreadableManifest(project) case final verdict?) return verdict;
+    final m = project.androidManifest!;
     final out = <Finding>[];
     final app = firstElement(project.androidManifestXml!, 'application');
     if (app != null && androidAttr(app, 'debuggable') == 'true') {
@@ -146,9 +137,9 @@ class AllowBackupRule extends Rule {
 
   @override
   RuleCheck check(Project project, ProfileSet profile) {
-    final m = project.androidManifest;
-    final xml = project.androidManifestXml;
-    if (m == null || xml == null) return RuleCheck.notApplicable();
+    if (unreadableManifest(project) case final verdict?) return verdict;
+    final m = project.androidManifest!;
+    final xml = project.androidManifestXml!;
     final app = firstElement(xml, 'application');
     if (app == null) return RuleCheck.notApplicable();
     final v = androidAttr(app, 'allowBackup');
@@ -206,9 +197,9 @@ class CleartextManifestRule extends Rule {
 
   @override
   RuleCheck check(Project project, ProfileSet profile) {
-    final m = project.androidManifest;
-    final xml = project.androidManifestXml;
-    if (m == null || xml == null) return RuleCheck.notApplicable();
+    if (unreadableManifest(project) case final verdict?) return verdict;
+    final m = project.androidManifest!;
+    final xml = project.androidManifestXml!;
     final app = firstElement(xml, 'application');
     if (app != null && androidAttr(app, 'usesCleartextTraffic') == 'true') {
       return RuleCheck([
@@ -351,9 +342,9 @@ class ExportedComponentRule extends Rule {
 
   @override
   RuleCheck check(Project project, ProfileSet profile) {
-    final m = project.androidManifest;
-    final xml = project.androidManifestXml;
-    if (m == null || xml == null) return RuleCheck.notApplicable();
+    if (unreadableManifest(project) case final verdict?) return verdict;
+    final m = project.androidManifest!;
+    final xml = project.androidManifestXml!;
     final out = <Finding>[];
     for (final tag in const [
       'activity',
