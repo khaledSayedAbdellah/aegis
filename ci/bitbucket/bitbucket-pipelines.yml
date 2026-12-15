@@ -24,7 +24,7 @@ definitions:
         image: dart:stable
         script:
           # Settings. An empty value uses aegis.yaml, or turns the option off.
-          - export AEGIS_VERSION=2.1.0      # from pub.dev; empty installs the latest
+          - export AEGIS_VERSION=2.2.0      # from pub.dev; empty installs the latest
           - export AEGIS_PROJECT=.          # folder of the app
           - export AEGIS_PROFILE=           # l1, l2, l1+r, l2+r or a preset (banking...)
           - export AEGIS_APK=               # release APK or AAB to audit as well

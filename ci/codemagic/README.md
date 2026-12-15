@@ -44,7 +44,7 @@ what you don't need, and `aegis.yaml` applies.
 
 | Variable | Without it | |
 |---|---|---|
-| `AEGIS_VERSION` | latest | From pub.dev; the file has `AEGIS_VERSION: '2.1.0'`. |
+| `AEGIS_VERSION` | latest | From pub.dev; the file has `AEGIS_VERSION: '2.2.0'`. |
 | `AEGIS_PROJECT` | `.` | Folder of the app, with `aegis.yaml` and `aegis-baseline.json`. |
 | `AEGIS_PROFILE` | from `aegis.yaml` | `l1`, `l2`, `l1+r`, `l2+r` or a preset. |
 | `AEGIS_APK`, `AEGIS_IPA` | | Release APK, AAB or IPA to audit as well. |

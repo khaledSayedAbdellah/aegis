@@ -12,9 +12,9 @@
 # Use it in .gitlab-ci.yml (GitLab 17 or later):
 #
 #   include:
-#     - remote: https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/v2.1.0/ci/gitlab/aegis.yml
+#     - remote: https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/v2.2.0/ci/gitlab/aegis.yml
 #       inputs:
-#         version: 2.1.0   # from pub.dev; keep it equal to the tag above
+#         version: 2.2.0   # from pub.dev; keep it equal to the tag above
 #         fail-on: high
 #
 # Or copy this file into your repository and use `- local: <path>`.
@@ -27,7 +27,7 @@ spec:
       description: Folder of the app, relative to the repository.
       default: .
     version:
-      description: aegis version from pub.dev, e.g. 2.1.0. Empty installs the latest.
+      description: aegis version from pub.dev, e.g. 2.2.0. Empty installs the latest.
       default: ''
     profile:
       description: l1, l2, l1+r, l2+r or a preset (banking...). Empty uses aegis.yaml.
