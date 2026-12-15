@@ -63,6 +63,26 @@ void main() {
     }
   });
 
+  test('an iOS app without an android folder is complete', () async {
+    final dir = Directory.systemTemp.createTempSync('aegis_manifest_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync(
+        'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n');
+    File(p.join(dir.path, 'lib/main.dart'))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('void main() {}\n');
+    File(p.join(dir.path, 'ios/Runner/Info.plist'))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('<?xml version="1.0" encoding="UTF-8"?>\n'
+          '<plist version="1.0"><dict><key>CFBundleIdentifier</key>'
+          '<string>com.example.app</string></dict></plist>\n');
+    final r = await runAudit(dir.path, offline: true);
+    for (final id in manifestRules) {
+      expect(status(r, id), RuleStatus.notApplicable, reason: id);
+    }
+    expect(r.complete, isTrue);
+  });
+
   test('without an android folder they do not apply', () async {
     final dir = Directory.systemTemp.createTempSync('aegis_manifest_');
     addTearDown(() => dir.deleteSync(recursive: true));
