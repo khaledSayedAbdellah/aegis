@@ -720,7 +720,7 @@ The GitHub Action does this for pull requests with `changed-only: true`; give `a
 
 ## CI
 
-Exit codes: `0` ok, `1` `--fail-on` / `--min-score` threshold reached, `2` usage error.
+Exit codes: `0` ok, `1` `--fail-on` / `--min-score` threshold reached, `2` wrong usage or input that can't be used (an unknown option, a file that isn't an APK, a report path that can't be written) and, with `--strict`, an audit that did not complete.
 
 `--fail-on` takes `critical`, `high`, `medium`, `low` or `info`, and `--min-score` a whole number from 0 to 100. Both override `aegis.yaml`; `none` turns its `fail_on:` or `min_score:` off for one run. aegis audits one project per run: give it one path.
 
@@ -934,7 +934,7 @@ File('aegis.html').writeAsStringSync(renderHtml(report, lang: 'ar'));
 
 From 1.0.0 aegis follows [semantic versioning](https://semver.org). These only change in a major release; a minor release can add to them:
 
-* **The CLI:** commands, flags and exit codes (`0` ok, `1` a `--fail-on` or `--min-score` threshold was reached, `2` usage error).
+* **The CLI:** commands, flags and exit codes (`0` ok, `1` a `--fail-on` or `--min-score` threshold was reached, `2` wrong usage, input that can't be used, or an incomplete audit with `--strict`).
 * **`aegis.yaml`:** its keys and what they mean.
 * **Rule ids:** `AEG-…` ids keep their meaning; a removed rule's id is never reused.
 * **The JSON report:** `formatVersion` is `1`. Fields can be added in a minor release, never removed or renamed. SARIF output follows SARIF 2.1.0.

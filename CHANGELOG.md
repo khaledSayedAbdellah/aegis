@@ -12,6 +12,7 @@
 * A report or baseline path that can't be written (`-o /dev/null/x`, a folder without permission) stops aegis with "Could not write ..." and exit code `2`, instead of a stack trace and exit code `255`. A PDF that can't be written is skipped with a warning, as before when no browser is found.
 * Arabic HTML and PDF reports: code snippets, paths and rule ids read left to right. In the right-to-left page a line such as `const url = 'http://...';` showed with its `;` at the start. Arabic text in a snippet, such as the probe's evidence, stays right to left.
 * SARIF: a path is written as a URI, with spaces and Arabic letters encoded (`lib/my%20file.dart`), as the SARIF format requires and CodeQL writes it. A place inside an APK, AAB or IPA (`app.apk!/lib/...`) or a package is given in the message, on a file of the project, as in the GitLab report; findings without a file use that file too, `settings.gradle` or `package.json` where there is no `pubspec.yaml`. The GitHub Action encodes the folder of a project in a subfolder the same way. `renderSarif` takes `projectFile`.
+* README: every place that lists the exit codes says that `2` is also an audit that did not complete with `--strict`.
 
 ## 2.1.0
 
