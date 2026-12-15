@@ -24,7 +24,8 @@ import 'rules/android_rules.dart';
 import 'rules/backend_rules.dart';
 import 'rules/debug_tool_rules.dart';
 import 'rules/custom_rules.dart';
-import 'rules/dart_rules.dart' show InsecureRandomRule, StaticKeyRule;
+import 'rules/dart_rules.dart'
+    show InsecureRandomRule, StaticKeyRule, hideSecrets;
 import 'rules/injection_rules.dart' show SqlInjectionRule;
 import 'rules/deserialization_rules.dart';
 import 'rules/deep_link_rules.dart' show DeepLinkActionRule, deepLinksDecided;
@@ -542,6 +543,9 @@ Future<AuditReport> runAudit(
         severity: keepSeverity ? f.severity : null);
   }
 
+  // The values each file's secret findings hide, accepted ones too.
+  final secrets = <String?, Set<String>>{};
+
   for (final rule in ruleSet) {
     final meta = metaOf(rule);
     final severity =
@@ -557,6 +561,11 @@ Future<AuditReport> runAudit(
       continue;
     }
     final check = await _safeCheck(rule, project, profile);
+    for (final f in check.findings) {
+      if (f.secret case final secret?) {
+        (secrets[f.file] ??= {}).add(secret);
+      }
+    }
     if (!check.applicable && check.findings.isEmpty) {
       results.add(RuleResult(
           meta: meta,
@@ -634,6 +643,16 @@ Future<AuditReport> runAudit(
     ));
   }
 
+  // Another rule can report the line a secret is on, with the line as its
+  // snippet.
+  for (final r in results) {
+    final findings = r.findings;
+    for (var i = 0; i < findings.length; i++) {
+      findings[i] =
+          _hidingSecrets(findings[i], secrets[findings[i].file] ?? const {});
+    }
+  }
+
   final resolved = baseline?.apply(results) ?? const <BaselineEntry>[];
   if (changed != null) {
     for (final r in results) {
@@ -685,4 +704,23 @@ Future<AuditReport> runAudit(
     securityEvidence: project.securityEvidence,
     changed: changed,
   );
+}
+
+/// [f] with [secrets] and keys in a known format redacted in its snippets.
+Finding _hidingSecrets(Finding f, Set<String> secrets) {
+  final snippet = f.snippet == null ? null : hideSecrets(f.snippet!, secrets);
+  final snippetAr =
+      f.snippetAr == null ? null : hideSecrets(f.snippetAr!, secrets);
+  if (snippet == f.snippet && snippetAr == f.snippetAr) return f;
+  return Finding(
+      ruleId: f.ruleId,
+      message: f.message,
+      messageAr: f.messageAr,
+      file: f.file,
+      line: f.line,
+      snippet: snippet,
+      snippetAr: snippetAr,
+      severity: f.severity,
+      secret: f.secret)
+    ..endedIgnore = f.endedIgnore;
 }

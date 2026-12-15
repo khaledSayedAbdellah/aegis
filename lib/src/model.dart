@@ -261,6 +261,7 @@ class Finding {
     this.snippetAr,
     this.messageAr,
     this.severity,
+    this.secret,
   });
 
   final String ruleId;
@@ -285,6 +286,10 @@ class Finding {
   final String? snippetAr;
   String? snippetOf(String lang) =>
       lang == 'ar' ? snippetAr ?? snippet : snippet;
+
+  /// The value [snippet] hides, so that the engine hides it in the snippets
+  /// of other findings in the same file too. Never written to a report.
+  final String? secret;
 
   /// True when this finding is listed in the baseline (a known issue).
   bool baselined = false;

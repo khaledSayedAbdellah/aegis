@@ -71,7 +71,8 @@ abstract class Rule {
       {String? messageAr,
       String? snippet,
       String? snippetAr,
-      Severity? severity}) {
+      Severity? severity,
+      String? secret}) {
     final line = f.lineOfToken(index);
     return Finding(
       ruleId: meta.id,
@@ -82,6 +83,7 @@ abstract class Rule {
       snippetAr: snippetAr,
       snippet: snippet ?? _short(f.lineText(line)),
       severity: severity,
+      secret: secret,
     );
   }
 
@@ -89,7 +91,8 @@ abstract class Rule {
           {String? messageAr,
           String? snippet,
           String? snippetAr,
-          Severity? severity}) =>
+          Severity? severity,
+          String? secret}) =>
       Finding(
         ruleId: meta.id,
         message: message,
@@ -99,6 +102,7 @@ abstract class Rule {
         snippet: snippet,
         snippetAr: snippetAr,
         severity: severity,
+        secret: secret,
       );
 
   static String _short(String s) =>

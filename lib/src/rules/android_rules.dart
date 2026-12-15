@@ -513,7 +513,8 @@ class SigningSecretsRule extends Rule {
             En.androidRulesIsHardcodedIn(value1: m.group(1), value2: g.path),
             messageAr: Ar.androidRulesIsHardcodedIn(
                 value1: m.group(1), value2: g.path),
-            snippet: '${m.group(1)} = ${redact(m.group(3)!)}'));
+            snippet: '${m.group(1)} = ${redact(m.group(3)!)}',
+            secret: m.group(3)));
       }
     }
     final files = project.findFiles(

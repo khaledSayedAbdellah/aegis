@@ -602,7 +602,8 @@ class BinarySecretsRule extends Rule {
         En.binaryRulesFound(name: name, where: where),
         messageAr: Ar.binaryRulesFound(name: name, where: whereAr),
         snippet: redact(value),
-        severity: severity));
+        severity: severity,
+        secret: value));
   }
 }
 

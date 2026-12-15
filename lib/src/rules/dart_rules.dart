@@ -128,6 +128,38 @@ const knownSecretPatterns = [
       'Google API key', r'\bAIza[0-9A-Za-z_\-]{35}\b', Severity.medium),
 ];
 
+/// [text] with every key in a known format and every value of [secrets]
+/// redacted. When [text] is a shortened snippet (`...` at the end) and the
+/// cut falls inside one of [secrets], that part is redacted too.
+String hideSecrets(String text, Iterable<String> secrets) {
+  var out = text;
+  for (final pattern in knownSecretPatterns) {
+    // Only the header line matches; it gives nothing away.
+    if (pattern.name == 'Private key') continue;
+    out = out.replaceAllMapped(pattern.regExp, (m) => redact(m[0]!));
+  }
+  // Longest first, so a value that holds another is hidden whole.
+  final values = {
+    for (final s in secrets)
+      if (s.trim().length >= 4) s
+  }.toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  for (final s in values) {
+    out = out.replaceAll(s, redact(s));
+  }
+  if (out.endsWith('...')) {
+    final body = out.substring(0, out.length - 3);
+    for (final s in values) {
+      for (var k = s.length - 1; k >= 4; k--) {
+        if (body.endsWith(s.substring(0, k))) {
+          return '${body.substring(0, body.length - k)}${redact(s)}...';
+        }
+      }
+    }
+  }
+  return out;
+}
+
 class HardcodedSecretRule extends Rule {
   const HardcodedSecretRule();
 
@@ -176,7 +208,8 @@ class HardcodedSecretRule extends Rule {
           out.add(at(f, i, En.dartRulesFound(value1: pat.name),
               messageAr: Ar.dartRulesFound(value1: pat.name),
               snippet: redact(m.group(0)!),
-              severity: pat.severity));
+              severity: pat.severity,
+              secret: m.group(0)));
           break;
         }
         if (matchedKnown) continue;
@@ -192,7 +225,8 @@ class HardcodedSecretRule extends Rule {
               messageAr: jwt == 'service_role'
                   ? 'لقيت JWT من نوع service_role بتاع Supabase، وده بيتخطى Row Level Security.'
                   : 'لقيت JWT مكتوب في الكود.',
-              snippet: redact(v)));
+              snippet: redact(v),
+              secret: v));
           continue;
         }
 
@@ -205,7 +239,8 @@ class HardcodedSecretRule extends Rule {
         if (shannonEntropy(v) < 3.0) continue;
         out.add(at(f, i, En.dartRulesPossibleSecretAssignedTo(name: name),
             messageAr: Ar.dartRulesPossibleSecretAssignedTo(name: name),
-            snippet: '$name = ${redact(v)}'));
+            snippet: '$name = ${redact(v)}',
+            secret: v));
       }
     }
     return RuleCheck(out);
@@ -813,8 +848,8 @@ class StaticKeyRule extends Rule {
           out.add(at(f, c.nameIndex,
               En.dartRulesIsCalledWithALiteral(r: r, value2: c.name),
               messageAr: Ar.dartRulesIsCalledWithALiteral(r: r, value2: c.name),
-              snippet:
-                  '$r.${c.name}(${redact(f.tokens[a.start].value ?? '')})'));
+              snippet: '$r.${c.name}(${redact(f.tokens[a.start].value ?? '')})',
+              secret: f.tokens[a.start].value));
         }
       }
       for (final c in f.calls({'IV'})) {
@@ -875,13 +910,15 @@ class StaticKeyRule extends Rule {
         }
         out.add(inFile(file.path, line(m.start), En.nativeStaticKey(name: name),
             messageAr: Ar.nativeStaticKey(name: name),
-            snippet: '$name = ${redact(m[2]!)}'));
+            snippet: '$name = ${redact(m[2]!)}',
+            secret: m[2]));
       }
       for (final m in _inlineKey.allMatches(code)) {
         out.add(inFile(
             file.path, line(m.start), En.nativeStaticKey(name: 'SecretKeySpec'),
             messageAr: Ar.nativeStaticKey(name: 'SecretKeySpec'),
-            snippet: 'SecretKeySpec(${redact(m[1]!)}...)'));
+            snippet: 'SecretKeySpec(${redact(m[1]!)}...)',
+            secret: m[1]));
       }
       for (final m in _ivLiteral.allMatches(code)) {
         final name = m[1] ?? m[2] ?? m[3]!;

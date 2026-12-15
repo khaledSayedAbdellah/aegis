@@ -104,7 +104,8 @@ class NativeSourceRule extends Rule {
                 En.nativeSecretFound(kind: kind),
                 messageAr: Ar.nativeSecretFound(kind: kind),
                 snippet: '[redacted]',
-                severity: severity));
+                severity: severity,
+                secret: value));
           }
         }
       } else {
@@ -188,7 +189,8 @@ List<Finding> _configSecrets(Project project, List<String> files) {
             file: rel,
             line: lineAt(code, m.start),
             snippet: '[redacted]',
-            severity: pattern.severity));
+            severity: pattern.severity,
+            secret: m[0]));
       }
     }
   }
