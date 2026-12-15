@@ -34,6 +34,8 @@ Future<ProcessResult> audit(Directory dir, List<String> args) => aegis([
     ]);
 
 void main() {
+  group('writing', writeErrors);
+
   test('--fail-on info fails on any finding', () async {
     final r = await audit(project(), ['--fail-on', 'info']);
     expect(r.exitCode, 1, reason: '${r.stdout}${r.stderr}');
@@ -74,5 +76,43 @@ void main() {
     expect(r.exitCode, 2, reason: '${r.stdout}${r.stderr}');
     expect(r.stderr, contains('one project'));
     expect(r.stdout, isNot(contains('Security score')));
+  });
+}
+
+void writeErrors() {
+  test('a report that cannot be written is a clear usage error', () async {
+    final dir = project();
+    // A file where the folder of the report should be.
+    final blocker = File(p.join(dir.path, 'blocker'))..writeAsStringSync('x');
+    for (final format in ['json', 'sarif', 'md', 'html']) {
+      final r = await aegis([
+        dir.path,
+        '--offline',
+        '--no-pub-get',
+        '-f',
+        format,
+        '-o',
+        p.join(blocker.path, 'report')
+      ]);
+      expect(r.exitCode, 2, reason: '$format: ${r.stderr}');
+      expect(r.stderr, contains('Could not write'), reason: format);
+      expect(r.stderr, isNot(contains('#0 ')), reason: 'no stack trace');
+    }
+  });
+
+  test('a baseline that cannot be written is a clear usage error', () async {
+    final dir = project();
+    final blocker = File(p.join(dir.path, 'blocker'))..writeAsStringSync('x');
+    final r = await aegis([
+      dir.path,
+      '--offline',
+      '--no-pub-get',
+      '--update-baseline',
+      '--baseline',
+      p.join(blocker.path, 'baseline.json')
+    ]);
+    expect(r.exitCode, 2, reason: r.stderr);
+    expect(r.stderr, contains('Could not write'));
+    expect(r.stderr, isNot(contains('#0 ')));
   });
 }

@@ -400,8 +400,7 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   if (updateBaseline) {
     final b = Baseline.fromResults(report.results);
     final file = File(baselineFile);
-    file.parent.createSync(recursive: true);
-    file.writeAsStringSync(b.toJsonString());
+    _writeOrExit(file, b.toJsonString());
     stdout.writeln(
         'Baseline: ${b.total} findings (${b.entries.length} entries) written to ${file.path}');
     stdout.writeln(
@@ -423,8 +422,7 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
 
   void write(String ext, String content) {
     final file = File('$output.$ext');
-    file.parent.createSync(recursive: true);
-    file.writeAsStringSync(content);
+    _writeOrExit(file, content);
     written.add(file.path);
   }
 
@@ -460,7 +458,9 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
         ? 'no Chrome, Edge or Chromium found; install one or set AEGIS_BROWSER '
             'to a Chromium-based browser'
         : await writePdfReport(
-            renderHtml(report, lang: lang, compact: true), pdf, browser);
+                renderHtml(report, lang: lang, compact: true), pdf, browser)
+            .catchError((Object e) => '$e',
+                test: (e) => e is FileSystemException);
     if (problem == null) {
       written.add(pdf);
     } else {
@@ -516,6 +516,20 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
     exit(2);
   }
   exit(code);
+}
+
+/// Writes [content] to [file] and its folders, or says why it can't and
+/// exits with code 2: a path that can't be written is wrong usage, not a
+/// crash.
+void _writeOrExit(File file, String content) {
+  try {
+    file.parent.createSync(recursive: true);
+    file.writeAsStringSync(content);
+  } on FileSystemException catch (e) {
+    final why = e.osError?.message ?? e.message;
+    stderr.writeln('aegis: Could not write ${file.path}: $why.');
+    exit(2);
+  }
 }
 
 /// The file that stands for the whole project where a report needs one.
