@@ -99,10 +99,14 @@ List<String> _browserCandidates(Map<String, String> env, String os) {
 }
 
 /// The command line that prints [htmlFile] to [pdfFile] with [browser].
+/// [noSandbox] is for root: Chrome refuses to start as root with its
+/// sandbox, as in most CI containers.
 List<String> pdfBrowserArguments(
-        String htmlFile, String pdfFile, String profileDir) =>
+        String htmlFile, String pdfFile, String profileDir,
+        {bool noSandbox = false}) =>
     [
       '--headless',
+      if (noSandbox) '--no-sandbox',
       '--disable-gpu',
       '--no-first-run',
       '--no-default-browser-check',
@@ -114,10 +118,27 @@ List<String> pdfBrowserArguments(
       Uri.file(htmlFile).toString(),
     ];
 
+/// Whether the `Uid:` line of `/proc/<pid>/status` [text] is root's.
+bool rootFromProcStatus(String text) {
+  final m = RegExp(r'^Uid:\s+(\d+)', multiLine: true).firstMatch(text);
+  return m != null && m[1] == '0';
+}
+
+/// Whether aegis runs as root on Linux, where Chrome needs `--no-sandbox`.
+bool runningAsRoot() {
+  if (!Platform.isLinux) return false;
+  try {
+    return rootFromProcStatus(File('/proc/self/status').readAsStringSync());
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Prints [html] to [pdfFile] with the headless [browser]. Returns null on
-/// success, otherwise why the PDF could not be written.
+/// success, otherwise why the PDF could not be written. [asRoot] defaults to
+/// [runningAsRoot].
 Future<String?> writePdfReport(String html, String pdfFile, String browser,
-    {Duration timeout = const Duration(seconds: 90)}) async {
+    {Duration timeout = const Duration(seconds: 90), bool? asRoot}) async {
   final work = Directory.systemTemp.createTempSync('aegis-pdf-');
   try {
     final htmlFile = p.join(work.path, 'report.html');
@@ -130,7 +151,8 @@ Future<String?> writePdfReport(String html, String pdfFile, String browser,
       process = await Process.start(
           browser,
           pdfBrowserArguments(
-              htmlFile, target.path, p.join(work.path, 'profile')));
+              htmlFile, target.path, p.join(work.path, 'profile'),
+              noSandbox: asRoot ?? runningAsRoot()));
     } on ProcessException catch (e) {
       return 'could not start $browser: ${e.message}';
     }

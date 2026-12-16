@@ -1,3 +1,7 @@
+## Unreleased
+
+* PDF reports in CI containers: on Linux as root, as in GitLab, Bitbucket and most Docker images, aegis starts Chrome with `--no-sandbox`. Chrome refuses to start as root without it, so the PDF was skipped with "Running as root without --no-sandbox is not supported". As any other user the sandbox stays on.
+
 ## 2.2.0
 
 Automatic fixes, a report for clients, a page for every rule, and fixes from a review of 2.0.1.
