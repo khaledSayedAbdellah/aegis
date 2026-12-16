@@ -113,7 +113,9 @@ class Score {
   Severity? worst;
   var penalty = 0.0;
   for (final r in results) {
-    if (r.status != RuleStatus.failed) continue;
+    // An info finding is a note: it costs nothing and sets no band, so it
+    // cannot keep an app at 99.
+    if (r.status != RuleStatus.failed || r.severity == Severity.info) continue;
     penalty += severityWeight[r.severity]! * findingFactor(r.findings.length);
     if (worst == null || r.severity > worst) worst = r.severity;
   }

@@ -565,13 +565,13 @@ Two rules, applied to every failing rule (known baseline findings included):
 
 | Worst open problem | Score | Grade |
 |---|---|---|
-| none | 100 | A |
+| none, or only `info` | 100 | A |
 | low | 90–99 | A |
 | medium | 70–89 | B (80+) / C |
 | high | 40–69 | D |
 | critical | 0–39 | F |
 
-No number of healthy checks can lift a high problem out of D, and fixing the last problem of a severity always moves the score up a band. This is how SonarQube rates security (worst issue decides) and how SSL Labs caps grades.
+No number of healthy checks can lift a high problem out of D, and fixing the last problem of a severity always moves the score up a band. An `info` finding, such as a rule you set to `info` in `aegis.yaml`, is listed but costs nothing. This is how SonarQube rates security (worst issue decides) and how SSL Labs caps grades.
 
 **2. Inside the band, every open problem costs points.** Each failing rule adds a penalty (critical 10, high 6, medium 3, low 1; ×1.4 for 3 findings of the same rule, up to ×2), and
 

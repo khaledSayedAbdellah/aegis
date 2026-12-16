@@ -1,6 +1,7 @@
 ## Unreleased
 
 * PDF reports in CI containers: on Linux as root, as in GitLab, Bitbucket and most Docker images, aegis starts Chrome with `--no-sandbox`. Chrome refuses to start as root without it, so the PDF was skipped with "Running as root without --no-sandbox is not supported". As any other user the sandbox stays on.
+* An `info` finding costs nothing: an app whose only open findings are `info` scores 100, not 99, and has no band. A rule set to `info` in `aegis.yaml` still shows in the reports.
 
 ## 2.2.0
 
