@@ -26,7 +26,7 @@ body:
     attributes:
       label: aegis version
       description: Output of `aegis --version`.
-      placeholder: aegis 2.2.0
+      placeholder: aegis 2.2.1
     validations:
       required: true
   - type: dropdown
