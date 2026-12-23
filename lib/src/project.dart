@@ -24,6 +24,22 @@ import 'util.dart';
 
 const androidNs = 'http://schemas.android.com/apk/res/android';
 
+/// The text of a Dart file as the compiler reads it: bytes that are not UTF-8
+/// (an `é` saved as Latin-1) become U+FFFD and everything around them counts.
+/// Such a file compiles and ships with the app, so rules must see it.
+///
+/// Throws for a file that can't be opened and for UTF-16, which the compiler
+/// rejects as well.
+String readDartSource(File file) {
+  final bytes = file.readAsBytesSync();
+  if (bytes.length >= 2 &&
+      (bytes[0] == 0xFF && bytes[1] == 0xFE ||
+          bytes[0] == 0xFE && bytes[1] == 0xFF)) {
+    throw FormatException('Dart files must be UTF-8, not UTF-16', file.path);
+  }
+  return utf8.decode(bytes, allowMalformed: true);
+}
+
 /// A text file of the project, relative path + content.
 class ProjectFile {
   ProjectFile(this.path, this.text);
@@ -109,16 +125,21 @@ class Project {
   /// them, so the secret rules read them. Parsed on first use.
   late final List<DartFile> generatedDartFiles = [
     for (final r in _generatedPaths..sort())
-      if (_tryDart(r) case final f?) f
+      if (_tryDart(r, File(p.join(root, r))) case final f?) f
   ];
   final List<String> _generatedPaths = [];
 
-  DartFile? _tryDart(String relative) {
+  /// Dart files no rule has seen because they can't be read. AEG-S01 lists
+  /// them and leaves the audit incomplete. Kept apart from
+  /// [nativeSourceIssues], which also takes the native rules' verdict away.
+  final List<String> unreadableDartFiles = [];
+
+  DartFile? _tryDart(String path, File file) {
     try {
-      return DartFile(
-          relative, File(p.join(root, relative)).readAsStringSync());
+      return DartFile(path, readDartSource(file));
     } catch (_) {
-      return null; // Unreadable (encoding errors etc).
+      unreadableDartFiles.add(path);
+      return null;
     }
   }
 
@@ -594,11 +615,7 @@ class Project {
         if (r.startsWith('lib/generated/') || r.contains('/l10n/generated')) {
           continue;
         }
-        try {
-          dartFiles.add(DartFile(r, e.readAsStringSync()));
-        } catch (_) {
-          // Skip unreadable files (encoding errors etc).
-        }
+        if (_tryDart(r, e) case final f?) dartFiles.add(f);
       }
     }
     dartFiles.sort((a, b) => a.path.compareTo(b.path));
@@ -643,11 +660,9 @@ class Project {
         }
         final virtual = 'package:$pkg/$inLib';
         if (config.isExcluded(virtual)) continue;
-        try {
-          dartFiles.add(DartFile(virtual, f.readAsStringSync()));
+        if (_tryDart(virtual, f) case final file?) {
+          dartFiles.add(file);
           count++;
-        } catch (_) {
-          // Skip unreadable files.
         }
       }
       if (count > 0) scannedPackages.add(pkg);

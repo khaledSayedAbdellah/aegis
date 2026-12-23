@@ -35,10 +35,12 @@ class ChangedLines {
     }
     // core.quotePath=false: names outside ASCII come back as they are, not
     // as "\330\265..." escapes.
-    // git writes UTF-8 whatever the system code page (Windows).
+    // git writes UTF-8 whatever the system code page (Windows), and the
+    // changed lines as they are in the file: one saved as Latin-1 is not UTF-8.
+    const encoding = Utf8Codec(allowMalformed: true);
     ProcessResult git(List<String> args) => Process.runSync(
         'git', ['-C', root, '-c', 'core.quotePath=false', ...args],
-        stdoutEncoding: utf8, stderrEncoding: utf8);
+        stdoutEncoding: encoding, stderrEncoding: encoding);
     final verify = git(['rev-parse', '--verify', '--quiet', '$ref^{commit}']);
     if (verify.exitCode != 0) {
       throw FormatException(

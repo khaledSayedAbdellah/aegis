@@ -31,28 +31,29 @@ class SourceCoverageRule extends Rule {
     final languages = counts.keys.toList()..sort();
     final summary = languages.map((l) => '$l: ${counts[l]}').join(', ');
     final unsupported = project.unsupportedSources;
+    final unreadable = [
+      ...project.unreadableDartFiles,
+      ...project.nativeSourceIssues,
+    ];
+    final gaps = [
+      ...project.unreadableDartFiles,
+      ...unsupported,
+      ...project.nativeSourceIssues,
+    ].take(20).join(', ');
     project.securityEvidence.add(SecurityEvidence(
         meta.id,
         '.',
         Bilingual(
             En.sourceInventory(
-                frameworks: frameworks.join(', '),
-                files: summary,
-                gaps: [...unsupported, ...project.nativeSourceIssues]
-                    .take(20)
-                    .join(', ')),
+                frameworks: frameworks.join(', '), files: summary, gaps: gaps),
             Ar.sourceInventory(
-                frameworks: frameworks.join(', '),
-                files: summary,
-                gaps: [...unsupported, ...project.nativeSourceIssues]
-                    .take(20)
-                    .join(', '))),
+                frameworks: frameworks.join(', '), files: summary, gaps: gaps)),
         data: {
           'frameworks': frameworks,
           'inspectedFilesByExtension': counts,
           'unsupportedFiles': unsupported,
           'desktopFiles': project.desktopSources,
-          'unreadableOrLimitedInputs': project.nativeSourceIssues,
+          'unreadableOrLimitedInputs': unreadable,
           'analysis': 'lexical-patterns',
           'dependencyVulnerabilityAudit':
               project.nativeOnly ? 'not-supported' : 'pubspec-only',
@@ -66,9 +67,7 @@ class SourceCoverageRule extends Rule {
           Bilingual(En.sourceDesktopSkipped(count: count),
               Ar.sourceDesktopSkipped(count: count))));
     }
-    if (unsupported.isNotEmpty ||
-        project.nativeSourceIssues.isNotEmpty ||
-        counts.isEmpty) {
+    if (unsupported.isNotEmpty || unreadable.isNotEmpty || counts.isEmpty) {
       return RuleCheck.incompleteLocalized(
           En.sourceCoverageGap, Ar.sourceCoverageGap);
     }

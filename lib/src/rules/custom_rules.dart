@@ -312,7 +312,9 @@ class CustomRule extends Rule {
       String text;
       try {
         if (file.lengthSync() > 2 * 1024 * 1024) continue;
-        text = file.readAsStringSync();
+        text = p.extension(rel) == '.dart'
+            ? readDartSource(file)
+            : file.readAsStringSync();
       } on FileSystemException {
         continue;
       } on FormatException {

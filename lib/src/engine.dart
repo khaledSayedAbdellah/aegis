@@ -1,6 +1,7 @@
 /// Runs the rules and produces an [AuditReport].
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -455,7 +456,10 @@ Future<AuditReport> runAudit(
       final file = File(p.join(project.root, f.file!));
       if (!file.existsSync()) return const [];
       try {
-        return file.readAsLinesSync();
+        // Generated Dart files: read like the rules read them.
+        return p.extension(f.file!) == '.dart'
+            ? const LineSplitter().convert(readDartSource(file))
+            : file.readAsLinesSync();
       } catch (_) {
         return const [];
       }
