@@ -16,24 +16,89 @@ import 'rule.dart';
 
 const _all = {MasProfile.l1, MasProfile.l2, MasProfile.r};
 
-/// Names that usually hold secrets or sensitive values.
-final sensitiveName = RegExp(
-    r'(secret|token|api_?key|apikey|passw(or)?d|passwd|pwd|private_?key|client_?secret|access_?key|credential|auth_?token|auth_?key|auth_?code|auth_?header|authorization|bearer|jwt|session|otp|pin_?code|\bpin\b|cvv|card_?number|creditcard|iban|ssn|national_?id)',
+/// Words that name a secret or a sensitive value.
+const _secretWords =
+    r'secret|token|api_?key|apikey|passw(?:or)?d|passwd|private_?key|'
+    r'client_?secret|access_?key|credential|auth_?token|auth_?key|auth_?code|'
+    r'auth_?header|authorization|bearer|session|pin_?code|\bpin\b|'
+    r'card_?number|creditcard|national_?id';
+
+/// More of them, short enough to turn up inside other words: `otp` in
+/// `rootPath`, `ssn` in `businessNumber`, `iban` in `miniBanner`.
+const _shortSecretWords = ['otp', 'ssn', 'iban', 'cvv', 'pwd', 'jwt'];
+
+/// Names that usually hold secrets or sensitive values. A quick look: a
+/// short word counts anywhere here, see [_hasSecretWord].
+final sensitiveName = RegExp('(?:$_secretWords|${_shortSecretWords.join('|')})',
     caseSensitive: false);
+
+final _secretWord = RegExp(_secretWords, caseSensitive: false);
+
+/// [_shortSecretWords] where they are words.
+final _shortSecretWord = RegExp([
+  for (final w in _shortSecretWords) _asWord(w),
+  '(?<![A-Za-z])iBan(?![a-z])|(?<![A-Z])IBan(?![a-z])',
+].join('|'));
+
+/// Matches [w] written in one case, with nothing glued to one of its sides:
+/// `userOtp`, `otpcode` and `totp`, not `rootPath` or `footprint`.
+String _asWord(String w) {
+  final upper = w.toUpperCase();
+  return [
+    '(?<![A-Za-z])$w', // otp, otpCode, user_otp
+    '$w(?![a-z])', // userotp, totpCode
+    '${upper[0]}${w.substring(1)}', // Otp, userOtp
+    '(?<![A-Z])$upper', // OTP, userOTPCode
+    '$upper(?![A-Za-z])', // TOTP, SMSOTP
+    '$upper(?=[A-Z][a-z]|s(?![a-z]))', // SMSOTPCode, TOTPs
+    '$w(?=code|number|value)|$upper(?=CODE|NUMBER|VALUE)', // userotpcode
+    // JSON converters turn the key `OTP` into `oTP`.
+    '(?<![A-Za-z])${w[0]}${upper.substring(1)}(?![a-z])',
+  ].join('|');
+}
+
+/// Words and phrases with a secret word in them that mean something else: the
+/// token that cancels a request, a text tokenizer, a login without a password.
+final _otherMeaning = RegExp(r'[Cc]ancel(?:l?ation|l?able|l?ed)?_?[Tt]okens?|'
+    r'CANCEL(?:L?ATION)?_?TOKENS?|'
+    r'[Tt]okeni[sz](?:es?|ers?|ing)(?![a-z])|'
+    r'(?:[Pp]assword|[Tt]oken)less|'
+    r'[Ss]ecretar(?:y|ies|ial|iat)|'
+    r'(?:[Pp]os|[Oo]b)session');
+
+/// How many tokens or sessions, not the tokens themselves: `maxTokens` and
+/// `tokensUsed` of a language model, `sessions_opened`. Matched on the words
+/// of a name joined by `_`, so `adminTokens` is not a `min`.
+final _tokenCount = RegExp(
+    r'(?:^|_)(?:max|min|num|number_of|total|used|remaining|input|output|prompt|'
+    r'completion|cached|reasoning)(?:_new|_input|_output|_prompt|_completion)*'
+    r'_(?:tokens|sessions)$|'
+    r'(?:^|_)max_token$|'
+    r'(?:^|_)(?:tokens|sessions)_'
+    r'(?:used|left|remaining|total|opened|started|completed|per_\w+)$');
 
 /// Suffixes of names that mention a sensitive word but hold something else
 /// (`tokenUrl`, `passwordHint`, `authService`, `tokenExpiry`...).
 final _notSecretSuffix = RegExp(
-    r'(url|uri|endpoint|path|route|label|hint|text|title|message|msg|error|type|field|param|placeholder|prefix|regex|pattern|format|name|service|repository|repo|provider|bloc|cubit|controller|manager|state|status|event|mode|enabled|required|button|screen|page|widget|dialog|view|model|response|request|result|callback|handler|listener|interceptor|client|api|expiry|expires|expiration|expiresat|timestamp|time|date|count|length|validator|visible|visibility|focus|node|icon|color|style|hash|hashes|digest|sha1|sha256|sha512|checksum|fingerprint)$');
+    r'(url|uri|endpoint|path|route|label|hint|text|title|message|msg|error|type|field|param|placeholder|prefix|regex|pattern|format|name|service|repository|repo|provider|bloc|cubit|controller|manager|state|status|event|mode|enabled|required|button|screen|page|widget|dialog|view|model|response|request|result|callback|handler|listener|interceptor|client|api|expiry|expires|expiration|expiresat|timestamp|time|date|count|length|validator|visible|visibility|focus|node|icon|color|style|hash|hashes|digest|sha1|sha256|sha512|checksum|fingerprint'
+    // Settings and numbers: `session_language`, `otpTimeout`, `tokenLimit`.
+    r'|typeid|language|lang|locale|duration|timeout|interval|ttl|seconds|minutes|hours|days|attempts|retries|counts|counter|index|offset|position|limit|quota|budget|usage)$');
 
 /// Stems that make a trailing `key` a real secret (`apiKey`, `secretKey`),
 /// as opposed to a storage key name (`tokenKey`, `passwordKey`).
 final _secretKeyStem = RegExp(
     r'(api|secret|private|access|encryption|signing|client|aes|hmac|master|license|app|sdk|server|public)$');
 
+/// Whether a word of [name] names a secret.
+bool _hasSecretWord(String name) {
+  if (!sensitiveName.hasMatch(name)) return false;
+  final words = name.replaceAll(_otherMeaning, ' ');
+  return _secretWord.hasMatch(words) || _shortSecretWord.hasMatch(words);
+}
+
 /// Whether an identifier or map key name likely holds a secret value.
 bool isSecretName(String rawName) {
-  if (!sensitiveName.hasMatch(rawName)) return false;
+  if (!_hasSecretWord(rawName)) return false;
   final name = rawName.split('.').last;
   if (RegExp(r'^_?(is|has|should|can|did|will|show|on)[A-Z_]').hasMatch(name)) {
     return false;
@@ -44,7 +109,8 @@ bool isSecretName(String rawName) {
     final stem = lower.substring(0, lower.length - 3);
     return _secretKeyStem.hasMatch(stem);
   }
-  return sensitiveName.hasMatch(name);
+  return _hasSecretWord(name) &&
+      !_tokenCount.hasMatch(_words(name).join('_').replaceAll('-', '_'));
 }
 
 bool _looksLikePlaceholder(String v) {

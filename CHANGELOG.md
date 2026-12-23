@@ -3,6 +3,7 @@
 * PDF reports in CI containers: on Linux as root, as in GitLab, Bitbucket and most Docker images, aegis starts Chrome with `--no-sandbox`. Chrome refuses to start as root without it, so the PDF was skipped with "Running as root without --no-sandbox is not supported". As any other user the sandbox stays on.
 * An `info` finding costs nothing: an app whose only open findings are `info` scores 100, not 99, and has no band. A rule set to `info` in `aegis.yaml` still shows in the reports.
 * A Dart file with a byte that isn't UTF-8, such as an `é` saved as Latin-1, was left out of the audit without a word, although it compiles and ships with the app. It is read now, so problems in it show for the first time. A Dart file that can't be read at all (UTF-16, no permission) is named by `AEG-S01`, and the audit is not complete: the score is provisional and `--strict` exits with `2`. Such a byte in a changed line no longer stops `--changed-since` with "Missing extension byte".
+* Fewer false findings from names, in every rule that looks for secrets by name (`AEG-D01`, `AEG-D04`, `AEG-D08`, `AEG-D16`, `AEG-N08` and others): `otp`, `ssn`, `iban`, `cvv`, `pwd` and `jwt` count as words, not as letters inside `notpaidCode`, `businessNumber` or `miniBanner`. `cancelToken`, amounts (`maxTokens`, `tokensUsed`, `sessions_opened`) and settings (`session_language`, `tokenTypeId`) are not secrets either.
 
 ## 2.2.0
 
