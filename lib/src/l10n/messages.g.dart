@@ -771,6 +771,8 @@ class L10n {
       isArabic
           ? Ar.dartRulesWebviewSetwebcontentsdebuggingenabledTrueInNativeCode
           : En.dartRulesWebviewSetwebcontentsdebuggingenabledTrueInNativeCode;
+  String dartStaticKey({required Object? name}) =>
+      isArabic ? Ar.dartStaticKey(name: name) : En.dartStaticKey(name: name);
   String debugToolApk({required Object? evidence, required Object? tool}) =>
       isArabic
           ? Ar.debugToolApk(evidence: evidence, tool: tool)
@@ -3404,6 +3406,10 @@ abstract final class En {
       "WebView exposes native bridge or debugging";
   static const dartRulesWebviewSetwebcontentsdebuggingenabledTrueInNativeCode =
       "WebView.setWebContentsDebuggingEnabled(true) in native code.";
+  static String dartStaticKey({required Object? name}) =>
+      "The cryptographic key `" +
+      name.toString() +
+      "` is a string written in the code.";
   static String debugToolApk(
           {required Object? evidence, required Object? tool}) =>
       "" +
@@ -5777,6 +5783,8 @@ abstract final class Ar {
       "الـ WebView بيفتح bridge أو debugging";
   static const dartRulesWebviewSetwebcontentsdebuggingenabledTrueInNativeCode =
       "WebView.setWebContentsDebuggingEnabled(true) في الكود الـ native.";
+  static String dartStaticKey({required Object? name}) =>
+      "مفتاح التشفير `" + name.toString() + "` string مكتوب في الكود.";
   static String debugToolApk(
           {required Object? evidence, required Object? tool}) =>
       "" +

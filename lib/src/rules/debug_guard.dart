@@ -46,6 +46,25 @@ bool _opens(Tok t) =>
     t.kind == TokKind.punct &&
     (t.text == '(' || t.text == '[' || t.text == '{' || t.text == '?[');
 
+/// Whether the `{` at [brace] opens a class, mixin, extension or enum body.
+bool isTypeBody(DartFile f, int brace) {
+  for (var k = brace - 1; k >= 0 && k > brace - 40; k--) {
+    final t = f.tokens[k];
+    if (t.isIdent &&
+        const {'class', 'mixin', 'extension', 'enum'}.contains(t.text)) {
+      return true;
+    }
+    if (t.isPunct(';') || t.isPunct('}') || t.isPunct('{') || t.isPunct(')')) {
+      return false;
+    }
+    if (t.isPunct('>')) {
+      final m = f.matchOf(k);
+      if (m != null) k = m;
+    }
+  }
+  return false;
+}
+
 /// Whether the code at token [index] only runs in debug builds: inside the
 /// body of `if (kDebugMode)` / `if (!kReleaseMode)` (or the `else` of
 /// `if (kReleaseMode)`), after a braceless `if (kDebugMode)`, in the true

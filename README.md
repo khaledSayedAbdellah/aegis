@@ -865,7 +865,7 @@ Run `aegis --list-rules` for the full list. [MASWE coverage](doc/maswe-coverage.
 | AEG-D03 | TLS validation disabled | NETWORK-1 |
 | AEG-D04 | Sensitive data in SharedPreferences / GetStorage / Hive; Hive boxes named for secrets without `encryptionCipher`; SQLite tables, drift tables, Isar collections and ObjectBox entities with password or token fields when the database isn't encrypted | STORAGE-1 |
 | AEG-D05 | Weak cryptography | CRYPTO-1 |
-| AEG-D06 | Hardcoded encryption key or IV (Dart; Kotlin and Java strings that become `SecretKeySpec` bytes, fixed IVs) | CRYPTO-2 |
+| AEG-D06 | Hardcoded encryption key or IV. Dart: written in the call (`Key.fromUtf8('...')`), in a constant the call uses, also from another file, or in a name such as `encryptionKey`. Kotlin and Java: strings that become `SecretKeySpec` bytes, fixed IVs | CRYPTO-2 |
 | AEG-D07 | `Random()` for security values (Dart; `java.util.Random`, `kotlin.random.Random` and `Math.random()` in Kotlin and Java) | CRYPTO-1 |
 | AEG-D08 | Sensitive data in logs (also a log line built from secrets earlier in the function), unguarded `LogInterceptor` | STORAGE-2 |
 | AEG-D09 | `.env` / keys bundled as assets | STORAGE-1 |

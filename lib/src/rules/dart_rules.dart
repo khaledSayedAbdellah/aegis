@@ -11,6 +11,7 @@ import '../model.dart';
 import '../security/native_analysis.dart' show withoutComments;
 import '../project.dart';
 import '../util.dart';
+import 'dart_constants.dart';
 import 'debug_guard.dart';
 import 'rule.dart';
 
@@ -247,69 +248,66 @@ class HardcodedSecretRule extends Rule {
       );
 
   @override
-  RuleCheck check(Project project, ProfileSet profile) {
-    final out = <Finding>[];
-    final known = knownSecretPatterns.map((p) => (p, RegExp(p.re))).toList();
-    // Generated files too: `envied` and similar write secrets into them.
-    for (final f in [...project.dartFiles, ...project.generatedDartFiles]) {
-      final isFirebaseOptions = f.path.endsWith('firebase_options.dart');
-      for (final i in f.stringIndexes()) {
-        if (f.isDirectiveString(i)) continue;
-        final v = f.tokens[i].value ?? '';
-        if (v.length < 8) continue;
+  RuleCheck check(Project project, ProfileSet profile) => RuleCheck([
+        // Generated files too: `envied` and similar write secrets into them.
+        for (final f in [...project.dartFiles, ...project.generatedDartFiles])
+          for (final i in f.stringIndexes())
+            if (secretAt(f, i) case final finding?) finding
+      ]);
 
-        var matchedKnown = false;
-        for (final (pat, re) in known) {
-          final m = re.firstMatch(v);
-          if (m == null) continue;
-          matchedKnown = true;
-          if (pat.name == 'Google API key' && isFirebaseOptions) break;
-          if (pat.name == 'Private key') {
-            final next = f.at(i + 1);
-            if (!pemBodyFollows(v, m.end,
-                next: next != null && next.isString ? next.value : null)) {
-              break;
-            }
-          }
-          out.add(at(f, i, En.dartRulesFound(value1: pat.name),
-              messageAr: Ar.dartRulesFound(value1: pat.name),
-              snippet: redact(m.group(0)!),
-              severity: pat.severity,
-              secret: m.group(0)));
-          break;
-        }
-        if (matchedKnown) continue;
+  /// The finding for the string literal at token [i] of [f], if it is one.
+  Finding? secretAt(DartFile f, int i) {
+    if (f.isDirectiveString(i)) return null;
+    final v = f.tokens[i].value ?? '';
+    if (v.length < 8) return null;
 
-        final jwt = jwtRole(v);
-        if (jwt != null) {
-          out.add(at(
-              f,
-              i,
-              jwt == 'service_role'
-                  ? 'Supabase service_role JWT found. It bypasses Row Level Security.'
-                  : 'Hardcoded JWT found.',
-              messageAr: jwt == 'service_role'
-                  ? 'لقيت JWT من نوع service_role بتاع Supabase، وده بيتخطى Row Level Security.'
-                  : 'لقيت JWT مكتوب في الكود.',
-              snippet: redact(v),
-              secret: v));
-          continue;
-        }
-
-        final name = f.contextName(i);
-        if (name == null || !isSecretName(name)) continue;
-        if (f.tokens[i].interpolated) continue;
-        if (v.contains(' ') || (v.contains('/') && !v.contains('+'))) continue;
-        if (_looksLikePlaceholder(v) || _isWordLike(v)) continue;
-        if (namesItself(v, name)) continue;
-        if (shannonEntropy(v) < 3.0) continue;
-        out.add(at(f, i, En.dartRulesPossibleSecretAssignedTo(name: name),
-            messageAr: Ar.dartRulesPossibleSecretAssignedTo(name: name),
-            snippet: '$name = ${redact(v)}',
-            secret: v));
+    for (final pat in knownSecretPatterns) {
+      final m = pat.regExp.firstMatch(v);
+      if (m == null) continue;
+      if (pat.name == 'Google API key' &&
+          f.path.endsWith('firebase_options.dart')) {
+        return null;
       }
+      if (pat.name == 'Private key') {
+        final next = f.at(i + 1);
+        if (!pemBodyFollows(v, m.end,
+            next: next != null && next.isString ? next.value : null)) {
+          return null;
+        }
+      }
+      return at(f, i, En.dartRulesFound(value1: pat.name),
+          messageAr: Ar.dartRulesFound(value1: pat.name),
+          snippet: redact(m.group(0)!),
+          severity: pat.severity,
+          secret: m.group(0));
     }
-    return RuleCheck(out);
+
+    final jwt = jwtRole(v);
+    if (jwt != null) {
+      return at(
+          f,
+          i,
+          jwt == 'service_role'
+              ? 'Supabase service_role JWT found. It bypasses Row Level Security.'
+              : 'Hardcoded JWT found.',
+          messageAr: jwt == 'service_role'
+              ? 'لقيت JWT من نوع service_role بتاع Supabase، وده بيتخطى Row Level Security.'
+              : 'لقيت JWT مكتوب في الكود.',
+          snippet: redact(v),
+          secret: v);
+    }
+
+    final name = f.contextName(i);
+    if (name == null || !isSecretName(name)) return null;
+    if (f.tokens[i].interpolated) return null;
+    if (v.contains(' ') || (v.contains('/') && !v.contains('+'))) return null;
+    if (_looksLikePlaceholder(v) || _isWordLike(v)) return null;
+    if (namesItself(v, name)) return null;
+    if (shannonEntropy(v) < 3.0) return null;
+    return at(f, i, En.dartRulesPossibleSecretAssignedTo(name: name),
+        messageAr: Ar.dartRulesPossibleSecretAssignedTo(name: name),
+        snippet: '$name = ${redact(v)}',
+        secret: v);
   }
 }
 
@@ -612,7 +610,7 @@ bool callbackAlwaysTrue(DartFile f, String name, [int? use]) {
     final scope = parents[k];
     if (scope >= 0 && !f.tokens[scope].isPunct('{')) continue;
     if (!encloses(scope)) continue;
-    if (scope < 0 || _isTypeBody(f, scope)) {
+    if (scope < 0 || isTypeBody(f, scope)) {
       member ??= k;
     } else if (k < at) {
       local = k; // The last one before the use wins.
@@ -632,25 +630,6 @@ bool callbackAlwaysTrue(DartFile f, String name, [int? use]) {
         body.end == body.start + 1;
   }
   return _blockAlwaysTrue(f, body.start, body.end);
-}
-
-/// Whether the `{` at [brace] opens a class, mixin, extension or enum body.
-bool _isTypeBody(DartFile f, int brace) {
-  for (var k = brace - 1; k >= 0 && k > brace - 40; k--) {
-    final t = f.tokens[k];
-    if (t.isIdent &&
-        const {'class', 'mixin', 'extension', 'enum'}.contains(t.text)) {
-      return true;
-    }
-    if (t.isPunct(';') || t.isPunct('}') || t.isPunct('{') || t.isPunct(')')) {
-      return false;
-    }
-    if (t.isPunct('>')) {
-      final m = f.matchOf(k);
-      if (m != null) k = m;
-    }
-  }
-  return false;
 }
 
 /// Whether the code at token [index] only runs in debug builds (see
@@ -880,6 +859,69 @@ class WeakCryptoRule extends Rule {
   }
 }
 
+final _cryptoKeyName = RegExp(r'(?:(?:en|de)crypt(?:ion|ed|or)?|cipher|hmac|'
+    r'(?:^|_)(?:crypto?|aes(?:_?(?:128|192|256))?|symmetric|signing|master|enc))'
+    r'_?key(?:_?(?:base_?64|b64|hex|string|str|value))?$');
+
+/// Whether [name] is a key for encryption or signing: `encryptionKey`,
+/// `_aes256Key`, `HMAC_KEY_B64`. Not a public key, and not the names that
+/// [isSecretName] knows (`secretKey`, `privateKey`).
+bool namesCryptoKey(String name) {
+  final words = _words(name.split('.').last).join('_').replaceAll('-', '_');
+  return _cryptoKeyName.hasMatch(words) && !words.contains('public');
+}
+
+/// Whether [v], the value of [name], can be a key rather than a name for one
+/// (`hive_encryption_key_v2`), a text, a path or a public key.
+bool looksLikeKeyMaterial(String v, String name) =>
+    v.length >= 16 &&
+    RegExp(r'^[\x21-\x7E]+$').hasMatch(v) &&
+    !v.contains('://') &&
+    !_looksLikePlaceholder(v) &&
+    !_isIdentifierLike(v) &&
+    !namesItself(v, name) &&
+    !_isPublicKey(v) &&
+    shannonEntropy(v) >= 3.0;
+
+/// Words and small numbers joined by `_`, `-`, `.`, `:`, `/` or `#`, as in
+/// storage keys, ids and paths. `{{ENCRYPTION_KEY}}` and `%AES_KEY%` too: a
+/// build fills them in.
+bool _isIdentifierLike(String v) {
+  final core = v.replaceAll(RegExp(r'^\W+|\W+$'), '');
+  return _isWordLike(core) ||
+      core.split(RegExp(r'[_\-.:/#]+')).every((part) =>
+          part.length <= 20 &&
+          RegExp(r'^(?:[A-Za-z]{2,}\d{0,4}[A-Za-z]*|[A-Za-z]\d{0,3}|\d{0,4})$')
+              .hasMatch(part));
+}
+
+/// A public key or certificate in Base64 (DER), `exponent|modulus` in hex, or
+/// the fingerprint of a certificate (`AB:CD:...`): none of them is a secret.
+bool _isPublicKey(String v) {
+  if (RegExp(r'^\d+\|[0-9A-Fa-f]+$|^[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){15,}$')
+      .hasMatch(v)) {
+    return true;
+  }
+  if (!v.startsWith('M')) return false;
+  final List<int> der;
+  try {
+    der = base64.decode(base64.normalize(v));
+  } on FormatException {
+    return false;
+  }
+  if (der.length < 8 || der[0] != 0x30) return false; // Not a DER sequence.
+  // Its length: one byte, or `0x80 + n` and then n bytes.
+  final more = der[1] < 0x80 ? 0 : der[1] & 0x7F;
+  final inside = 2 + more;
+  if (inside + 2 > der.length) return false;
+  final length = more == 0
+      ? der[1]
+      : der.sublist(2, inside).fold(0, (n, b) => n * 256 + b);
+  if (inside + length != der.length) return false;
+  // A private key starts with its version, a number of one byte.
+  return !(der[inside] == 0x02 && der[inside + 1] == 1);
+}
+
 class StaticKeyRule extends Rule {
   const StaticKeyRule();
 
@@ -903,6 +945,11 @@ class StaticKeyRule extends Rule {
   @override
   RuleCheck check(Project project, ProfileSet profile) {
     final out = <Finding>[];
+    final files = [...project.dartFiles, ...project.generatedDartFiles];
+    final constants = DartConstants(files, package: project.name);
+    // One finding for a constant, however often it is used. A string used as
+    // a key and as an IV is reported as a key.
+    final keys = <(DartFile, int), String>{}, ivs = <(DartFile, int), String>{};
     for (final f in project.dartFiles) {
       for (final c in f.calls({'fromUtf8', 'fromBase64', 'fromBase16'})) {
         final r = c.receiver;
@@ -916,6 +963,8 @@ class StaticKeyRule extends Rule {
               messageAr: Ar.dartRulesIsCalledWithALiteral(r: r, value2: c.name),
               snippet: '$r.${c.name}(${redact(f.tokens[a.start].value ?? '')})',
               secret: f.tokens[a.start].value));
+        } else if (constants.literal(f, a.start, a.end) case final found?) {
+          (r == 'IV' ? ivs : keys)[(found.file, found.index)] = found.name;
         }
       }
       for (final c in f.calls({'IV'})) {
@@ -929,8 +978,41 @@ class StaticKeyRule extends Rule {
         }
       }
     }
+    for (final f in files) {
+      for (final i in f.stringIndexes()) {
+        final key = keys[(f, i)] ?? _namedKey(f, i);
+        final name = key ?? ivs[(f, i)];
+        if (name == null) continue;
+        // AEG-D01 already reports `const secretKey = '...'`.
+        if (const HardcodedSecretRule().secretAt(f, i) != null) continue;
+        final value = f.tokens[i].value ?? '';
+        out.add(at(
+            f,
+            i,
+            key == null
+                ? En.nativeStaticIv(name: name)
+                : En.dartStaticKey(name: name),
+            messageAr: key == null
+                ? Ar.nativeStaticIv(name: name)
+                : Ar.dartStaticKey(name: name),
+            snippet: '$name = ${redact(value)}',
+            secret: value));
+      }
+    }
     out.addAll(_native(project));
     return RuleCheck(out);
+  }
+
+  /// The name that the string at token [i] gets, when it is one for a crypto
+  /// key and the string can be a key: `encryptionKey = '...'`.
+  static String? _namedKey(DartFile f, int i) {
+    final name = f.contextName(i);
+    return name != null &&
+            namesCryptoKey(name) &&
+            !f.tokens[i].interpolated &&
+            looksLikeKeyMaterial(f.tokens[i].value ?? '', name)
+        ? name
+        : null;
   }
 
   /// Kotlin and Java files that build a cipher key or IV.

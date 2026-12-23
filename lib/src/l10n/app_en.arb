@@ -5044,6 +5044,15 @@
   "@releaseManifestDebuggable": {
     "description": "rules/android_rules.dart: AEG-A01 release source set."
   },
+  "dartStaticKey": "The cryptographic key `{name}` is a string written in the code.",
+  "@dartStaticKey": {
+    "description": "rules/dart_rules.dart: AEG-D06, a key in a Dart constant or variable.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "nativeStaticKey": "The key `{name}` used for encryption is a string written in the code.",
   "@nativeStaticKey": {
     "description": "rules/dart_rules.dart: AEG-D06 in Kotlin and Java.",
@@ -5055,7 +5064,7 @@
   },
   "nativeStaticIv": "The IV `{name}` used for encryption is fixed in the code.",
   "@nativeStaticIv": {
-    "description": "rules/dart_rules.dart: AEG-D06 in Kotlin and Java.",
+    "description": "rules/dart_rules.dart: AEG-D06, an IV in a Dart constant or in Kotlin and Java.",
     "placeholders": {
       "name": {
         "type": "String"
