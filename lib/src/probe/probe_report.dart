@@ -76,15 +76,21 @@ String networkEvidence(NetworkTestResult n, String lang) {
   ].join(' ');
 }
 
-/// What the network test could not decide, or null.
-String? networkNote(NetworkTestResult n, String lang) {
+/// What the network test could not decide, or null. On a [simulator] it also
+/// says that the tested build is not the one that ships.
+String? networkNote(NetworkTestResult n, String lang,
+    {required bool simulator}) {
   final l = L10n(lang);
   if (n.problem case final problem?) return problem.of(lang);
-  if (n.pinnedHosts.isEmpty) {
-    return l.networkPinsUnset(hosts: _hosts(n.contacted));
-  }
   final open = n.undecidedPins;
-  return open.isEmpty ? null : l.networkPinsUndecided(hosts: _hosts(open));
+  final notes = [
+    if (n.pinnedHosts.isEmpty)
+      l.networkPinsUnset(hosts: _hosts(n.contacted))
+    else if (open.isNotEmpty)
+      l.networkPinsUndecided(hosts: _hosts(open)),
+    if (simulator) l.networkSimulatorBuild,
+  ];
+  return notes.isEmpty ? null : notes.join(' ');
 }
 
 String probeResultMark(ProbeResult r) => probeMark(r.observedStatus);
@@ -195,7 +201,8 @@ String renderProbe(ProbeReport r,
   if (r.network case final network?) {
     b.writeln('  ${probeMark(networkStatus(network)).trim()} '
         '${L10n(lang).networkCheckTitle}  ${networkEvidence(network, lang)}');
-    if (networkNote(network, lang) case final note?) {
+    if (networkNote(network, lang, simulator: r.platform == 'ios-simulator')
+        case final note?) {
       b.writeln('       $note');
     }
   }

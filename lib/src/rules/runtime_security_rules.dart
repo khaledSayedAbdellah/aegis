@@ -34,11 +34,24 @@ class RuntimeSecurityRule extends Rule {
     return _scenario(p, result);
   }
 
-  /// The network test of the Android probe, or null when this run had none.
+  /// The network test of the probe, or null when this run had none.
   RuleCheck? _networkTest(Project p) {
     final outcome = p.probe;
-    if (outcome == null || !outcome.requested || p.apk == null) return null;
+    if (outcome == null || !outcome.requested) return null;
     final report = outcome.report;
+    final simulator = report?.platform == 'ios-simulator';
+    if (p.apk == null && !simulator) {
+      if (p.ipa == null || p.runtimeSecurity!.requested) return null;
+      if (report != null) {
+        return RuleCheck.notApplicableLocalized(
+            En.networkNeedsSimulator, Ar.networkNeedsSimulator);
+      }
+      final reason = outcome.skipped;
+      if (!p.config.networkTest.isSet || reason == null) return null;
+      return RuleCheck.notApplicableLocalized(
+          En.networkNotReached(reason: reason),
+          Ar.networkNotReached(reason: outcome.skippedAr ?? reason));
+    }
     final net = report?.network;
     // Someone who names hosts to test is told when they were not tested. For
     // everyone else the test is a bonus, and what it could not decide is a
@@ -46,6 +59,10 @@ class RuntimeSecurityRule extends Rule {
     final asked = p.config.networkTest.isSet;
     if (net == null) {
       if (!asked) return null;
+      if (simulator) {
+        return RuleCheck.incompleteLocalized(
+            En.networkAppClosedIos, Ar.networkAppClosedIos);
+      }
       final en =
           outcome.skipped ?? report?.emulatorError ?? En.androidControlStopped;
       final ar = outcome.skippedAr ??
@@ -57,19 +74,22 @@ class RuntimeSecurityRule extends Rule {
     }
     // "<file>!/runtime", as in the probe's rules: see ProbeRule.
     final file = '${path.basename(report!.app)}!/runtime';
+    // The code of the tested build can differ from the one that ships.
+    String build(String message, String lang) =>
+        simulator ? '$message ${L10n(lang).networkSimulatorBuild}' : message;
     final out = [
       for (final host in net.acceptedUntrusted)
-        inFile(file, null, En.networkAcceptedUntrusted(host: host),
-            messageAr: Ar.networkAcceptedUntrusted(host: host)),
+        inFile(file, null, build(En.networkAcceptedUntrusted(host: host), 'en'),
+            messageAr: build(Ar.networkAcceptedUntrusted(host: host), 'ar')),
       for (final host in net.acceptedTrusted)
-        inFile(file, null, En.networkAcceptedTrusted(host: host),
-            messageAr: Ar.networkAcceptedTrusted(host: host)),
+        inFile(file, null, build(En.networkAcceptedTrusted(host: host), 'en'),
+            messageAr: build(Ar.networkAcceptedTrusted(host: host), 'ar')),
     ];
     if (net.passed) return RuleCheck(out);
     final open = net.problem != null || net.undecidedPins.isNotEmpty;
     String note(String lang) => [
           networkEvidence(net, lang),
-          networkNote(net, lang) ?? '',
+          networkNote(net, lang, simulator: simulator) ?? '',
         ].where((s) => s.isNotEmpty).join(' ');
     if (asked && open) {
       return RuleCheck.incompleteLocalized(note('en'), note('ar'), out);

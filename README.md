@@ -160,17 +160,26 @@ There is no `all` mode and no automatic artifact-priority selection. Without
 `--mode`, an interactive terminal offers the four choices (names or numbers).
 In CI/non-interactive use, specify a mode, for example
 `aegis run --mode apk --strict --no-open`; omitting it exits with code `2`
-before any audit or probe. `--apk`/`--ipa` path overrides also require an explicit
+before any audit or probe. To choose once, set `mode: apk` in `aegis.yaml`: then
+`aegis run` alone is enough, and `--mode` overrides it. `--apk`/`--ipa` path overrides also require an explicit
 mode and must match its platform; `code` does not accept a binary override.
 `aegis run --help` and `--version` do not ask for a mode. The plain `aegis`
 command retains its existing CI behavior.
 
 For `ipa`, runtime tests require a second explicit choice: **iOS Simulator** or
-**a physical iPhone/iPad**. `aegis run --mode ipa` asks even if target settings are
-already in YAML. To skip the question or run in CI, use:
+**a physical iPhone/iPad**. `aegis run --mode ipa` asks, unless you choose it once in
+`aegis.yaml` or on the command line:
+
+```yaml
+mode: ipa
+ios_target: simulator          # or device
+ipa: build/ios/ipa/app.ipa
+ios_simulator: <booted-simulator-udid>
+```
 
 ```bash
-aegis run --mode ipa --ios-target simulator
+aegis run                                      # with the settings above
+aegis run --mode ipa --ios-target simulator    # the same, without them
 aegis run --mode ipa --ios-target device
 ```
 
@@ -182,7 +191,7 @@ produce an incomplete probe instead of falling back to the other environment.
 Conflicting command-line target options are rejected. `--no-probe` runs static
 IPA checks only and does not ask for a runtime target. The standalone `probe`
 command also accepts `--ios-target`; without it, the target
-follows from the options or settings given.
+follows from the options given, then `ios_target`, then the other settings.
 
 The APK/AAB path is yours to set, relative to the project, because build names change with flavors and versions; aegis never guesses one from `build/`:
 
@@ -237,7 +246,7 @@ With an APK, `aegis run` runs the resilience probe and includes its observations
 | AEG-R06 | iOS: the app keeps running with Frida attached | RESILIENCE-4 |
 | AEG-R07 | iOS: the app keeps running with a debugger attached | RESILIENCE-4 |
 | AEG-R08 | iOS: the app keeps running after being re-signed with another identity | RESILIENCE-2 |
-| AEG-R09 | Android: the server's TLS certificate swapped for another ([network test](doc/network-test.md)). iOS: with `--runtime-scenario` | NETWORK-1, NETWORK-2 |
+| AEG-R09 | The server's TLS certificate swapped for another ([network test](doc/network-test.md)): Android and the iOS Simulator. Physical iPhone: with `--runtime-scenario` | NETWORK-1, NETWORK-2 |
 | AEG-R10 | Runtime scenario: test secrets found in logs, files or storage after the scenario, with `--runtime-scenario` | STORAGE-2 |
 
 The network test (`AEG-R09`) runs by itself and counts under every profile. To test certificate pinning too, name your own hosts in `aegis.yaml`: `network_test: {pinned_hosts: [api.example.com]}`. An app that calls them only after a login or other steps also needs a `flow`. See [the network test](doc/network-test.md).
@@ -295,7 +304,7 @@ Run `aegis --help`, or `aegis <command> --help`, for every option. Options go af
 | `aegis setup` | Choose Android, iOS or Both. Use `--android`, `--ios` or `--both` to select directly; `--yes` confirms installation, `--remove` uninstalls Aegis tools. |
 | `aegis doctor` | Lists the tools the probe needs and whether each is present. Changes nothing. |
 | `aegis run` | Audits with the settings in `aegis.yaml`, prints the report, writes `build/aegis-report.html` and opens it, and saves the score and open findings as `build/<mode>-<profile>-<date>.pdf`. |
-| `aegis run --mode code\|apk\|aab\|ipa` | What to audit (see Quick start). `apk`/`aab`/`ipa` select their respective YAML artifact paths. |
+| `aegis run --mode code\|apk\|aab\|ipa` | What to audit (see Quick start); `mode:` in `aegis.yaml` sets it once. `apk`/`aab`/`ipa` select their respective YAML artifact paths. |
 | `aegis run --no-probe` | Audit the APK/AAB without running the resilience probe. |
 | `aegis run --runtime-scenario` | Also execute the `runtime_security` scenario from `aegis.yaml`. Its command and tool paths come from the project, so they never run without this flag. |
 | `aegis run --no-open` | Don't open the HTML report in the browser. |
@@ -520,6 +529,8 @@ artifact selected by the user; build options apply when a build is needed.
 
 Reports show an explicit **Simulator-scoped verdict** and a red/green/inconclusive mark from the observed behavior. Continued execution produces a scoped AEG-R05/AEG-R08 finding and affects the score/fail-on policy; it does not claim that the device IPA lacks protection. JSON `status` is the observed Simulator verdict, with `partialStatus`, `scope: ios-simulator`, `coverage: partial`, `fullConditionStatus: inconclusive` and limitations retained. Full MASVS coverage is not granted and `run --strict` remains incomplete. Simulator builds can disable protections present in device builds. These experiments do not change macOS SIP, AMFI or Research Guests settings. [Simulator Gadget compatibility](https://github.com/frida/frida/issues/3551)
 
+The Simulator run also swaps the TLS certificate of each server the app calls (`AEG-R09`), with nothing to set up. Name your own hosts in `network_test: pinned_hosts` to test pinning too. See [the network test](doc/network-test.md).
+
 The iOS probe uses fresh application-console output. An app can report `AegisProbe <check> blocked` or `AegisProbe <check> not-blocked` on stdout after applying its policy, with `jailbreak`, `hooking`, `debugger` or `repackage` as the check. Flush stdout before exiting. A normal exit confirmed by LLDB after debugger attachment, or the same PID remaining alive after a verified condition, provides process-level evidence. An unexplained exit or an unverified condition is inconclusive and fails `--strict`.
 
 To verify automatic Flutter builds, changed IPA build numbers, and reuse with real LLDB/Frida probes, run `bash tool/ios_simulator_build_smoke.sh <booted-simulator-udid>` after `aegis setup --ios`. This creates a temporary Flutter project and a synthetic IPA metadata fixture, and retains reports/logs in the printed temporary directory.
@@ -611,6 +622,7 @@ private_packages:      # names never sent to OSV or pub.dev, see below
 package_mirrors:       # hosts that mirror pub.dev or npm, see below
   - artifacts.example.com
 baseline: aegis-baseline.json   # default; see "Baselines"
+mode: apk              # what aegis run audits without --mode: code, apk, aab or ipa
 apk: build/app/outputs/flutter-apk/app-release.apk          # for aegis run --mode apk
 aab: build/app/outputs/bundle/release/app-release.aab       # for aegis run --mode aab
 # probe_apk: dist/app-release.apks                        # signed .apk, .apks, or APK directory for an AAB
@@ -1012,8 +1024,8 @@ storage patterns, iOS entitlement/ATS checks, ELF hardening and tracker inventor
 Reference-only evidence is separate from findings and scoring. `init` includes
 `tracker_signatures` and opt-in `runtime_security` configuration.
 
-On Android the [network test](doc/network-test.md) needs no scenario. Network
-interception on iOS and runtime leakage tests need an application-specific
+On Android and the iOS Simulator the [network test](doc/network-test.md) needs
+no scenario. Network interception on a physical iPhone and runtime leakage tests need an application-specific
 scenario, and run only when `aegis run --runtime-scenario` is passed: enabling
 `runtime_security` in `aegis.yaml` alone never executes the project's command.
 Missing setup/traffic/channels remains incomplete, never an assumed

@@ -16,7 +16,7 @@ import '../security/android_platform.dart';
 
 import 'host.dart';
 import 'jdwp.dart';
-import 'network_probe.dart' show NetworkDevice;
+import 'network_probe.dart' show AppProcess, NetworkDevice;
 import 'pins.dart' as pins;
 import 'toolchain.dart';
 
@@ -85,11 +85,21 @@ class ProbeTools {
       keytool: ifExists(under(java, ['bin', exe('keytool')])),
       frida: ifExists(t.venvExe('frida')),
       fridaServer: ifExists(t.fridaServerPath),
-      maestro: _onPath(host, bat('maestro')) ??
-          ifExists(under(host.home, ['.maestro', 'bin', bat('maestro')])),
+      maestro: findMaestro(host),
       avdName: pins.avdName,
     );
   }
+}
+
+/// Maestro, from the PATH or where its installer puts it, or null.
+String? findMaestro(Host host) {
+  final windows = host.os == 'windows';
+  final name = windows ? 'maestro.bat' : 'maestro';
+  final onPath = _onPath(host, name);
+  if (onPath != null || host.home == null) return onPath;
+  final file =
+      (windows ? p.windows : p.posix).join(host.home!, '.maestro', 'bin', name);
+  return host.fileExists(file) ? file : null;
 }
 
 /// The full path of program [name] on the PATH, or null.
@@ -105,7 +115,7 @@ String? _onPath(Host host, String name) {
 }
 
 /// What the runner needs from the device, so it can be driven by a fake.
-abstract interface class ProbeDevice {
+abstract interface class ProbeDevice implements AppProcess {
   Future<String?> bootEmulator(
       {int timeoutSeconds, void Function(String)? log, String? logPath});
   Future<String?> setAdbRoot(bool enabled);
@@ -113,11 +123,7 @@ abstract interface class ProbeDevice {
   Future<String?> install(String apk);
   Future<String?> installApks(List<String> apks);
   Future<void> uninstall(String package);
-  Future<void> forceStop(String package);
-  Future<String> launch(String package);
-  Future<int?> pidOf(String package);
   Future<bool> isAlive(String package);
-  Future<int?> waitForProcess(String package, {int timeoutSeconds});
   Future<void> clearLogcat();
   Future<String> logcat();
   Future<String?> exitInfo(String package);

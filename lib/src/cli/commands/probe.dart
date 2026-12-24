@@ -53,8 +53,15 @@ Future<int> probeCommand(ArgResults a) async {
         'ios-simulator-app'
       ].any((option) => a[option] != null);
   if (appPath == null) {
-    final value =
-        wantsIos ? config.ipa : config.apk ?? config.aab ?? config.ipa;
+    final chosen = switch (config.mode) {
+      'apk' => config.apk,
+      'aab' => config.aab,
+      'ipa' => config.ipa,
+      _ => null,
+    };
+    final value = wantsIos
+        ? config.ipa
+        : chosen ?? config.apk ?? config.aab ?? config.ipa;
     if (value == null) {
       stderr.writeln(wantsIos
           ? (terminalText.aegisSetIpaInAegisYamlOrPassTheIpa)

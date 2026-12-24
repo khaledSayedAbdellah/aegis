@@ -48,14 +48,16 @@ IosProbeSelection resolveIosProbeSelection({
       target == IosTarget.device && simulatorOptions) {
     throw const FormatException('Conflicting iOS target options.');
   }
-  // Legacy `probe` callers may omit target. `run --mode ipa` always selects it.
+  // The options of the command line come before `ios_target`. `probe` may have
+  // neither; `run --mode ipa` asks then.
   target ??= physicalOptions
       ? IosTarget.device
-      : simulatorOptions ||
-              config.iosSimulator != null ||
-              config.iosSimulatorApp != null
+      : simulatorOptions
           ? IosTarget.simulator
-          : IosTarget.device;
+          : parseIosTarget(config.iosTarget);
+  target ??= config.iosSimulator != null || config.iosSimulatorApp != null
+      ? IosTarget.simulator
+      : IosTarget.device;
   final simulator = target == IosTarget.simulator;
   return (
     target: target,

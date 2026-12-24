@@ -41,9 +41,9 @@ signatures (no downloaded executable regular expressions):
 
 ## Runtime setup
 
-To test TLS and pinning on Android you usually don't need a scenario:
+To test TLS and pinning on Android or the iOS Simulator you usually don't need a scenario:
 [the network test](network-test.md) of `aegis run` does it by itself. Use a scenario
-for iOS, for R10, or for your own test tools.
+for a physical iPhone, for R10, or for your own test tools.
 
 These tests need a developer-owned scenario that exercises the actual application
 and asserts its outcome. Aegis cannot infer login details or treat simply launching

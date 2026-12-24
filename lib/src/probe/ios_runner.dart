@@ -11,7 +11,9 @@ import 'package:path/path.dart' as p;
 import '../binary/ios_signature.dart';
 import '../binary/ipa.dart';
 import '../l10n/messages.g.dart';
+import '../model.dart' show Bilingual;
 import 'ios_device.dart';
+import 'ios_network_device.dart';
 import 'ios_platform_observer.dart';
 import 'ios_simulator_build.dart';
 import 'ios_simulator_partial.dart';
@@ -37,9 +39,14 @@ typedef _Launched = ({
 typedef _SimulatorGadget = ({String library, bool Function(int) verify});
 
 class IosProbeRunner {
-  IosProbeRunner({this.wait = const Duration(seconds: 8)});
+  IosProbeRunner({this.wait = const Duration(seconds: 8), this.networkTest});
 
   final Duration wait;
+
+  /// The network test of package [bundle] on the Simulator, or null when it is
+  /// turned off. [directory] is deleted after the probe.
+  final Future<NetworkTestResult> Function(
+      IosNetworkDevice device, String bundle, String directory)? networkTest;
 
   Future<ProbeOutcome> run(
     String path, {
@@ -65,11 +72,16 @@ class IosProbeRunner {
       return const ProbeOutcome.skipped(En.iosOnlyJailbreak,
           skippedAr: Ar.iosOnlyJailbreak);
     }
+    final simulator = simulatorId != null || simulatorApp != null;
+    final network = simulator && (only == null || only.contains('network'));
+    if (!simulator && only?.length == 1 && only!.single == 'network') {
+      return const ProbeOutcome.skipped(En.networkNeedsSimulator,
+          skippedAr: Ar.networkNeedsSimulator);
+    }
     final requested = iosProbeChecks
         .where((check) =>
             only == null || only.contains(check.id.replaceFirst('ios-', '')))
         .toList();
-    final simulator = simulatorId != null || simulatorApp != null;
     if (simulator &&
         (simulatorId == null ||
             (simulatorApp == null && projectRoot == null) ||
@@ -149,6 +161,7 @@ class IosProbeRunner {
       var baselineAlive = false;
       Map<String, Object?> platformObservations = {};
       final observerAttempts = <String>{};
+      NetworkTestResult? networkResult;
       String? baselineNote;
       String? baselineNoteAr;
       try {
@@ -415,6 +428,23 @@ class IosProbeRunner {
                 'iOS: platform observation unavailable; coverage remains partial.');
           }
         }
+        // Last: it installs the app again, and the other checks have ended.
+        if (networkTest case final test? when baselineAlive && network) {
+          log?.call('iOS: Network (TLS and pinning)…');
+          final device = IosNetworkDevice(control, control.host,
+              app: app, executable: original.executable);
+          installed.add(control);
+          try {
+            networkResult = await test(
+                device, original.bundleId, _folder(work, 'network-ca').path);
+          } catch (e) {
+            networkResult = NetworkTestResult(
+                problem: Bilingual(En.networkSetupFailed(error: e),
+                    Ar.networkSetupFailed(error: e)));
+          } finally {
+            await device.forceStop(original.bundleId);
+          }
+        }
       } finally {
         for (final target in installed) {
           try {
@@ -434,6 +464,7 @@ class IosProbeRunner {
         platformObservations: platformObservations,
         platformObserverAttempts: observerAttempts,
         results: results,
+        network: networkResult,
       ));
     } on Exception catch (e) {
       return ProbeOutcome.skipped('$e');

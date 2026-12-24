@@ -48,9 +48,10 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
       stdout.writeln('  aab: build/app/outputs/bundle/release/app-release.aab');
       stdout.writeln('  ipa: build/ios/ipa/app.ipa');
       stdout.writeln(
-          'Android probes use the Aegis emulators. IPA runtime tests ask for Simulator or device.');
+          'Android probes use the Aegis emulators. IPA runtime tests ask for Simulator or device,');
       stdout.writeln(
-          'Use --ios-target simulator|device in CI, or --no-probe for static-only IPA checks.\n');
+          'unless ios_target: is set in aegis.yaml or you pass --ios-target simulator|device.');
+      stdout.writeln('Use --no-probe for static-only IPA checks.\n');
       stdout.writeln(parser.commands['run']!.usage);
     } else {
       stdout.writeln('Usage:');
@@ -135,7 +136,7 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
     config = config.copyWith(minScore: v);
   }
 
-  var mode = args['mode'] as String?;
+  var mode = args['mode'] as String? ?? (run ? config.mode : null);
   if (run && mode == null) {
     final text = terminalText;
     if (!stdin.hasTerminal) {
@@ -244,6 +245,14 @@ Future<void> auditCommand(ArgResults root, ArgParser parser) async {
   }
   if (run && ipaPath != null && args['probe'] as bool) {
     final text = terminalText;
+    if (iosTarget == null && config.iosTarget != null) {
+      try {
+        iosTarget = iosSelection(args, config, p.absolute(path)).target;
+      } on FormatException {
+        stderr.writeln(text.iosTargetConflict);
+        exit(2);
+      }
+    }
     if (iosTarget == null) {
       if (!stdin.hasTerminal) {
         stderr.writeln(text.iosTargetRequired);

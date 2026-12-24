@@ -140,7 +140,8 @@ class ProbeView {
             networkEvidence(network, lang),
             'MASVS-NETWORK-1 · MASVS-NETWORK-2',
             'AEG-R09',
-            note: networkNote(network, lang),
+            note: networkNote(network, lang,
+                simulator: report.platform == 'ios-simulator'),
           ),
       ],
     );

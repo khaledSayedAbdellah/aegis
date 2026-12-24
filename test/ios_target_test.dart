@@ -76,6 +76,34 @@ ios_resigned_ipa: resigned.ipa
     expect(device.simulatorId, isNull);
   });
 
+  test('ios_target chooses once; the command line comes first', () {
+    IosTarget of(String yaml, {String? controlId, IosTarget? target}) =>
+        resolveIosProbeSelection(
+                config: AegisConfig.parse(yaml),
+                project: project,
+                target: target,
+                controlId: controlId)
+            .target;
+    expect(of('ios_target: device\nios_simulator: id'), IosTarget.device);
+    expect(of('ios_target: Simulator'), IosTarget.simulator);
+    expect(of('ios_target: simulator', controlId: 'x'), IosTarget.device);
+    expect(of('ios_target: simulator', target: IosTarget.device),
+        IosTarget.device);
+    // What aegis init writes is not a choice.
+    expect(
+        AegisConfig.parse('ios_target: <target>\nmode: <mode>').mode, isNull);
+    expect(of('ios_target: <target>'), IosTarget.device);
+  });
+
+  test('a wrong mode or ios_target is an error, and a profile keeps them', () {
+    for (final bad in ['mode: all', 'ios_target: iphone', 'mode: [ipa]']) {
+      expect(() => AegisConfig.parse(bad), throwsFormatException, reason: bad);
+    }
+    final c =
+        AegisConfig.parse('mode: IPA\nios_target: device').copyWith(lang: 'ar');
+    expect((c.mode, c.iosTarget), ('ipa', 'device'));
+  });
+
   test(
       'CLI overrides apply only to the selected target; conflicting options reject',
       () {
@@ -158,6 +186,22 @@ ios_resigned_ipa: resigned.ipa
       expect(result.exitCode, 2);
       expect(result.stderr, contains(En.iosTargetRequired));
       expect(File(p.join(work.path, 'report.json')).existsSync(), isFalse);
+    });
+
+    test('mode and ios_target in aegis.yaml are enough, without any option',
+        () async {
+      File(p.join(work.path, 'aegis.yaml')).writeAsStringSync(
+          'mode: ipa\nios_target: simulator\nipa: probe.ipa\n');
+      final result = await Process.run(Platform.resolvedExecutable, [
+        p.absolute('bin/aegis.dart'),
+        ...['run', work.path, '--offline', '-f', 'json'],
+        ...['-o', p.join(work.path, 'report')],
+      ]);
+      expect(result.stdout, contains('iOS runtime target: iOS Simulator'));
+      final report =
+          jsonDecode(File(p.join(work.path, 'report.json')).readAsStringSync())
+              as Map;
+      expect(report['probe']['skipped'], En.iosSimulatorMissing);
     });
 
     test('static-only IPA run requires no runtime target', () async {

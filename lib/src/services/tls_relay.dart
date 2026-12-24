@@ -1,4 +1,4 @@
-/// The relay of the network test: a server on 127.0.0.1 the emulator's app is
+/// The relay of the network test: a server on 127.0.0.1 the tested app is
 /// sent to. It reads the server name of each TLS connection, then either
 /// passes the bytes on unread, or answers with its own certificate and
 /// forwards to the real server.
@@ -111,9 +111,11 @@ class TlsRelay implements TrafficRelay {
   TlsRelay._(this._server, this.host, this.keytool, this.directory,
       this._connect, this._connectTls);
 
+  static const _openssl = '/usr/bin/openssl';
+
   static Future<TlsRelay> start(
       {required Host host,
-      required String keytool,
+      required String? keytool,
       required String directory,
       Future<Socket> Function(String host)? connect,
       Future<SecureSocket> Function(String host, List<String> protocols)?
@@ -142,7 +144,10 @@ class TlsRelay implements TrafficRelay {
 
   final ServerSocket _server;
   final Host host;
-  final String keytool;
+
+  /// From the JDK that Android needs. Without one, the certificates are made
+  /// with the openssl every Mac has.
+  final String? keytool;
 
   /// The probe's temporary folder: the keys are deleted with it.
   final String directory;
@@ -305,9 +310,16 @@ class TlsRelay implements TrafficRelay {
       .then((_) => socket.destroy(), onError: (_) => socket.destroy()));
 
   SecurityContext _context(String? protocol) {
-    final context = SecurityContext()
-      ..useCertificateChain(_file('network-leaf.p12'), password: _password)
-      ..usePrivateKey(_file('network-leaf.p12'), password: _password);
+    final context = SecurityContext();
+    if (keytool == null) {
+      context
+        ..useCertificateChain(_file('network.pem'))
+        ..usePrivateKey(_file('network-leaf.key'));
+    } else {
+      context
+        ..useCertificateChain(_file('network-leaf.p12'), password: _password)
+        ..usePrivateKey(_file('network-leaf.p12'), password: _password);
+    }
     // On the server side the protocol is read from the context only.
     if (protocol != null) context.setAlpnProtocols([protocol], true);
     return context;
@@ -320,6 +332,57 @@ class TlsRelay implements TrafficRelay {
     if (hosts.length > _maxHosts) {
       return 'the app reached ${hosts.length} hosts';
     }
+    final error = await (keytool == null
+        ? _withOpenssl(hosts)
+        : _withKeytool(keytool!, hosts));
+    if (error == null) caName = androidCaName(host.readText(caPath));
+    return error;
+  }
+
+  Future<String?> _withOpenssl(List<String> hosts) async {
+    final config = _file('network.cnf'), request = _file('network-leaf.csr');
+    final caKey = _file('network-ca.key'), leafKey = _file('network-leaf.key');
+    host.writeText(config, '''
+[req]
+distinguished_name = name
+[name]
+[ca]
+basicConstraints = critical,CA:true
+keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
+[leaf]
+basicConstraints = CA:false
+extendedKeyUsage = serverAuth
+subjectAltName = ${hosts.map((h) => 'DNS:$h').join(',')}
+''');
+    const key = ['-newkey', 'rsa:2048', '-nodes', '-sha256'];
+    for (final args in [
+      [
+        'req', '-x509', ...key, '-config', config, '-extensions', 'ca', //
+        '-subj', '/CN=Aegis network test', '-days', '30',
+        '-keyout', caKey, '-out', caPath
+      ],
+      [
+        'req', '-new', ...key, '-config', config, //
+        '-subj', '/CN=Aegis network test server',
+        '-keyout', leafKey, '-out', request
+      ],
+      [
+        'x509', '-req', '-sha256', '-in', request, '-CA', caPath, //
+        '-CAkey', caKey, '-set_serial', '${hosts.length + 1}', '-days', '30',
+        '-extfile', config, '-extensions', 'leaf', '-out', _file('network.pem')
+      ],
+    ]) {
+      final r =
+          await host.run(_openssl, args, timeout: const Duration(seconds: 30));
+      if (r?.ok != true) {
+        return 'openssl ${args.first} failed: ${r?.text ?? 'not found'}';
+      }
+    }
+    return null;
+  }
+
+  Future<String?> _withKeytool(String keytool, List<String> hosts) async {
     Future<String?> run(List<String> args) async {
       final r = await host.run(
           keytool, [...args, '-storepass', _password, '-storetype', 'PKCS12'],
@@ -364,7 +427,6 @@ class TlsRelay implements TrafficRelay {
       final error = await run(args);
       if (error != null) return error;
     }
-    caName = androidCaName(host.readText(caPath));
     return null;
   }
 }

@@ -109,7 +109,8 @@ ArgParser auditParser({bool run = false}) => _iosOptions(
             'ipa':
                 'Code + the IPA at ipa: in aegis.yaml + the iOS resilience probe.',
           },
-          help: 'Required audit mode; asked interactively when omitted.')
+          help:
+              'What to audit (default: mode: in aegis.yaml); asked interactively when neither is set.')
       ..addOption('probe-cert-sha256',
           hide: !run,
           help:
@@ -213,7 +214,7 @@ ArgParser _iosOptions(ArgParser parser, {bool hide = false}) => parser
       hide: hide,
       allowed: ['simulator', 'device'],
       help:
-          'IPA runtime target. run asks when omitted; required for non-interactive IPA probes.')
+          'IPA runtime target (default: ios_target: in aegis.yaml). run asks when neither is set.')
   ..addOption('ios-control-device',
       hide: hide, help: 'UDID of the dedicated stock iPhone/iPad.')
   ..addOption('ios-jailbreak-device',

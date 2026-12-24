@@ -3,5 +3,6 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    - ios/**
   language:
     strict-casts: false

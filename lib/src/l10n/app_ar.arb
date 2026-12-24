@@ -594,14 +594,14 @@
   "runChooseMode": "عاوز تعمل الفحص بأي مود؟",
   "runModePrompt": "اختار code أو apk أو aab أو ipa [1-4] (q للإلغاء): ",
   "runInvalidMode": "المود غير صحيح. اختار code أو apk أو aab أو ipa.",
-  "runModeRequired": "في التشغيل غير التفاعلي لازم تحدد المود: --mode code أو --mode apk أو --mode aab أو --mode ipa.",
+  "runModeRequired": "في التشغيل غير التفاعلي لازم تحدد المود: --mode code أو --mode apk أو --mode aab أو --mode ipa، أو تكتب mode: في aegis.yaml.",
   "runModeConflict": "خيار ملف التطبيق مش متوافق مع --mode {mode}. استخدم code من غير ملف تطبيق، أو --apk مع apk/aab، أو --ipa مع ipa.",
-  "runModeHelp": "من غير --mode هيسألك تختار code أو apk أو aab أو ipa. التشغيل غير التفاعلي يحتاج --mode.",
+  "runModeHelp": "من غير --mode هياخد mode: من aegis.yaml، ولو مش مكتوب هيسألك تختار code أو apk أو aab أو ipa. التشغيل غير التفاعلي يحتاج واحد منهم.",
   "iosChooseTarget": "عاوز تعمل الاختبارات الديناميكية للـIPA على المحاكي ولا جهاز iPhone حقيقي؟",
   "iosTargetPrompt": "اختار simulator أو device [1-2] (q للإلغاء): ",
   "iosDeviceLabel": "جهاز iPhone / iPad حقيقي",
   "iosInvalidTarget": "الاختيار غير صحيح. اختار simulator أو device.",
-  "iosTargetRequired": "حدّد هدف الاختبار صراحةً: --ios-target simulator أو --ios-target device. استخدم --no-probe للفحص الثابت فقط.",
+  "iosTargetRequired": "حدّد هدف الاختبار صراحةً: --ios-target simulator أو --ios-target device، أو اكتب ios_target: في aegis.yaml. استخدم --no-probe للفحص الثابت فقط.",
   "iosTargetConflict": "خيارات iOS متعارضة مع الهدف المختار. استخدم إعدادات المحاكي مع simulator وإعدادات الجهاز الحقيقي مع device.",
   "iosTargetIpaOnly": "الخيار --ios-target يحتاج --mode ipa.",
   "iosTargetSelected": "هدف الاختبار الديناميكي لـiOS: {target}",
@@ -1395,5 +1395,8 @@
   "networkRefusedPins": "رفض شهادة متبدلة الجهاز بيثق فيها: {hosts}.",
   "networkRefusedUntrusted": "رفض شهادة مفيش جهاز بيثق فيها: {hosts}.",
   "networkCheckTitle": "شهادة TLS متبدلة",
-  "networkNotReached": "الـ probe ما وصلش لاختبار الشبكة: {reason}"
+  "networkNotReached": "الـ probe ما وصلش لاختبار الشبكة: {reason}",
+  "networkSimulatorBuild": "دي نسخة الـ Simulator، وغالبًا بتبقى debug: لو الكود بيغيّر الـ TLS أو الـ pinning بين debug وrelease، راجع نسخة الـ release بنفسك.",
+  "networkAppClosedIos": "التطبيق قفل على الـ Simulator، فما قدرناش نفحص اتصالاته.",
+  "networkNeedsSimulator": "اختبار الشبكة محتاج الـ iOS Simulator (--ios-target simulator). على iPhone حقيقي، استخدم runtime scenario (--runtime-scenario)."
 }

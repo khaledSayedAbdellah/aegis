@@ -76,7 +76,9 @@ void main() {
         project: project,
         target: IosTarget.simulator);
     final outcome = await runIosProbe('unused.ipa',
-        selection: selection, projectRoot: project);
+        selection: selection,
+        config: AegisConfig.parse(''),
+        projectRoot: project);
     expect(outcome.skippedOf('en'), En.iosSimulatorMissing);
     expect(outcome.skippedOf('ar'), Ar.iosSimulatorMissing);
   });
@@ -87,7 +89,9 @@ void main() {
         project: project,
         target: IosTarget.device);
     final outcome = await runIosProbe('unused.ipa',
-        selection: selection, projectRoot: project);
+        selection: selection,
+        config: AegisConfig.parse(''),
+        projectRoot: project);
     expect(outcome.skippedOf('en'),
         Platform.isMacOS ? En.iosControlMissing : En.iosRequiresXcode);
   });

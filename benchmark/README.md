@@ -31,23 +31,27 @@ shows up.
 ## The network test
 
 `run.dart` never opens an app, so the network test (`AEG-R09`) has its own
-benchmark, on a real emulator:
+benchmark, on a real device:
 
 ```bash
-dart run benchmark/network.dart
+dart run benchmark/network.dart         # the Android emulator
+dart run benchmark/network.dart --ios   # an iOS Simulator
 ```
 
-It needs Flutter, internet access and `aegis setup --android`, and takes about
-three minutes. Run it before a release that changes the probe. It is not in the
-weekly workflow, which has no emulator.
+It needs Flutter and internet access, with `aegis setup --android` for Android
+or Xcode for iOS, and takes a few minutes. Run both before a release that
+changes the probe. It is not in the weekly workflow, which has no emulator.
 
 - `network_app` is a small Flutter app that calls nine public hosts, each with
   a different TLS setup: no pinning, code that only looks like pinning, and
-  the common ways to pin in Dart, Kotlin and OkHttp.
+  the common ways to pin in Dart and in native code.
 - `network.dart` lists what aegis must say about each host, and fails when a
   result differs. It first checks that every call works with nothing changed,
   since a wrong pin refuses a swapped certificate too.
+- One host differs on purpose: Dart ignores the pins of Android's network
+  security config, but follows `NSPinnedDomains` on iOS.
 - `network_app/assets/pins.json` holds the pins, and the app reads them from
   there. The hosts renew their certificates every few weeks, so each run first
   updates that file and builds the app again. To update only the file:
   `dart run benchmark/network_pins.dart`. When a run changed it, commit it.
+- For iOS it uses the booted iPhone Simulator, or starts one and closes it.

@@ -35,7 +35,8 @@ Future<void> main() async {
             ..setTrustedCertificatesBytes(
                 utf8.encode(pins['www.example.net']['certificate']))));
 
-  // Android's network security config pins this host, but Dart doesn't read it.
+  // Pinned in the platform's own config, like www.example.org. Dart leaves the
+  // check to iOS, which follows it; on Android Dart checks itself, and doesn't.
   get('example.org', HttpClient());
 
   try {
@@ -47,7 +48,7 @@ Future<void> main() async {
         timeout: 20);
     await get('www.iana.org', HttpClient());
   } catch (e) {
-    debugPrint('NETBENCH www.iana.org FAIL $e');
+    report('www.iana.org', 'FAIL $e');
   }
 }
 
@@ -58,8 +59,14 @@ Future<void> get(String host, HttpClient client) async {
     final request = await client.getUrl(Uri.https(host, '/'));
     final response = await request.close();
     await response.drain<void>();
-    debugPrint('NETBENCH $host OK');
+    report(host, 'OK');
   } catch (e) {
-    debugPrint('NETBENCH $host FAIL $e');
+    report(host, 'FAIL $e');
   }
+}
+
+void report(String host, String result) {
+  debugPrint('NETBENCH $host $result');
+  // `simctl launch --console` shows this one only.
+  if (Platform.isIOS) stderr.writeln('NETBENCH $host $result');
 }

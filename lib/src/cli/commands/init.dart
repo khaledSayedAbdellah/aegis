@@ -100,7 +100,11 @@ baseline: aegis-baseline.json  # Used when the file exists.
 # client-<mode>-<profile>-<date>.pdf, or .html without Chrome or Edge.
 client_report: false
 
-# Release artifacts for aegis run --mode apk|aab|ipa.
+# What aegis run audits: code, apk, aab or ipa. It asks when this is not set;
+# --mode overrides it.
+mode: <mode>
+
+# Release artifacts for mode apk, aab and ipa.
 apk: <path-to-file>
 aab: <path-to-file>
 ipa: <path-to-file>
@@ -113,8 +117,12 @@ probe_cert_sha256: <sha256-fingerprint>
 # finishes; true keeps them running so the next run skips the boot.
 keep_emulators: false
 
+# Where the IPA's runtime tests run: simulator or device. aegis run asks when
+# this is not set; --ios-target overrides it.
+ios_target: <target>
+
 # Physical iOS targets. For stock-device Frida, use a Development IPA
-# and run aegis setup --ios. Choose simulator or device for each IPA run.
+# and run aegis setup --ios.
 ios_control_device: <stock-device-udid>
 ios_jailbreak_device: <jailbroken-device-udid>
 ios_resigned_ipa: <path-to-file>
@@ -147,7 +155,7 @@ custom_rules: []
 #    message: "Plain HTTP URL: {match}"
 #    fix: Use https.
 
-# The Android probe opens the app behind a swapped TLS certificate (AEG-R09).
+# The probe opens the app behind a swapped TLS certificate (AEG-R09).
 # It runs on its own; these two tell it more. See doc/network-test.md.
 network_test:
   pinned_hosts: []  # Your own hosts that use certificate pinning. Example: [api.example.com]

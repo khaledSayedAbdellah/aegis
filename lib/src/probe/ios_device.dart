@@ -171,9 +171,13 @@ class IosDevice {
       }
       if (!apps.containsKey(bundle)) return null;
       final installed = apps[bundle];
-      return installed is Map
-          ? _filePath(installed['Path'] ?? installed['Bundle']) ?? ''
-          : '';
+      final path = installed is Map
+          ? _filePath(installed['Path'] ?? installed['Bundle'])
+          : null;
+      // A Simulator that has just started can still list an app that was
+      // removed before it shut down.
+      if (path != null && !Directory(path).existsSync()) return null;
+      return path ?? '';
     }
     final apps = (await _core(['device', 'info', 'apps']))['apps'];
     if (apps is! List) {

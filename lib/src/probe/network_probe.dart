@@ -1,14 +1,15 @@
 /// The network test of `aegis run`: does the app refuse a certificate that was
 /// swapped on its way to the server (AEG-R09)?
 ///
-/// On the rooted Aegis emulator the app's HTTPS connections go through a relay
-/// on this computer, so the app's own proxy settings don't matter:
+/// On the rooted Aegis emulator, or an iOS Simulator, the app's HTTPS
+/// connections go through a relay on this computer, so the app's own proxy
+/// settings don't matter:
 ///
 /// 1. passthrough: nothing is changed; the relay only notes the server names
 ///    the app reaches and whether it sends them a request.
 /// 2. untrusted: every one of them gets a certificate no device trusts.
 /// 3. trusted: the hosts in `network_test: pinned_hosts` get a certificate the
-///    emulator does trust, which only pinning refuses.
+///    device does trust, which only pinning refuses.
 ///
 /// Pure orchestration over [NetworkDevice] and [TrafficRelay], so it runs
 /// against fakes in tests. No I/O.
@@ -16,7 +17,6 @@ library;
 
 import '../l10n/messages.g.dart';
 import '../model.dart' show Bilingual;
-import 'device.dart' show ProbeDevice;
 import 'probe_model.dart';
 
 /// What the relay saw of one host since [TrafficRelay.begin].
@@ -60,7 +60,15 @@ abstract interface class TrafficRelay {
   Future<void> close();
 }
 
-/// The emulator's side of the test.
+/// Starting and watching the app.
+abstract interface class AppProcess {
+  Future<void> forceStop(String package);
+  Future<String> launch(String package);
+  Future<int?> pidOf(String package);
+  Future<int?> waitForProcess(String package, {int timeoutSeconds});
+}
+
+/// The emulator's or Simulator's side of the test.
 abstract interface class NetworkDevice {
   /// Sends [package]'s HTTPS connections to [port] on this computer.
   Future<String?> startRedirect(String package, int port);
@@ -68,7 +76,7 @@ abstract interface class NetworkDevice {
   /// Undoes [startRedirect]; also what an interrupted run left behind.
   Future<String?> stopRedirect();
 
-  /// Adds the CA to the emulator's trust store until [untrustCa].
+  /// Adds the CA to the device's trust store until [untrustCa].
   Future<String?> trustCa(String pemPath, String name);
   Future<String?> untrustCa();
 
@@ -85,10 +93,12 @@ class NetworkProbe {
   NetworkProbe(this.device, this.network, this.relay,
       {this.pinnedHosts = const [],
       this.flow,
+      this.appClosed =
+          const Bilingual(En.networkAppClosed, Ar.networkAppClosed),
       Future<void> Function(Duration)? sleep})
       : _sleep = sleep ?? Future<void>.delayed;
 
-  final ProbeDevice device;
+  final AppProcess device;
   final NetworkDevice network;
   final TrafficRelay relay;
   final List<String> pinnedHosts;
@@ -96,6 +106,9 @@ class NetworkProbe {
   /// Absolute path of a Maestro flow, or null: only open the app.
   final String? flow;
   final Future<void> Function(Duration) _sleep;
+
+  /// What to say when the app does not stay open.
+  final Bilingual appClosed;
 
   /// Seconds to watch the app after it opened (and after the flow).
   static const _minWatch = 10, _maxWatch = 25, _quiet = 5, _maxPhase = 15;
@@ -139,7 +152,7 @@ class NetworkProbe {
       };
       contacted = relay.traffic.keys.toList()..sort();
       if (!normal.alive) {
-        return undecided(En.networkAppClosed, Ar.networkAppClosed);
+        return undecided(appClosed.en, appClosed.ar);
       }
       if (contacted.isEmpty) {
         return relay.unnamed > 0
@@ -150,7 +163,7 @@ class NetworkProbe {
       final certificates = await relay.createCertificates(contacted);
       if (certificates != null) return failed(certificates);
 
-      emit('network: a certificate the emulator does not trust '
+      emit('network: a certificate no device trusts '
           '(${contacted.length} hosts)…');
       final untrusted = await _outcomes(package, contacted.toSet(), sent);
 
@@ -161,7 +174,7 @@ class NetworkProbe {
             pinnedHosts: pinnedHosts,
             untrusted: untrusted);
       }
-      emit('network: a certificate the emulator trusts '
+      emit('network: a certificate the device trusts '
           '(${targets.join(', ')})…');
       final trust = await network.trustCa(relay.caPath, relay.caName);
       if (trust != null) return failed(trust, untrusted: untrusted);

@@ -32,5 +32,9 @@ Future<ProbeOutcome> runConfiguredIosProbe(
         skippedAr: Ar.iosTargetConflict);
   }
   return runIosProbe(path,
-      selection: selection, projectRoot: project, only: only, log: logProbe);
+      selection: selection,
+      config: config,
+      projectRoot: project,
+      only: only,
+      log: logProbe);
 }

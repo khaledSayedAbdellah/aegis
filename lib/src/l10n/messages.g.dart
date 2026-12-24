@@ -1836,11 +1836,15 @@ class L10n {
       : En.networkAcceptedUntrusted(host: host);
   String get networkAppClosed =>
       isArabic ? Ar.networkAppClosed : En.networkAppClosed;
+  String get networkAppClosedIos =>
+      isArabic ? Ar.networkAppClosedIos : En.networkAppClosedIos;
   String get networkCheckTitle =>
       isArabic ? Ar.networkCheckTitle : En.networkCheckTitle;
   String networkFlowFailed({required Object? error}) => isArabic
       ? Ar.networkFlowFailed(error: error)
       : En.networkFlowFailed(error: error);
+  String get networkNeedsSimulator =>
+      isArabic ? Ar.networkNeedsSimulator : En.networkNeedsSimulator;
   String get networkNoTraffic =>
       isArabic ? Ar.networkNoTraffic : En.networkNoTraffic;
   String networkNotReached({required Object? reason}) => isArabic
@@ -1861,6 +1865,8 @@ class L10n {
   String networkSetupFailed({required Object? error}) => isArabic
       ? Ar.networkSetupFailed(error: error)
       : En.networkSetupFailed(error: error);
+  String get networkSimulatorBuild =>
+      isArabic ? Ar.networkSimulatorBuild : En.networkSimulatorBuild;
   String get networkUnnamed => isArabic ? Ar.networkUnnamed : En.networkUnnamed;
   String notificationLeak({required Object? places}) => isArabic
       ? Ar.notificationLeak(places: places)
@@ -4168,7 +4174,7 @@ abstract final class En {
   static const iosTargetPrompt =
       "Choose simulator or device [1-2] (q to cancel): ";
   static const iosTargetRequired =
-      "Select the IPA runtime target explicitly: --ios-target simulator or --ios-target device. Use --no-probe for static checks only.";
+      "Select the IPA runtime target explicitly: --ios-target simulator or --ios-target device, or set ios_target: in aegis.yaml. Use --no-probe for static checks only.";
   static String iosTargetSelected({required Object? target}) =>
       "iOS runtime target: " + target.toString() + "";
   static const ipaEntitlementSlicesUnreadable =
@@ -4433,11 +4439,15 @@ abstract final class En {
       " accepted a certificate that no device trusts, and the app sent its request.";
   static const networkAppClosed =
       "The app closed on the rooted emulator, so its network connections could not be tested.";
+  static const networkAppClosedIos =
+      "The app closed on the Simulator, so its network connections could not be tested.";
   static const networkCheckTitle = "Swapped TLS certificate";
   static String networkFlowFailed({required Object? error}) =>
       "The flow in network_test did not finish (" +
       error.toString() +
       "), so the hosts after it were not tested.";
+  static const networkNeedsSimulator =
+      "The network test needs the iOS Simulator (--ios-target simulator). For a physical iPhone, use a runtime scenario (--runtime-scenario).";
   static const networkNoTraffic =
       "The app opened no HTTPS connection (port 443). If it does after some steps, set network_test: flow in aegis.yaml.";
   static String networkNotReached({required Object? reason}) =>
@@ -4458,6 +4468,8 @@ abstract final class En {
       "Refused a certificate that no device trusts: " + hosts.toString() + ".";
   static String networkSetupFailed({required Object? error}) =>
       "The network test could not run: " + error.toString() + "";
+  static const networkSimulatorBuild =
+      "This was the Simulator build, usually a debug one: if your code changes TLS or pinning between debug and release, check the release build yourself.";
   static const networkUnnamed =
       "The app opened only connections without a server name, which can't be tested.";
   static String notificationLeak({required Object? places}) =>
@@ -5082,11 +5094,11 @@ abstract final class En {
       mode.toString() +
       ". Use code without an artifact, --apk for apk/aab, or --ipa for ipa.";
   static const runModeHelp =
-      "Without --mode, asks you to choose code, apk, aab or ipa. Non-interactive runs require --mode.";
+      "Without --mode, uses mode: in aegis.yaml, or asks you to choose code, apk, aab or ipa. Non-interactive runs require one of the two.";
   static const runModePrompt =
       "Choose code, apk, aab or ipa [1-4] (q to cancel): ";
   static const runModeRequired =
-      "Select a mode explicitly in non-interactive use: --mode code, --mode apk, --mode aab or --mode ipa.";
+      "Select a mode explicitly in non-interactive use: --mode code, --mode apk, --mode aab or --mode ipa, or set mode: in aegis.yaml.";
   static String scoreBand(
           {required Object? after,
           required Object? range,
@@ -6571,7 +6583,7 @@ abstract final class Ar {
   static const iosTargetPrompt =
       "اختار simulator أو device [1-2] (q للإلغاء): ";
   static const iosTargetRequired =
-      "حدّد هدف الاختبار صراحةً: --ios-target simulator أو --ios-target device. استخدم --no-probe للفحص الثابت فقط.";
+      "حدّد هدف الاختبار صراحةً: --ios-target simulator أو --ios-target device، أو اكتب ios_target: في aegis.yaml. استخدم --no-probe للفحص الثابت فقط.";
   static String iosTargetSelected({required Object? target}) =>
       "هدف الاختبار الديناميكي لـiOS: " + target.toString() + "";
   static const ipaEntitlementSlicesUnreadable =
@@ -6829,11 +6841,15 @@ abstract final class Ar {
       " قبل شهادة مفيش جهاز بيثق فيها، والتطبيق بعت الطلب.";
   static const networkAppClosed =
       "التطبيق قفل على الـ emulator اللي عليه root، فما قدرناش نفحص اتصالاته.";
+  static const networkAppClosedIos =
+      "التطبيق قفل على الـ Simulator، فما قدرناش نفحص اتصالاته.";
   static const networkCheckTitle = "شهادة TLS متبدلة";
   static String networkFlowFailed({required Object? error}) =>
       "الـ flow اللي في network_test ما كملش (" +
       error.toString() +
       ")، فالسيرفرات اللي بعده ما اتفحصتش.";
+  static const networkNeedsSimulator =
+      "اختبار الشبكة محتاج الـ iOS Simulator (--ios-target simulator). على iPhone حقيقي، استخدم runtime scenario (--runtime-scenario).";
   static const networkNoTraffic =
       "التطبيق ما فتحش أي اتصال HTTPS (بورت 443). لو بيتصل بعد خطوات معينة، حدد network_test: flow في aegis.yaml.";
   static String networkNotReached({required Object? reason}) =>
@@ -6852,6 +6868,8 @@ abstract final class Ar {
       "رفض شهادة مفيش جهاز بيثق فيها: " + hosts.toString() + ".";
   static String networkSetupFailed({required Object? error}) =>
       "اختبار الشبكة ما اشتغلش: " + error.toString() + "";
+  static const networkSimulatorBuild =
+      "دي نسخة الـ Simulator، وغالبًا بتبقى debug: لو الكود بيغيّر الـ TLS أو الـ pinning بين debug وrelease، راجع نسخة الـ release بنفسك.";
   static const networkUnnamed =
       "التطبيق فتح اتصالات من غير اسم سيرفر بس، ودي ما ينفعش تتفحص.";
   static String notificationLeak({required Object? places}) =>
@@ -7469,11 +7487,11 @@ abstract final class Ar {
       mode.toString() +
       ". استخدم code من غير ملف تطبيق، أو --apk مع apk/aab، أو --ipa مع ipa.";
   static const runModeHelp =
-      "من غير --mode هيسألك تختار code أو apk أو aab أو ipa. التشغيل غير التفاعلي يحتاج --mode.";
+      "من غير --mode هياخد mode: من aegis.yaml، ولو مش مكتوب هيسألك تختار code أو apk أو aab أو ipa. التشغيل غير التفاعلي يحتاج واحد منهم.";
   static const runModePrompt =
       "اختار code أو apk أو aab أو ipa [1-4] (q للإلغاء): ";
   static const runModeRequired =
-      "في التشغيل غير التفاعلي لازم تحدد المود: --mode code أو --mode apk أو --mode aab أو --mode ipa.";
+      "في التشغيل غير التفاعلي لازم تحدد المود: --mode code أو --mode apk أو --mode aab أو --mode ipa، أو تكتب mode: في aegis.yaml.";
   static String scoreBand(
           {required Object? after,
           required Object? range,

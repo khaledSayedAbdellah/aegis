@@ -3001,7 +3001,7 @@
   "@runInvalidMode": {
     "description": "Explicit audit mode selection."
   },
-  "runModeRequired": "Select a mode explicitly in non-interactive use: --mode code, --mode apk, --mode aab or --mode ipa.",
+  "runModeRequired": "Select a mode explicitly in non-interactive use: --mode code, --mode apk, --mode aab or --mode ipa, or set mode: in aegis.yaml.",
   "@runModeRequired": {
     "description": "Explicit audit mode selection."
   },
@@ -3014,7 +3014,7 @@
       }
     }
   },
-  "runModeHelp": "Without --mode, asks you to choose code, apk, aab or ipa. Non-interactive runs require --mode.",
+  "runModeHelp": "Without --mode, uses mode: in aegis.yaml, or asks you to choose code, apk, aab or ipa. Non-interactive runs require one of the two.",
   "@runModeHelp": {
     "description": "Explicit audit mode selection."
   },
@@ -3034,7 +3034,7 @@
   "@iosInvalidTarget": {
     "description": "Explicit Simulator versus physical iOS test target."
   },
-  "iosTargetRequired": "Select the IPA runtime target explicitly: --ios-target simulator or --ios-target device. Use --no-probe for static checks only.",
+  "iosTargetRequired": "Select the IPA runtime target explicitly: --ios-target simulator or --ios-target device, or set ios_target: in aegis.yaml. Use --no-probe for static checks only.",
   "@iosTargetRequired": {
     "description": "Explicit Simulator versus physical iOS test target."
   },
@@ -5512,5 +5512,17 @@
         "type": "Object"
       }
     }
+  },
+  "networkSimulatorBuild": "This was the Simulator build, usually a debug one: if your code changes TLS or pinning between debug and release, check the release build yourself.",
+  "@networkSimulatorBuild": {
+    "description": "Network test: networkSimulatorBuild"
+  },
+  "networkAppClosedIos": "The app closed on the Simulator, so its network connections could not be tested.",
+  "@networkAppClosedIos": {
+    "description": "Network test: networkAppClosedIos"
+  },
+  "networkNeedsSimulator": "The network test needs the iOS Simulator (--ios-target simulator). For a physical iPhone, use a runtime scenario (--runtime-scenario).",
+  "@networkNeedsSimulator": {
+    "description": "Network test: networkNeedsSimulator"
   }
 }

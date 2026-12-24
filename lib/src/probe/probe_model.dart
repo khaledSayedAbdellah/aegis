@@ -116,7 +116,7 @@ enum HostOutcome {
   unclear,
 }
 
-/// The network test on the rooted emulator (AEG-R09).
+/// The network test on the rooted emulator or the iOS Simulator (AEG-R09).
 class NetworkTestResult {
   const NetworkTestResult({
     this.contacted = const [],

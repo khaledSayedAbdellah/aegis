@@ -27,9 +27,11 @@ class AegisConfig {
     this.baseline,
     this.langSet = false,
     this.file,
+    this.mode,
     this.apk,
     this.aab,
     this.ipa,
+    this.iosTarget,
     this.iosControlDevice,
     this.iosJailbreakDevice,
     this.iosResignedIpa,
@@ -92,6 +94,9 @@ class AegisConfig {
   /// The aegis.yaml this was read from, if any.
   final String? file;
 
+  /// `mode:` — what `aegis run` audits without `--mode`: code, apk, aab or ipa.
+  final String? mode;
+
   /// The release APK to audit with `aegis run --mode apk` and `aegis
   /// probe`, as written in aegis.yaml (relative to the project or absolute).
   /// Build paths change with flavors and versions, so the developer keeps it
@@ -101,6 +106,10 @@ class AegisConfig {
   /// The release App Bundle, for `--mode aab`. Same rules as [apk].
   final String? aab;
   final String? ipa;
+
+  /// `ios_target:` — where the IPA's runtime tests run without `--ios-target`:
+  /// simulator or device.
+  final String? iosTarget;
   final String? iosControlDevice;
   final String? iosJailbreakDevice;
   final String? iosResignedIpa;
@@ -254,9 +263,11 @@ class AegisConfig {
       baseline: _path(doc['baseline']),
       langSet: doc['lang'] != null,
       file: file,
+      mode: _choice(doc, 'mode', const ['code', 'apk', 'aab', 'ipa']),
       apk: _path(doc['apk']),
       aab: _path(doc['aab']),
       ipa: _path(doc['ipa']),
+      iosTarget: _choice(doc, 'ios_target', const ['simulator', 'device']),
       iosControlDevice: _path(doc['ios_control_device']),
       iosJailbreakDevice: _path(doc['ios_jailbreak_device']),
       iosResignedIpa: _path(doc['ios_resigned_ipa']),
@@ -414,6 +425,14 @@ class AegisConfig {
         : s;
   }
 
+  /// One of [allowed], or null when [key] is unset.
+  static String? _choice(Map doc, String key, List<String> allowed) {
+    final value = _path(doc[key])?.toLowerCase();
+    if (value == null || allowed.contains(value)) return value;
+    throw FormatException(
+        '$fileName: $key: "$value" must be one of ${allowed.join(', ')}.');
+  }
+
   static Object? _loadYaml(String text) {
     try {
       return loadYaml(text);
@@ -445,9 +464,11 @@ class AegisConfig {
         baseline: baseline,
         langSet: lang != null || langSet,
         file: file,
+        mode: mode,
         apk: apk,
         aab: aab,
         ipa: ipa,
+        iosTarget: iosTarget,
         iosControlDevice: iosControlDevice,
         iosJailbreakDevice: iosJailbreakDevice,
         iosResignedIpa: iosResignedIpa,
@@ -487,9 +508,11 @@ class NetworkTestConfig {
 const _keys = {
   'profile', 'lang', 'fail_on', 'min_score', 'rules', 'ignore', //
   'exclude',
-  'scan_packages', 'private_packages', 'package_mirrors', 'baseline', 'apk',
+  'scan_packages', 'private_packages', 'package_mirrors', 'baseline', 'mode',
+  'apk',
   'aab', 'ipa', 'probe_apk',
-  'probe_cert_sha256', 'keep_emulators', 'client_report', 'ios_control_device',
+  'probe_cert_sha256', 'keep_emulators', 'client_report', 'ios_target',
+  'ios_control_device',
   'ios_jailbreak_device', 'ios_resigned_ipa', 'ios_simulator',
   'ios_simulator_app', 'ios_simulator_flavor', 'ios_simulator_target',
   'ios_xcode_project', 'ios_xcode_scheme', 'ios_xcode_configuration',

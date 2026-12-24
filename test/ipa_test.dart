@@ -97,6 +97,9 @@ ios_simulator_target: lib/main_prod.dart
       p.absolute('bin/aegis.dart'),
       'probe',
       ipa.path,
+      // Not this repository, which has an Xcode project it would build.
+      '--project',
+      directory.path,
       '--ios-simulator',
       'A0000001-0000-0000-0000-000000000001',
       '--ios-simulator-app',

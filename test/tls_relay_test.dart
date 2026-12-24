@@ -97,6 +97,34 @@ void main() {
     expect(idle.data, lessThan(RecordMeter.requestBytes));
   });
 
+  test('without a JDK, openssl makes certificates that work', () async {
+    final dir = Directory.systemTemp.createTempSync('aegis-relay-test-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final relay = await TlsRelay.start(
+        host: SystemHost(),
+        keytool: null,
+        directory: dir.path,
+        connectTls: (_, __) => throw const SocketException('offline'));
+    addTearDown(relay.close);
+    expect(await relay.createCertificates(['api.test', 'cdn.test']), isNull);
+    expect(relay.caName, matches(RegExp(r'^[0-9a-f]{8}\.0$')));
+    relay.begin({'api.test', 'cdn.test'});
+    for (final host in ['api.test', 'cdn.test']) {
+      final app = await SecureSocket.secure(
+          await Socket.connect(InternetAddress.loopbackIPv4, relay.port),
+          host: host,
+          context: SecurityContext()..setTrustedCertificates(relay.caPath));
+      expect(app.peerCertificate!.issuer, contains('Aegis network test'));
+      // The relay sees the end of the handshake a little later.
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      app.destroy();
+    }
+    expect(relay.traffic.values.map((t) => t.completed), [1, 1]);
+  },
+      skip: File('/usr/bin/openssl').existsSync()
+          ? false
+          : 'no openssl on this computer');
+
   group('with certificates', () {
     late Directory dir;
     late TlsRelay relay, real;

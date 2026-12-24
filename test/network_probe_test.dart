@@ -386,6 +386,29 @@ void main() {
       expect(r09(off).status, RuleStatus.notApplicable);
     });
 
+    test('on the Simulator says that it is not the build that ships', () async {
+      ProbeOutcome simulator(NetworkTestResult? n) =>
+          ProbeOutcome.ran(ProbeReport(
+              app: '/x/Runner.app',
+              baselineAlive: n != null,
+              platform: 'ios-simulator',
+              results: const [],
+              network: n));
+      final bad = r09(await audit(simulator(const NetworkTestResult(
+          contacted: ['a.test'],
+          pinnedHosts: ['a.test'],
+          untrusted: {'a.test': refused},
+          trusted: {'a.test': accepted}))));
+      expect(bad.findings.single.message,
+          '${En.networkAcceptedTrusted(host: 'a.test')} ${En.networkSimulatorBuild}');
+      final open = r09(await audit(simulator(const NetworkTestResult(
+          contacted: ['a.test'], untrusted: {'a.test': refused}))));
+      expect(open.noteAr, endsWith(Ar.networkSimulatorBuild));
+      final closed = r09(await audit(simulator(null), yaml: asked));
+      expect(closed.status, RuleStatus.incomplete);
+      expect(closed.note, En.networkAppClosedIos);
+    });
+
     test('adds to the scenario of --runtime-scenario', () async {
       final r = r09(await audit(
           ran(const NetworkTestResult(

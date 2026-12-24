@@ -1356,16 +1356,18 @@ const notes = <String, RuleNote>{
   'AEG-R07': RuleNote(_raspIos),
   'AEG-R08': RuleNote(_raspIos),
   'AEG-R09': RuleNote(Bilingual(
-      'On Android, `aegis run --mode apk` or `aab` opens the app on the rooted '
-          'emulator and swaps the certificate of each server it calls. '
-          'Pinning is tested for the hosts in `network_test: pinned_hosts`. '
-          'See [the network test](../network-test.md). On iOS, only with '
-          '`aegis run --runtime-scenario`: see '
+      '`aegis run` opens the app on the rooted Android emulator, or on the iOS '
+          'Simulator with `--mode ipa`, and swaps the certificate of each '
+          'server it calls. Pinning is tested for the hosts in '
+          '`network_test: pinned_hosts`. See '
+          '[the network test](../network-test.md). On a physical iPhone, only '
+          'with `aegis run --runtime-scenario`: see '
           '[the runtime scenario](../runtime-security.md).',
-      'على Android، `aegis run --mode apk` أو `aab` بيفتح التطبيق على '
-          'الـ emulator اللي عليه root، ويبدّل شهادة كل سيرفر بيكلّمه. '
-          'الـ pinning بيتفحص للسيرفرات اللي في `network_test: pinned_hosts`. '
-          'التفاصيل في [the network test](../../network-test.md). على iOS، '
+      '`aegis run` بيفتح التطبيق على الـ Android emulator اللي عليه root، أو '
+          'على الـ iOS Simulator مع `--mode ipa`، ويبدّل شهادة كل سيرفر '
+          'بيكلّمه. الـ pinning بيتفحص للسيرفرات اللي في '
+          '`network_test: pinned_hosts`. التفاصيل في '
+          '[the network test](../../network-test.md). على iPhone حقيقي، '
           'مع `aegis run --runtime-scenario` بس: '
           '[the runtime scenario](../../runtime-security.md).')),
   'AEG-R10': RuleNote(Bilingual(

@@ -12,7 +12,7 @@ aegis بيشغّل التطبيق بعد ما يبدّل شهادة السيرف
 
 ## aegis بيلاقيها إزاي
 
-على Android، `aegis run --mode apk` أو `aab` بيفتح التطبيق على الـ emulator اللي عليه root، ويبدّل شهادة كل سيرفر بيكلّمه. الـ pinning بيتفحص للسيرفرات اللي في `network_test: pinned_hosts`. التفاصيل في [the network test](../../network-test.md). على iOS، مع `aegis run --runtime-scenario` بس: [the runtime scenario](../../runtime-security.md).
+`aegis run` بيفتح التطبيق على الـ Android emulator اللي عليه root، أو على الـ iOS Simulator مع `--mode ipa`، ويبدّل شهادة كل سيرفر بيكلّمه. الـ pinning بيتفحص للسيرفرات اللي في `network_test: pinned_hosts`. التفاصيل في [the network test](../../network-test.md). على iPhone حقيقي، مع `aegis run --runtime-scenario` بس: [the runtime scenario](../../runtime-security.md).
 
 ## تصلحها إزاي
 
