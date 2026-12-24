@@ -471,6 +471,7 @@ void main() {
             'tracker_signatures',
             'custom_rules',
             'runtime_security',
+            'network_test',
           ]));
       expect(config.customRules, isEmpty);
       for (final key in [

@@ -106,7 +106,7 @@ One page per rule: why it matters, an example that aegis reports and the same co
 | [AEG-R06](AEG-R06.md) | The iOS app continues with Frida attached | high |
 | [AEG-R07](AEG-R07.md) | The iOS app continues with a debugger attached | medium |
 | [AEG-R08](AEG-R08.md) | The iOS app continues with a different signing identity | high |
-| [AEG-R09](AEG-R09.md) | Runtime TLS and pinning scenario | high |
+| [AEG-R09](AEG-R09.md) | The app accepts a swapped TLS certificate | high |
 | [AEG-R10](AEG-R10.md) | Runtime sensitive data leakage scenario | high |
 | [AEG-S01](AEG-S01.md) | Source analysis coverage | info |
 | [AEG-T01](AEG-T01.md) | Tracker SDK inventory | info |

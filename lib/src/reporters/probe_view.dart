@@ -132,6 +132,16 @@ class ProbeView {
             probeRuleIds[x.check.id],
             note: probeNote(x, lang),
           ),
+        if (report.network case final network?)
+          ProbeLine(
+            networkStatus(network),
+            probeMark(networkStatus(network)).trim(),
+            L10n(lang).networkCheckTitle,
+            networkEvidence(network, lang),
+            'MASVS-NETWORK-1 · MASVS-NETWORK-2',
+            'AEG-R09',
+            note: networkNote(network, lang),
+          ),
       ],
     );
   }

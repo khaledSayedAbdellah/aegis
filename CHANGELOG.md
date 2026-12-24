@@ -1,3 +1,10 @@
+## Unreleased
+
+* `aegis run --mode apk` and `aab` test the app's network connections by themselves (`AEG-R09`). On the rooted emulator aegis swaps the TLS certificate of each server the app calls. An app that still sends its request gets a high finding, so its score can go down. To test certificate pinning, name your hosts in the new `network_test: pinned_hosts` setting; an app that calls them only after some steps can add a Maestro `flow`. Nothing new to install. See [the network test](https://github.com/khaledSayedAbdellah/aegis/blob/main/doc/network-test.md).
+* `aegis probe --only network` runs only that. `aegis probe` exits with `1` when the app accepted a swapped certificate, under any profile, and with `2` when a host in `pinned_hosts` has no answer.
+* `AEG-R09` has a new title, "The app accepts a swapped TLS certificate". `--runtime-scenario` works as before, and its findings are added to those of the network test.
+* Dart API: `ProbeReport.network`, `NetworkTestResult`, `HostOutcome`, `AegisConfig.networkTest` and `NetworkTestConfig` are new. The JSON report has them under `probe.network`.
+
 ## 2.2.1
 
 Fixes: PDF reports in CI containers, Dart files that aren't UTF-8, encryption keys kept in constants, and fewer false findings from names. No new commands or settings.

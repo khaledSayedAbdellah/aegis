@@ -46,6 +46,7 @@ class AegisConfig {
     this.clientReport = false,
     this.trackerSignatures,
     this.runtimeSecurity = const {},
+    this.networkTest = const NetworkTestConfig(),
     this.customRules = const [],
     this.warnings = const [],
   });
@@ -127,6 +128,10 @@ class AegisConfig {
   final bool clientReport;
   final String? trackerSignatures;
   final Map<String, Object?> runtimeSecurity;
+
+  /// `network_test:` — what the network test of the Android probe needs to
+  /// know about the app.
+  final NetworkTestConfig networkTest;
 
   /// `custom_rules:` — the team's own checks (ids start with `X-`).
   final List<CustomRuleSpec> customRules;
@@ -268,6 +273,7 @@ class AegisConfig {
       clientReport: _flag(doc, 'client_report', fallback: false),
       trackerSignatures: _path(doc['tracker_signatures']),
       runtimeSecurity: _runtime(doc['runtime_security']),
+      networkTest: _networkTest(doc['network_test']),
       customRules: CustomRuleSpec.parseAll(doc['custom_rules']),
       warnings: warnings,
     );
@@ -372,6 +378,33 @@ class AegisConfig {
     return value.map((k, v) => MapEntry(k.toString(), v));
   }
 
+  static NetworkTestConfig _networkTest(Object? value) {
+    if (value == null) return const NetworkTestConfig();
+    Never fail(String problem) =>
+        throw FormatException('$fileName: network_test: $problem');
+    if (value is! Map) {
+      fail('must be a map, e.g. "network_test: {pinned_hosts: '
+          '[api.example.com]}".');
+    }
+    for (final key in value.keys) {
+      if (!const {'pinned_hosts', 'flow'}.contains(key)) {
+        fail('unknown setting "$key". Use pinned_hosts and flow.');
+      }
+    }
+    final hosts = <String>{};
+    for (final v in _list(value, 'pinned_hosts', 'api.example.com')) {
+      // Compared with the name in the TLS handshake: no scheme, port or path.
+      if (!RegExp(r'^[a-zA-Z0-9_]([a-zA-Z0-9_.-]*[a-zA-Z0-9])?$').hasMatch(v)) {
+        fail('pinned_hosts: "$v" must be a host name only, '
+            'e.g. api.example.com.');
+      }
+      hosts.add(v.toLowerCase());
+    }
+    final flow = value['flow'];
+    if (flow is Map || flow is List) fail('flow must be the path of a file.');
+    return NetworkTestConfig(pinnedHosts: hosts.toList(), flow: _path(flow));
+  }
+
   static String? _path(Object? v) {
     final s = v?.toString().trim();
     // init includes editable placeholders for optional paths, IDs and flavors.
@@ -431,9 +464,23 @@ class AegisConfig {
         clientReport: clientReport,
         trackerSignatures: trackerSignatures,
         runtimeSecurity: runtimeSecurity,
+        networkTest: networkTest,
         customRules: customRules,
         warnings: warnings,
       );
+}
+
+/// `network_test:` of aegis.yaml.
+class NetworkTestConfig {
+  const NetworkTestConfig({this.pinnedHosts = const [], this.flow});
+
+  /// The app's own hosts that must refuse any certificate but the pinned one.
+  final List<String> pinnedHosts;
+
+  /// A Maestro flow that takes the app to where it calls them.
+  final String? flow;
+
+  bool get isSet => pinnedHosts.isNotEmpty || flow != null;
 }
 
 /// Every key of aegis.yaml.
@@ -446,7 +493,7 @@ const _keys = {
   'ios_jailbreak_device', 'ios_resigned_ipa', 'ios_simulator',
   'ios_simulator_app', 'ios_simulator_flavor', 'ios_simulator_target',
   'ios_xcode_project', 'ios_xcode_scheme', 'ios_xcode_configuration',
-  'tracker_signatures', 'custom_rules', 'runtime_security',
+  'tracker_signatures', 'custom_rules', 'runtime_security', 'network_test',
 };
 
 /// Keys older versions read: reported, so they can be deleted.

@@ -1,4 +1,4 @@
-# AEG-R09: Runtime TLS and pinning scenario
+# AEG-R09: The app accepts a swapped TLS certificate
 
 [العربي](ar/AEG-R09.md)
 
@@ -8,11 +8,11 @@
 
 ## Why it matters
 
-Observe traffic under certificate substitution using a configured test scenario.
+aegis runs the app with its server's certificate swapped for another. An app that still sends its requests lets an attacker on the network read and change them.
 
 ## How aegis finds it
 
-Only with `aegis run --runtime-scenario`: aegis runs the scenario you describe in `aegis.yaml` behind an interception proxy and reports the hosts whose traffic it could read. See [the runtime scenario](../runtime-security.md).
+On Android, `aegis run --mode apk` or `aab` opens the app on the rooted emulator and swaps the certificate of each server it calls. Pinning is tested for the hosts in `network_test: pinned_hosts`. See [the network test](../network-test.md). On iOS, only with `aegis run --runtime-scenario`: see [the runtime scenario](../runtime-security.md).
 
 ## How to fix
 

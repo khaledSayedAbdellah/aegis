@@ -9,11 +9,13 @@ import '../probe/apk_identity.dart';
 import '../probe/apk_set.dart';
 import '../probe/device.dart';
 import '../probe/host.dart';
+import '../probe/network_probe.dart';
 import '../probe/pins.dart' show avdName, controlAvdName;
 import '../probe/probe_model.dart';
 import '../probe/probe_runner.dart';
 import '../probe/toolchain.dart';
 import '../project.dart' show androidAttr;
+import 'tls_relay.dart';
 
 /// The control and rooted emulators of a probe, the two `aegis setup` creates
 /// unless others are given. Null when they are not two dedicated Aegis AVDs.
@@ -159,7 +161,8 @@ Future<ProbeOutcome> runAndroidProbe(
           splits = control.splits;
           if (only == null ||
               only.contains('root') ||
-              only.contains('hooking')) {
+              only.contains('hooking') ||
+              only.contains('network')) {
             final rooted = await prepareProbeApkSet(
                 rootDevice, staged, p.join(work.path, 'rooted-apks'),
                 bundle: input,
@@ -199,7 +202,26 @@ Future<ProbeOutcome> runAndroidProbe(
     final package = installed.packageName!;
     onRunning?.call(package, avds.control);
     final app = installed.application;
-    final report = await ProbeRunner(device, rootDevice: rootDevice).run(
+    final report = await ProbeRunner(
+      device,
+      rootDevice: rootDevice,
+      // Turning its rule off turns the test off.
+      networkTest: config.disabledRules.contains('AEG-R09')
+          ? null
+          : (rooted, package) async {
+              final relay = await TlsRelay.start(
+                  host: host, keytool: tools.keytool!, directory: work.path);
+              try {
+                return await NetworkProbe(rooted, rootDevice, relay,
+                        pinnedHosts: config.networkTest.pinnedHosts,
+                        flow: AegisConfig.resolve(
+                            projectRoot, config.networkTest.flow))
+                    .run(package, log: log);
+              } finally {
+                await relay.close();
+              }
+            },
+    ).run(
         appPath: runtimePath,
         appLabel: useApkDirectory
             ? p.normalize(p.absolute(signedApk!))

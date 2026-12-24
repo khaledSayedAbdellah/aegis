@@ -1,0 +1,270 @@
+/// The network test of `aegis run`: does the app refuse a certificate that was
+/// swapped on its way to the server (AEG-R09)?
+///
+/// On the rooted Aegis emulator the app's HTTPS connections go through a relay
+/// on this computer, so the app's own proxy settings don't matter:
+///
+/// 1. passthrough: nothing is changed; the relay only notes the server names
+///    the app reaches and whether it sends them a request.
+/// 2. untrusted: every one of them gets a certificate no device trusts.
+/// 3. trusted: the hosts in `network_test: pinned_hosts` get a certificate the
+///    emulator does trust, which only pinning refuses.
+///
+/// Pure orchestration over [NetworkDevice] and [TrafficRelay], so it runs
+/// against fakes in tests. No I/O.
+library;
+
+import '../l10n/messages.g.dart';
+import '../model.dart' show Bilingual;
+import 'device.dart' show ProbeDevice;
+import 'probe_model.dart';
+
+/// What the relay saw of one host since [TrafficRelay.begin].
+class HostTraffic {
+  /// Connections the app opened to it.
+  int connections = 0;
+
+  /// The app sent a request: seen as encrypted data of a request's size when
+  /// nothing is changed, or as data on the relay's own certificate.
+  bool sent = false;
+
+  /// Handshakes the app broke off after it got the relay's certificate.
+  int refused = 0;
+
+  /// Handshakes the app completed with the relay's certificate.
+  int completed = 0;
+}
+
+/// The computer's side of the test: a local TLS relay.
+abstract interface class TrafficRelay {
+  int get port;
+
+  /// Forgets what was seen, closes open connections, and from now on answers
+  /// the hosts in [intercept] with the relay's own certificate. Every other
+  /// host is passed through untouched.
+  void begin(Set<String> intercept);
+
+  Map<String, HostTraffic> get traffic;
+
+  /// Connections without a server name: they can't be tested.
+  int get unnamed;
+
+  /// Makes a throwaway CA, and a certificate for [hosts] signed by it.
+  /// Returns null on success.
+  Future<String?> createCertificates(List<String> hosts);
+
+  /// The CA in PEM, and the file name Android gives it in its trust store.
+  String get caPath;
+  String get caName;
+
+  Future<void> close();
+}
+
+/// The emulator's side of the test.
+abstract interface class NetworkDevice {
+  /// Sends [package]'s HTTPS connections to [port] on this computer.
+  Future<String?> startRedirect(String package, int port);
+
+  /// Undoes [startRedirect]; also what an interrupted run left behind.
+  Future<String?> stopRedirect();
+
+  /// Adds the CA to the emulator's trust store until [untrustCa].
+  Future<String?> trustCa(String pemPath, String name);
+  Future<String?> untrustCa();
+
+  /// Whether process [pid] has the CA in the trust store it reads.
+  Future<bool> seesCa(int pid, String name);
+
+  Future<String?> clearAppData(String package);
+
+  /// Runs a Maestro flow. Returns null when every step passed.
+  Future<String?> runFlow(String path);
+}
+
+class NetworkProbe {
+  NetworkProbe(this.device, this.network, this.relay,
+      {this.pinnedHosts = const [],
+      this.flow,
+      Future<void> Function(Duration)? sleep})
+      : _sleep = sleep ?? Future<void>.delayed;
+
+  final ProbeDevice device;
+  final NetworkDevice network;
+  final TrafficRelay relay;
+  final List<String> pinnedHosts;
+
+  /// Absolute path of a Maestro flow, or null: only open the app.
+  final String? flow;
+  final Future<void> Function(Duration) _sleep;
+
+  /// Seconds to watch the app after it opened (and after the flow).
+  static const _minWatch = 10, _maxWatch = 25, _quiet = 5, _maxPhase = 15;
+
+  /// Pinned hosts tested one by one when they were not reached together.
+  static const _maxRetries = 5;
+
+  /// The app must be installed and adb must be root.
+  Future<NetworkTestResult> run(String package,
+      {void Function(String)? log}) async {
+    final emit = log ?? (_) {};
+    var contacted = const <String>[];
+    NetworkTestResult undecided(String en, String ar,
+            {Map<String, HostOutcome> untrusted = const {}}) =>
+        NetworkTestResult(
+            contacted: contacted,
+            pinnedHosts: pinnedHosts,
+            untrusted: untrusted,
+            problem: Bilingual(en, ar));
+    NetworkTestResult failed(String error,
+            {Map<String, HostOutcome> untrusted = const {}}) =>
+        undecided(En.networkSetupFailed(error: error),
+            Ar.networkSetupFailed(error: error),
+            untrusted: untrusted);
+
+    try {
+      final stale = await _restore();
+      if (stale != null) return failed(stale);
+      final redirect = await network.startRedirect(package, relay.port);
+      if (redirect != null) return failed(redirect);
+
+      emit('network: listing the servers the app reaches…');
+      final normal = await _phase(package, const {});
+      if (normal.flowError case final error?) {
+        return undecided(En.networkFlowFailed(error: error),
+            Ar.networkFlowFailed(error: error));
+      }
+      final sent = {
+        for (final e in relay.traffic.entries)
+          if (e.value.sent) e.key
+      };
+      contacted = relay.traffic.keys.toList()..sort();
+      if (!normal.alive) {
+        return undecided(En.networkAppClosed, Ar.networkAppClosed);
+      }
+      if (contacted.isEmpty) {
+        return relay.unnamed > 0
+            ? undecided(En.networkUnnamed, Ar.networkUnnamed)
+            : undecided(En.networkNoTraffic, Ar.networkNoTraffic);
+      }
+
+      final certificates = await relay.createCertificates(contacted);
+      if (certificates != null) return failed(certificates);
+
+      emit('network: a certificate the emulator does not trust '
+          '(${contacted.length} hosts)…');
+      final untrusted = await _outcomes(package, contacted.toSet(), sent);
+
+      final targets = pinnedHosts.where(contacted.contains).toSet();
+      if (targets.isEmpty) {
+        return NetworkTestResult(
+            contacted: contacted,
+            pinnedHosts: pinnedHosts,
+            untrusted: untrusted);
+      }
+      emit('network: a certificate the emulator trusts '
+          '(${targets.join(', ')})…');
+      final trust = await network.trustCa(relay.caPath, relay.caName);
+      if (trust != null) return failed(trust, untrusted: untrusted);
+      final trusted =
+          await _outcomes(package, targets, sent, needsCa: relay.caName);
+      // Refusing one host can stop the app before it reaches the next, such as
+      // a login before the API: those are tried alone.
+      final missed = [
+        for (final e in trusted.entries)
+          if (e.value == HostOutcome.unclear) e.key
+      ];
+      if (targets.length > 1) {
+        for (final host in missed.take(_maxRetries)) {
+          emit('network: $host on its own…');
+          trusted.addAll(
+              await _outcomes(package, {host}, sent, needsCa: relay.caName));
+        }
+      }
+      return NetworkTestResult(
+          contacted: contacted,
+          pinnedHosts: pinnedHosts,
+          untrusted: untrusted,
+          trusted: trusted);
+    } catch (e) {
+      return failed('$e');
+    } finally {
+      final error = await _restore();
+      if (error != null) emit('network: could not restore: $error');
+    }
+  }
+
+  Future<String?> _restore() async {
+    // Both always run: one that fails must not leave the other in place.
+    String? first;
+    for (final undo in [network.stopRedirect, network.untrustCa]) {
+      try {
+        first ??= await undo();
+      } catch (e) {
+        first ??= '$e';
+      }
+    }
+    return first;
+  }
+
+  /// Opens the app from a clean state while [intercept] get the relay's
+  /// certificate.
+  Future<({bool alive, int? pid, String? flowError})> _phase(
+      String package, Set<String> intercept) async {
+    await device.forceStop(package);
+    final cleared = await network.clearAppData(package);
+    if (cleared != null) throw StateError(cleared);
+    relay.begin(intercept);
+    await device.launch(package);
+    var pid = await device.waitForProcess(package, timeoutSeconds: 40);
+    String? flowError;
+    if (flow case final path?) {
+      flowError = await network.runFlow(path);
+      // A flow may start the app again.
+      pid = await device.pidOf(package);
+    }
+    final seconds = intercept.isEmpty ? _maxWatch : _maxPhase;
+    var seen = 0, lastNew = 0;
+    for (var second = 1; second <= seconds; second++) {
+      await _sleep(const Duration(seconds: 1));
+      final traffic = relay.traffic;
+      if (traffic.length != seen) {
+        seen = traffic.length;
+        lastNew = second;
+      }
+      if (intercept.isEmpty
+          ? second >= _minWatch && seen > 0 && second - lastNew >= _quiet
+          : intercept.every((h) =>
+              traffic[h]?.sent == true || (traffic[h]?.refused ?? 0) > 0)) {
+        break;
+      }
+    }
+    final alive = pid != null && await device.pidOf(package) == pid;
+    return (alive: alive, pid: pid, flowError: flowError);
+  }
+
+  /// What the app did with the relay's certificate, for each of [hosts].
+  Future<Map<String, HostOutcome>> _outcomes(
+      String package, Set<String> hosts, Set<String> sent,
+      {String? needsCa}) async {
+    final phase = await _phase(package, hosts);
+    // A refusal only counts when the app was running, and, for pinning, when
+    // it could have accepted: it reads a trust store that has the CA.
+    final pid = phase.pid;
+    final counts = phase.alive &&
+        (needsCa == null || pid != null && await network.seesCa(pid, needsCa));
+    final traffic = relay.traffic;
+    return {
+      for (final host in hosts)
+        host: switch (traffic[host]) {
+          HostTraffic(sent: true) => HostOutcome.accepted,
+          HostTraffic(refused: > 0) when counts => HostOutcome.refused,
+          // The certificate is checked after the handshake (OkHttp's pinner,
+          // http_certificate_pinning): the request the app normally sends
+          // never comes. Without such a request, silence means nothing.
+          HostTraffic(completed: > 0) when counts && sent.contains(host) =>
+            HostOutcome.refused,
+          _ => HostOutcome.unclear,
+        }
+    };
+  }
+}

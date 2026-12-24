@@ -1,8 +1,12 @@
+import 'package:path/path.dart' as path;
+
 import '../model.dart';
 import '../project.dart';
 import '../l10n/messages.g.dart';
 import '../security/evidence.dart';
+import '../probe/probe_report.dart' show networkEvidence, networkNote;
 import '../security/metadata.dart';
+import '../security/runtime_security.dart' show RuntimeSecurityResult;
 import 'rule.dart';
 
 class RuntimeSecurityRule extends Rule {
@@ -14,6 +18,69 @@ class RuntimeSecurityRule extends Rule {
   RuleCheck check(Project p, ProfileSet profile) {
     final result = p.runtimeSecurity;
     if (result == null) return RuleCheck.notApplicable();
+    final automatic = id == 'AEG-R09' ? _networkTest(p) : null;
+    if (automatic != null) {
+      if (!result.requested) return automatic;
+      // The project's own scenario decides; what the automatic test saw still
+      // counts.
+      final scenario = _scenario(p, result);
+      final findings = [...automatic.findings, ...scenario.findings];
+      if (scenario.isIncomplete) {
+        return RuleCheck.incompleteLocalized(
+            scenario.note, scenario.noteAr, findings);
+      }
+      return findings.isEmpty ? scenario : RuleCheck(findings);
+    }
+    return _scenario(p, result);
+  }
+
+  /// The network test of the Android probe, or null when this run had none.
+  RuleCheck? _networkTest(Project p) {
+    final outcome = p.probe;
+    if (outcome == null || !outcome.requested || p.apk == null) return null;
+    final report = outcome.report;
+    final net = report?.network;
+    // Someone who names hosts to test is told when they were not tested. For
+    // everyone else the test is a bonus, and what it could not decide is a
+    // note, not an unfinished audit.
+    final asked = p.config.networkTest.isSet;
+    if (net == null) {
+      if (!asked) return null;
+      final en =
+          outcome.skipped ?? report?.emulatorError ?? En.androidControlStopped;
+      final ar = outcome.skippedAr ??
+          outcome.skipped ??
+          report?.emulatorError ??
+          Ar.androidControlStopped;
+      return RuleCheck.incompleteLocalized(
+          En.networkNotReached(reason: en), Ar.networkNotReached(reason: ar));
+    }
+    // "<file>!/runtime", as in the probe's rules: see ProbeRule.
+    final file = '${path.basename(report!.app)}!/runtime';
+    final out = [
+      for (final host in net.acceptedUntrusted)
+        inFile(file, null, En.networkAcceptedUntrusted(host: host),
+            messageAr: Ar.networkAcceptedUntrusted(host: host)),
+      for (final host in net.acceptedTrusted)
+        inFile(file, null, En.networkAcceptedTrusted(host: host),
+            messageAr: Ar.networkAcceptedTrusted(host: host)),
+    ];
+    if (net.passed) return RuleCheck(out);
+    final open = net.problem != null || net.undecidedPins.isNotEmpty;
+    String note(String lang) => [
+          networkEvidence(net, lang),
+          networkNote(net, lang) ?? '',
+        ].where((s) => s.isNotEmpty).join(' ');
+    if (asked && open) {
+      return RuleCheck.incompleteLocalized(note('en'), note('ar'), out);
+    }
+    return out.isNotEmpty
+        ? RuleCheck(out)
+        : RuleCheck.evidenceOnly(note('en'), note('ar'));
+  }
+
+  /// The scenario of `runtime_security`, with --runtime-scenario.
+  RuleCheck _scenario(Project p, RuntimeSecurityResult result) {
     if (!result.requested) {
       return RuleCheck.notApplicableLocalized(
           En.extRuntimeDisabled, Ar.extRuntimeDisabled);

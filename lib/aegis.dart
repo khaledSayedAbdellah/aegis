@@ -13,7 +13,7 @@ library;
 
 export 'src/baseline.dart' show Baseline, BaselineEntry, defaultBaselineFile;
 export 'src/changed_lines.dart' show ChangedLines;
-export 'src/config.dart' show AegisConfig;
+export 'src/config.dart' show AegisConfig, NetworkTestConfig;
 export 'src/rules/custom_rules.dart' show CustomRuleSpec;
 export 'src/engine.dart'
     show AuditReport, BinaryInfo, CertificateInfo, runAudit;
@@ -22,6 +22,8 @@ export 'src/masvs.dart'
 export 'src/model.dart';
 export 'src/probe/probe_model.dart'
     show
+        HostOutcome,
+        NetworkTestResult,
         ProbeApkIdentity,
         ProbeCheck,
         ProbeOutcome,

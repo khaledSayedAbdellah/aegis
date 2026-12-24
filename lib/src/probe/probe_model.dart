@@ -2,6 +2,7 @@
 library;
 
 import '../l10n/messages.g.dart';
+import '../model.dart' show Bilingual;
 
 /// The outcome of one resilience check.
 enum ProbeStatus {
@@ -103,6 +104,69 @@ class ProbeApkIdentity {
   final List<String> rootedApks;
 }
 
+/// What the app did with a certificate that was swapped on the way.
+enum HostOutcome {
+  /// It sent its request.
+  accepted,
+
+  /// It did not.
+  refused,
+
+  /// It was not seen trying, or stopped running.
+  unclear,
+}
+
+/// The network test on the rooted emulator (AEG-R09).
+class NetworkTestResult {
+  const NetworkTestResult({
+    this.contacted = const [],
+    this.pinnedHosts = const [],
+    this.untrusted = const {},
+    this.trusted = const {},
+    this.problem,
+  });
+
+  /// The HTTPS hosts the app reached with nothing changed.
+  final List<String> contacted;
+
+  /// `network_test: pinned_hosts` of aegis.yaml.
+  final List<String> pinnedHosts;
+
+  /// By host, with a certificate the emulator does not trust.
+  final Map<String, HostOutcome> untrusted;
+
+  /// By pinned host, with a certificate the emulator does trust.
+  final Map<String, HostOutcome> trusted;
+
+  /// Why the test stopped early, or null.
+  final Bilingual? problem;
+
+  List<String> get acceptedUntrusted => _of(untrusted, HostOutcome.accepted);
+  List<String> get acceptedTrusted => _of(trusted, HostOutcome.accepted);
+
+  /// Pinned hosts without an answer.
+  List<String> get undecidedPins => [
+        for (final h in pinnedHosts)
+          if ((trusted[h] ?? HostOutcome.unclear) == HostOutcome.unclear) h
+      ];
+
+  bool get accepted =>
+      acceptedUntrusted.isNotEmpty || acceptedTrusted.isNotEmpty;
+
+  /// Every pinned host refused the swapped certificate, and nothing accepted
+  /// an untrusted one.
+  bool get passed =>
+      problem == null &&
+      !accepted &&
+      pinnedHosts.isNotEmpty &&
+      undecidedPins.isEmpty;
+
+  static List<String> _of(Map<String, HostOutcome> m, HostOutcome o) => [
+        for (final e in m.entries)
+          if (e.value == o) e.key
+      ];
+}
+
 /// The whole probe run.
 class ProbeReport {
   ProbeReport({
@@ -116,7 +180,11 @@ class ProbeReport {
     this.platform = 'android',
     this.platformObservations = const {},
     this.platformObserverAttempts = const {},
+    this.network,
   });
+
+  /// The network test, or null when it was not part of this run.
+  final NetworkTestResult? network;
 
   /// The app that was probed (file name).
   final String app;

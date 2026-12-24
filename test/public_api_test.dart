@@ -11,7 +11,7 @@ import 'package:test/test.dart';
 const exported = {
   'src/baseline.dart': ['Baseline', 'BaselineEntry', 'defaultBaselineFile'],
   'src/changed_lines.dart': ['ChangedLines'],
-  'src/config.dart': ['AegisConfig'],
+  'src/config.dart': ['AegisConfig', 'NetworkTestConfig'],
   'src/rules/custom_rules.dart': ['CustomRuleSpec'],
   'src/engine.dart': [
     'AuditReport',
@@ -27,6 +27,7 @@ const exported = {
   ],
   'src/model.dart': ['*'],
   'src/probe/probe_model.dart': [
+    'HostOutcome', 'NetworkTestResult', //
     'ProbeApkIdentity', 'ProbeCheck', 'ProbeOutcome', 'ProbeReport', //
     'ProbeResult', 'ProbeStatus', 'probeChecks',
   ],

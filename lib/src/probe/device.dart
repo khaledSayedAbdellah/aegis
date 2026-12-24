@@ -16,6 +16,7 @@ import '../security/android_platform.dart';
 
 import 'host.dart';
 import 'jdwp.dart';
+import 'network_probe.dart' show NetworkDevice;
 import 'pins.dart' as pins;
 import 'toolchain.dart';
 
@@ -29,6 +30,7 @@ class ProbeTools {
     this.keytool,
     this.frida,
     this.fridaServer,
+    this.maestro,
     required this.avdName,
   });
 
@@ -39,6 +41,9 @@ class ProbeTools {
   final String? keytool;
   final String? frida;
   final String? fridaServer;
+
+  /// Only for `network_test: flow`; aegis does not install it.
+  final String? maestro;
   final String avdName;
 
   /// Tools needed by the selected checks.
@@ -51,7 +56,10 @@ class ProbeTools {
           'frida',
         if ((only == null || only.contains('hooking')) && fridaServer == null)
           'frida-server',
-        if ((only == null || only.contains('repackage')) && keytool == null)
+        if ((only == null ||
+                only.contains('repackage') ||
+                only.contains('network')) &&
+            keytool == null)
           'keytool',
       ];
 
@@ -77,9 +85,23 @@ class ProbeTools {
       keytool: ifExists(under(java, ['bin', exe('keytool')])),
       frida: ifExists(t.venvExe('frida')),
       fridaServer: ifExists(t.fridaServerPath),
+      maestro: _onPath(host, bat('maestro')) ??
+          ifExists(under(host.home, ['.maestro', 'bin', bat('maestro')])),
       avdName: pins.avdName,
     );
   }
+}
+
+/// The full path of program [name] on the PATH, or null.
+String? _onPath(Host host, String name) {
+  final windows = host.os == 'windows';
+  final path = windows ? p.windows : p.posix;
+  for (final dir in (host.env('PATH') ?? '').split(windows ? ';' : ':')) {
+    if (dir.isEmpty) continue;
+    final file = path.join(dir, name);
+    if (host.fileExists(file)) return file;
+  }
+  return null;
 }
 
 /// What the runner needs from the device, so it can be driven by a fake.
@@ -115,7 +137,7 @@ abstract interface class PlatformObserver {
 }
 
 /// A finished adb/emulator/frida action. Thin wrapper over [Proc].
-class Device implements ProbeDevice, PlatformObserver {
+class Device implements ProbeDevice, PlatformObserver, NetworkDevice {
   Device(this.host, this.tools, {String? avdName})
       : avdName = avdName ?? tools.avdName;
   final String avdName;
@@ -663,6 +685,138 @@ class Device implements ProbeDevice, PlatformObserver {
       _debuggerPort = null;
       if (port != null) await _run(_adb(['forward', '--remove', 'tcp:$port']));
     }
+  }
+
+  // --- network test -------------------------------------------------------
+
+  /// Our own chains, so undoing never touches a rule that isn't ours.
+  static const _chain = 'aegis_net';
+  static const _caDir = '/data/local/tmp/aegis-cacerts';
+  int? _relayPort;
+
+  Future<Proc?> _shell(String script) =>
+      _run(_adb(['shell', script.replaceAll(RegExp(r'\s*\n\s*'), ' ').trim()]));
+
+  @override
+  Future<String?> startRedirect(String package, int port) async {
+    final list =
+        await _run(_adb(['shell', 'pm', 'list', 'packages', '-U', package]));
+    // The filter also matches longer names.
+    final uid =
+        RegExp('^package:${RegExp.escape(package)} uid:(\\d+)', multiLine: true)
+            .firstMatch(list?.stdout ?? '')?[1];
+    if (uid == null) return 'could not read the uid of $package';
+    final reverse = await _run(_adb(['reverse', 'tcp:0', 'tcp:$port']));
+    final devicePort = int.tryParse(reverse?.out ?? '');
+    if (reverse?.ok != true || devicePort == null) {
+      return 'adb reverse failed: ${reverse?.text ?? 'adb unavailable'}';
+    }
+    _relayPort = devicePort;
+    final owner = '-m owner --uid-owner $uid';
+    // HTTP/3 and IPv6 would go around the relay: refused, so the app falls
+    // back to TCP over IPv4.
+    final rules = await _shell('''
+iptables -t nat -N $_chain
+&& iptables -t nat -A $_chain -p tcp --dport 443 $owner -j REDIRECT --to-ports $devicePort
+&& iptables -t nat -I OUTPUT -j $_chain
+&& iptables -N $_chain
+&& iptables -A $_chain -p udp --dport 443 $owner -j REJECT
+&& iptables -I OUTPUT -j $_chain
+&& ip6tables -N $_chain
+&& ip6tables -A $_chain -p tcp --dport 443 $owner -j REJECT
+&& ip6tables -A $_chain -p udp --dport 443 $owner -j REJECT
+&& ip6tables -I OUTPUT -j $_chain''');
+    return rules?.ok == true
+        ? null
+        : 'iptables failed: ${rules?.text ?? 'adb unavailable'}';
+  }
+
+  @override
+  Future<String?> stopRedirect() async {
+    String undo(String table) => '''
+while $table -D OUTPUT -j $_chain 2>/dev/null; do :; done;
+$table -F $_chain 2>/dev/null; $table -X $_chain 2>/dev/null;''';
+    final result = await _shell('''
+${undo('iptables -t nat')} ${undo('iptables')} ${undo('ip6tables')}
+if iptables -t nat -S | grep -q $_chain; then echo left; else echo clean; fi''');
+    final port = _relayPort;
+    _relayPort = null;
+    if (port != null) {
+      await _run(_adb(['reverse', '--remove', 'tcp:$port']));
+    }
+    return result?.ok == true && result!.out == 'clean'
+        ? null
+        : 'could not remove the redirect: ${result?.text ?? 'adb unavailable'}';
+  }
+
+  /// Runs [command] in the mount namespace of init and of each zygote, which
+  /// every app starts from, for each folder Android keeps its CAs in.
+  static String _eachStore(String command) => '''
+for p in 1 \$(pidof zygote64) \$(pidof zygote); do
+for d in /system/etc/security/cacerts /apex/com.android.conscrypt/cacerts; do
+if [ -d \$d ]; then $command; fi; done; done''';
+
+  @override
+  Future<String?> trustCa(String pemPath, String name) async {
+    final push = await _run(_adb(['push', pemPath, '$_caDir.pem']));
+    if (push?.ok != true) return 'adb push failed: ${push?.text}';
+    // The real store is not written: a copy with one more CA covers it, in
+    // memory, until untrustCa or a restart.
+    final result = await _shell('''
+store=/system/etc/security/cacerts;
+if [ -d /apex/com.android.conscrypt/cacerts ]; then store=/apex/com.android.conscrypt/cacerts; fi;
+mkdir -p $_caDir && mount -t tmpfs tmpfs $_caDir
+&& cp \$store/* $_caDir/ && mv $_caDir.pem $_caDir/$name
+&& chmod 755 $_caDir && chmod 644 $_caDir/*
+&& chcon -R u:object_r:system_security_cacerts_file:s0 $_caDir || exit 1;
+${_eachStore('nsenter --mount=/proc/\$p/ns/mnt -- mount --bind $_caDir \$d || exit 1')}''');
+    return result?.ok == true
+        ? null
+        : 'could not add the test CA: ${result?.text ?? 'adb unavailable'}';
+  }
+
+  @override
+  Future<String?> untrustCa() async {
+    const mounted = 'grep -q "^tmpfs \$d " /proc/\$p/mounts';
+    final result = await _shell('''
+${_eachStore('while $mounted; do nsenter --mount=/proc/\$p/ns/mnt -- umount \$d || exit 1; done')};
+while grep -q " $_caDir " /proc/mounts; do umount $_caDir || exit 1; done;
+rm -rf $_caDir $_caDir.pem''');
+    return result?.ok == true
+        ? null
+        : 'could not remove the test CA: ${result?.text ?? 'adb unavailable'}';
+  }
+
+  @override
+  Future<bool> seesCa(int pid, String name) async {
+    final result = await _shell('''
+for d in /system/etc/security/cacerts /apex/com.android.conscrypt/cacerts; do
+if [ -d /proc/$pid/root\$d ] && [ ! -f /proc/$pid/root\$d/$name ]; then exit 1; fi;
+done''');
+    return result?.ok == true;
+  }
+
+  @override
+  Future<String?> clearAppData(String package) async {
+    final result = await _run(_adb(['shell', 'pm', 'clear', package]));
+    return result?.ok == true && result!.out.contains('Success')
+        ? null
+        : 'could not clear the data of $package: ${result?.text}';
+  }
+
+  @override
+  Future<String?> runFlow(String path) async {
+    final maestro = tools.maestro;
+    if (maestro == null) return 'Maestro is not installed';
+    if (!host.fileExists(path)) return 'not found: $path';
+    final result = await _run([maestro, '--device', _serial!, 'test', path],
+        timeout: const Duration(minutes: 5),
+        environment: {if (tools.javaHome case final java?) 'JAVA_HOME': java});
+    if (result?.ok == true) return null;
+    // Its output can repeat what the flow typed, such as a password.
+    return result == null
+        ? 'Maestro did not finish'
+        : 'Maestro stopped with exit code ${result.exitCode}';
   }
 
   // --- repackaging (integrity condition) ----------------------------------

@@ -41,6 +41,10 @@ signatures (no downloaded executable regular expressions):
 
 ## Runtime setup
 
+To test TLS and pinning on Android you usually don't need a scenario:
+[the network test](network-test.md) of `aegis run` does it by itself. Use a scenario
+for iOS, for R10, or for your own test tools.
+
 These tests need a developer-owned scenario that exercises the actual application
 and asserts its outcome. Aegis cannot infer login details or treat simply launching
 the app as proof that a protected operation completed. `init` includes all the
@@ -149,7 +153,7 @@ have separate deadlines. Do not spawn detached persistent services from scenario
 
 R09 retains accepted interception findings, including when a subsequent scenario
 assertion fails. No captured request is **inconclusive**, because routing, RASP,
-caching or an unexercised code path can cause silence, so R09 never passes. It
+caching or an unexercised code path can cause silence, so a scenario never passes R09. It
 ends in one of these states:
 
 | State | When |

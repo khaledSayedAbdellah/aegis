@@ -1,4 +1,4 @@
-# AEG-R09: سيناريو TLS وpinning أثناء التشغيل
+# AEG-R09: التطبيق بيقبل شهادة TLS متبدلة
 
 [English](../AEG-R09.md)
 
@@ -8,11 +8,11 @@
 
 ## ليه دي مشكلة
 
-راقب الاتصالات مع استبدال الشهادة باستخدام سيناريو اختبار محدد.
+aegis بيشغّل التطبيق بعد ما يبدّل شهادة السيرفر بشهادة تانية. لو التطبيق لسه بيبعت طلباته، يبقى أي مهاجم على الشبكة يقدر يقراها ويعدّلها.
 
 ## aegis بيلاقيها إزاي
 
-مع `aegis run --runtime-scenario` بس: aegis بيشغّل السيناريو اللي كاتبه في `aegis.yaml` من ورا proxy بيعترض الترافيك، ويبلّغ عن الـ hosts اللي قدر يقرا الترافيك بتاعها. التفاصيل في [the runtime scenario](../../runtime-security.md).
+على Android، `aegis run --mode apk` أو `aab` بيفتح التطبيق على الـ emulator اللي عليه root، ويبدّل شهادة كل سيرفر بيكلّمه. الـ pinning بيتفحص للسيرفرات اللي في `network_test: pinned_hosts`. التفاصيل في [the network test](../../network-test.md). على iOS، مع `aegis run --runtime-scenario` بس: [the runtime scenario](../../runtime-security.md).
 
 ## تصلحها إزاي
 

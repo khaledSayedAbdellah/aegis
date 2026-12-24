@@ -1356,13 +1356,17 @@ const notes = <String, RuleNote>{
   'AEG-R07': RuleNote(_raspIos),
   'AEG-R08': RuleNote(_raspIos),
   'AEG-R09': RuleNote(Bilingual(
-      'Only with `aegis run --runtime-scenario`: aegis runs the scenario you '
-          'describe in `aegis.yaml` behind an interception proxy and reports '
-          'the hosts whose traffic it could read. See '
+      'On Android, `aegis run --mode apk` or `aab` opens the app on the rooted '
+          'emulator and swaps the certificate of each server it calls. '
+          'Pinning is tested for the hosts in `network_test: pinned_hosts`. '
+          'See [the network test](../network-test.md). On iOS, only with '
+          '`aegis run --runtime-scenario`: see '
           '[the runtime scenario](../runtime-security.md).',
-      'مع `aegis run --runtime-scenario` بس: aegis بيشغّل السيناريو اللي '
-          'كاتبه في `aegis.yaml` من ورا proxy بيعترض الترافيك، ويبلّغ عن الـ '
-          'hosts اللي قدر يقرا الترافيك بتاعها. التفاصيل في '
+      'على Android، `aegis run --mode apk` أو `aab` بيفتح التطبيق على '
+          'الـ emulator اللي عليه root، ويبدّل شهادة كل سيرفر بيكلّمه. '
+          'الـ pinning بيتفحص للسيرفرات اللي في `network_test: pinned_hosts`. '
+          'التفاصيل في [the network test](../../network-test.md). على iOS، '
+          'مع `aegis run --runtime-scenario` بس: '
           '[the runtime scenario](../../runtime-security.md).')),
   'AEG-R10': RuleNote(Bilingual(
       'Only with `aegis run --runtime-scenario`: the scenario types test '

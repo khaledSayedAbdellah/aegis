@@ -1828,6 +1828,40 @@ class L10n {
   String nativeStaticKey({required Object? name}) => isArabic
       ? Ar.nativeStaticKey(name: name)
       : En.nativeStaticKey(name: name);
+  String networkAcceptedTrusted({required Object? host}) => isArabic
+      ? Ar.networkAcceptedTrusted(host: host)
+      : En.networkAcceptedTrusted(host: host);
+  String networkAcceptedUntrusted({required Object? host}) => isArabic
+      ? Ar.networkAcceptedUntrusted(host: host)
+      : En.networkAcceptedUntrusted(host: host);
+  String get networkAppClosed =>
+      isArabic ? Ar.networkAppClosed : En.networkAppClosed;
+  String get networkCheckTitle =>
+      isArabic ? Ar.networkCheckTitle : En.networkCheckTitle;
+  String networkFlowFailed({required Object? error}) => isArabic
+      ? Ar.networkFlowFailed(error: error)
+      : En.networkFlowFailed(error: error);
+  String get networkNoTraffic =>
+      isArabic ? Ar.networkNoTraffic : En.networkNoTraffic;
+  String networkNotReached({required Object? reason}) => isArabic
+      ? Ar.networkNotReached(reason: reason)
+      : En.networkNotReached(reason: reason);
+  String networkPinsUndecided({required Object? hosts}) => isArabic
+      ? Ar.networkPinsUndecided(hosts: hosts)
+      : En.networkPinsUndecided(hosts: hosts);
+  String networkPinsUnset({required Object? hosts}) => isArabic
+      ? Ar.networkPinsUnset(hosts: hosts)
+      : En.networkPinsUnset(hosts: hosts);
+  String networkRefusedPins({required Object? hosts}) => isArabic
+      ? Ar.networkRefusedPins(hosts: hosts)
+      : En.networkRefusedPins(hosts: hosts);
+  String networkRefusedUntrusted({required Object? hosts}) => isArabic
+      ? Ar.networkRefusedUntrusted(hosts: hosts)
+      : En.networkRefusedUntrusted(hosts: hosts);
+  String networkSetupFailed({required Object? error}) => isArabic
+      ? Ar.networkSetupFailed(error: error)
+      : En.networkSetupFailed(error: error);
+  String get networkUnnamed => isArabic ? Ar.networkUnnamed : En.networkUnnamed;
   String notificationLeak({required Object? places}) => isArabic
       ? Ar.notificationLeak(places: places)
       : En.notificationLeak(places: places);
@@ -3668,12 +3702,11 @@ abstract final class En {
       operation.toString() +
       ".";
   static const extR09Description =
-      "Observe traffic under certificate substitution using a configured test scenario.";
+      "aegis runs the app with its server's certificate swapped for another. An app that still sends its requests lets an attacker on the network read and change them.";
   static const extR09Fix =
       "Reject untrusted certificates and enforce pins on the configured endpoints.";
-  static const extR09Pass =
-      "No flagged condition in the inspected scope: Runtime TLS and pinning scenario";
-  static const extR09Title = "Runtime TLS and pinning scenario";
+  static const extR09Pass = "The app refused the swapped TLS certificates";
+  static const extR09Title = "The app accepts a swapped TLS certificate";
   static const extR10Description =
       "Search runtime logs, clipboard and collected app storage for configured synthetic markers.";
   static const extR10Fix =
@@ -4390,6 +4423,43 @@ abstract final class En {
       "The key `" +
       name.toString() +
       "` used for encryption is a string written in the code.";
+  static String networkAcceptedTrusted({required Object? host}) =>
+      "" +
+      host.toString() +
+      " is in pinned_hosts, but it accepted another certificate that the device trusts, and the app sent its request.";
+  static String networkAcceptedUntrusted({required Object? host}) =>
+      "" +
+      host.toString() +
+      " accepted a certificate that no device trusts, and the app sent its request.";
+  static const networkAppClosed =
+      "The app closed on the rooted emulator, so its network connections could not be tested.";
+  static const networkCheckTitle = "Swapped TLS certificate";
+  static String networkFlowFailed({required Object? error}) =>
+      "The flow in network_test did not finish (" +
+      error.toString() +
+      "), so the hosts after it were not tested.";
+  static const networkNoTraffic =
+      "The app opened no HTTPS connection (port 443). If it does after some steps, set network_test: flow in aegis.yaml.";
+  static String networkNotReached({required Object? reason}) =>
+      "The probe did not get to the network test: " + reason.toString() + "";
+  static String networkPinsUndecided({required Object? hosts}) =>
+      "No answer for these pinned hosts: " +
+      hosts.toString() +
+      ". The app did not reach them in the test, or it closed.";
+  static String networkPinsUnset({required Object? hosts}) =>
+      "Pinning was not tested. Add your own hosts to network_test: pinned_hosts in aegis.yaml. The app reached: " +
+      hosts.toString() +
+      ".";
+  static String networkRefusedPins({required Object? hosts}) =>
+      "Refused a swapped certificate that the device trusts: " +
+      hosts.toString() +
+      ".";
+  static String networkRefusedUntrusted({required Object? hosts}) =>
+      "Refused a certificate that no device trusts: " + hosts.toString() + ".";
+  static String networkSetupFailed({required Object? error}) =>
+      "The network test could not run: " + error.toString() + "";
+  static const networkUnnamed =
+      "The app opened only connections without a server name, which can't be tested.";
   static String notificationLeak({required Object? places}) =>
       "Notifications that may show sensitive data, to review: " +
       places.toString() +
@@ -6036,12 +6106,11 @@ abstract final class Ar {
       operation.toString() +
       ".";
   static const extR09Description =
-      "راقب الاتصالات مع استبدال الشهادة باستخدام سيناريو اختبار محدد.";
+      "aegis بيشغّل التطبيق بعد ما يبدّل شهادة السيرفر بشهادة تانية. لو التطبيق لسه بيبعت طلباته، يبقى أي مهاجم على الشبكة يقدر يقراها ويعدّلها.";
   static const extR09Fix =
       "ارفض الشهادات غير الموثوقة وطبق pinning على النطاقات المحددة.";
-  static const extR09Pass =
-      "لم تظهر الحالة المستهدفة ضمن نطاق الفحص: سيناريو TLS وpinning أثناء التشغيل";
-  static const extR09Title = "سيناريو TLS وpinning أثناء التشغيل";
+  static const extR09Pass = "التطبيق رفض شهادات TLS المتبدلة";
+  static const extR09Title = "التطبيق بيقبل شهادة TLS متبدلة";
   static const extR10Description =
       "ابحث في سجلات التشغيل والحافظة وتخزين التطبيق المجمع عن علامات تجريبية محددة.";
   static const extR10Fix =
@@ -6750,6 +6819,41 @@ abstract final class Ar {
       "الـkey `" +
       name.toString() +
       "` اللي بيتستخدم في التشفير string مكتوب في الكود.";
+  static String networkAcceptedTrusted({required Object? host}) =>
+      "" +
+      host.toString() +
+      " موجود في pinned_hosts، لكنه قبل شهادة تانية الجهاز بيثق فيها، والتطبيق بعت الطلب.";
+  static String networkAcceptedUntrusted({required Object? host}) =>
+      "" +
+      host.toString() +
+      " قبل شهادة مفيش جهاز بيثق فيها، والتطبيق بعت الطلب.";
+  static const networkAppClosed =
+      "التطبيق قفل على الـ emulator اللي عليه root، فما قدرناش نفحص اتصالاته.";
+  static const networkCheckTitle = "شهادة TLS متبدلة";
+  static String networkFlowFailed({required Object? error}) =>
+      "الـ flow اللي في network_test ما كملش (" +
+      error.toString() +
+      ")، فالسيرفرات اللي بعده ما اتفحصتش.";
+  static const networkNoTraffic =
+      "التطبيق ما فتحش أي اتصال HTTPS (بورت 443). لو بيتصل بعد خطوات معينة، حدد network_test: flow في aegis.yaml.";
+  static String networkNotReached({required Object? reason}) =>
+      "الـ probe ما وصلش لاختبار الشبكة: " + reason.toString() + "";
+  static String networkPinsUndecided({required Object? hosts}) =>
+      "مفيش نتيجة للسيرفرات دي من pinned_hosts: " +
+      hosts.toString() +
+      ". التطبيق ما وصلهاش أثناء الفحص، أو قفل.";
+  static String networkPinsUnset({required Object? hosts}) =>
+      "الـ pinning ما اتفحصش. ضيف سيرفراتك في network_test: pinned_hosts في aegis.yaml. التطبيق كلّم: " +
+      hosts.toString() +
+      ".";
+  static String networkRefusedPins({required Object? hosts}) =>
+      "رفض شهادة متبدلة الجهاز بيثق فيها: " + hosts.toString() + ".";
+  static String networkRefusedUntrusted({required Object? hosts}) =>
+      "رفض شهادة مفيش جهاز بيثق فيها: " + hosts.toString() + ".";
+  static String networkSetupFailed({required Object? error}) =>
+      "اختبار الشبكة ما اشتغلش: " + error.toString() + "";
+  static const networkUnnamed =
+      "التطبيق فتح اتصالات من غير اسم سيرفر بس، ودي ما ينفعش تتفحص.";
   static String notificationLeak({required Object? places}) =>
       "إشعارات ممكن تعرض بيانات حساسة، محتاجة مراجعة: " +
       places.toString() +

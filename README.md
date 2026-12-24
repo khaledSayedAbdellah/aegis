@@ -237,8 +237,10 @@ With an APK, `aegis run` runs the resilience probe and includes its observations
 | AEG-R06 | iOS: the app keeps running with Frida attached | RESILIENCE-4 |
 | AEG-R07 | iOS: the app keeps running with a debugger attached | RESILIENCE-4 |
 | AEG-R08 | iOS: the app keeps running after being re-signed with another identity | RESILIENCE-2 |
-| AEG-R09 | Runtime scenario: traffic accepted through an interception proxy (TLS and pinning), with `--runtime-scenario` | NETWORK-1, NETWORK-2 |
+| AEG-R09 | Android: the server's TLS certificate swapped for another ([network test](doc/network-test.md)). iOS: with `--runtime-scenario` | NETWORK-1, NETWORK-2 |
 | AEG-R10 | Runtime scenario: test secrets found in logs, files or storage after the scenario, with `--runtime-scenario` | STORAGE-2 |
+
+The network test (`AEG-R09`) runs by itself and counts under every profile. To test certificate pinning too, name your own hosts in `aegis.yaml`: `network_test: {pinned_hosts: [api.example.com]}`. An app that calls them only after a login or other steps also needs a `flow`. See [the network test](doc/network-test.md).
 
 The probe works with the APK as supplied. When the condition is verified and the same app process stays alive, the report records `notBlocked` with process scope. This is a finding under MAS-R and describes continued execution during the probe window. If Android records a fresh self-exit for the tested process after the condition, the probe records `blocked` with process scope. Optional app events extend the evidence to a particular operation. An unexplained process exit, conflicting events or a condition that could not be applied is inconclusive.
 
@@ -301,7 +303,7 @@ Run `aegis --help`, or `aegis <command> --help`, for every option. Options go af
 | `aegis run -f console,html,pdf,md,json,sarif` | Choose the report formats (`run` defaults to `console,html,pdf`). |
 | `aegis fix AEG-A02` | Fixes one rule's findings, after showing the change and asking (see [Automatic fixes](#automatic-fixes)). |
 | `aegis fix --all` | The same for every finding that has an automatic fix. |
-| `aegis probe` | Only the resilience probe, on `apk:`/`aab:` or a path you pass (`--only root,hooking`, `--project`, `--profile`). |
+| `aegis probe` | Only the resilience probe, on `apk:`/`aab:` or a path you pass (`--only root,hooking,network`, `--project`, `--profile`). |
 | `aegis [path] [options]` | Full control for CI: console only unless `-f`, never runs the probe. |
 | `aegis --apk app-release.apk` | CI: also audit a built APK or AAB. |
 | `aegis --update-baseline` | Accept today's findings; later runs fail only on new ones. |
@@ -613,6 +615,9 @@ apk: build/app/outputs/flutter-apk/app-release.apk          # for aegis run --mo
 aab: build/app/outputs/bundle/release/app-release.aab       # for aegis run --mode aab
 # probe_apk: dist/app-release.apks                        # signed .apk, .apks, or APK directory for an AAB
 # probe_cert_sha256: "<app signing certificate SHA-256>"
+# network_test:                                          # see doc/network-test.md
+#   pinned_hosts: [api.example.com]                      # your hosts that use certificate pinning
+#   flow: test/login_flow.yaml                           # Maestro flow, if they need steps first
 keep_emulators: false  # true keeps the probe's emulators running for the next run
 client_report: false   # true also writes a report for a client or a reviewer, see "Client report"
 custom_rules:          # your own checks, see "Custom rules"
@@ -1007,7 +1012,8 @@ storage patterns, iOS entitlement/ATS checks, ELF hardening and tracker inventor
 Reference-only evidence is separate from findings and scoring. `init` includes
 `tracker_signatures` and opt-in `runtime_security` configuration.
 
-Network interception and runtime leakage tests need an application-specific
+On Android the [network test](doc/network-test.md) needs no scenario. Network
+interception on iOS and runtime leakage tests need an application-specific
 scenario, and run only when `aegis run --runtime-scenario` is passed: enabling
 `runtime_security` in `aegis.yaml` alone never executes the project's command.
 Missing setup/traffic/channels remains incomplete, never an assumed

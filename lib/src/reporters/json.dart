@@ -315,5 +315,21 @@ Map<String, Object?> _probeJson(ProbeOutcome o) {
           if (x.noteAr != null) 'noteAr': x.noteAr,
         }
     ],
+    if (r.network case final n?)
+      'network': {
+        'rule': 'AEG-R09',
+        'hosts': n.contacted,
+        'pinnedHosts': n.pinnedHosts,
+        'untrustedCertificate': {
+          for (final e in n.untrusted.entries) e.key: e.value.name
+        },
+        'trustedCertificate': {
+          for (final e in n.trusted.entries) e.key: e.value.name
+        },
+        if (n.problem case final problem?) ...{
+          'problem': problem.en,
+          'problemAr': problem.ar,
+        },
+      },
   };
 }

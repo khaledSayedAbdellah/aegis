@@ -3630,11 +3630,11 @@
   "@extT01Pass": {
     "description": "Extended security analysis: extT01Pass"
   },
-  "extR09Title": "Runtime TLS and pinning scenario",
+  "extR09Title": "The app accepts a swapped TLS certificate",
   "@extR09Title": {
     "description": "Extended security analysis: extR09Title"
   },
-  "extR09Description": "Observe traffic under certificate substitution using a configured test scenario.",
+  "extR09Description": "aegis runs the app with its server's certificate swapped for another. An app that still sends its requests lets an attacker on the network read and change them.",
   "@extR09Description": {
     "description": "Extended security analysis: extR09Description"
   },
@@ -3642,7 +3642,7 @@
   "@extR09Fix": {
     "description": "Extended security analysis: extR09Fix"
   },
-  "extR09Pass": "No flagged condition in the inspected scope: Runtime TLS and pinning scenario",
+  "extR09Pass": "The app refused the swapped TLS certificates",
   "@extR09Pass": {
     "description": "Extended security analysis: extR09Pass"
   },
@@ -5415,5 +5415,102 @@
   "ruleDocLink": "More about this rule, with an example",
   "@ruleDocLink": {
     "description": "reporters: link to the rule page in doc/rules."
+  },
+  "networkSetupFailed": "The network test could not run: {error}",
+  "@networkSetupFailed": {
+    "description": "Network test: networkSetupFailed",
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkFlowFailed": "The flow in network_test did not finish ({error}), so the hosts after it were not tested.",
+  "@networkFlowFailed": {
+    "description": "Network test: networkFlowFailed",
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkAppClosed": "The app closed on the rooted emulator, so its network connections could not be tested.",
+  "@networkAppClosed": {
+    "description": "Network test: networkAppClosed"
+  },
+  "networkUnnamed": "The app opened only connections without a server name, which can't be tested.",
+  "@networkUnnamed": {
+    "description": "Network test: networkUnnamed"
+  },
+  "networkNoTraffic": "The app opened no HTTPS connection (port 443). If it does after some steps, set network_test: flow in aegis.yaml.",
+  "@networkNoTraffic": {
+    "description": "Network test: networkNoTraffic"
+  },
+  "networkAcceptedUntrusted": "{host} accepted a certificate that no device trusts, and the app sent its request.",
+  "@networkAcceptedUntrusted": {
+    "description": "Network test: networkAcceptedUntrusted",
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkAcceptedTrusted": "{host} is in pinned_hosts, but it accepted another certificate that the device trusts, and the app sent its request.",
+  "@networkAcceptedTrusted": {
+    "description": "Network test: networkAcceptedTrusted",
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkPinsUndecided": "No answer for these pinned hosts: {hosts}. The app did not reach them in the test, or it closed.",
+  "@networkPinsUndecided": {
+    "description": "Network test: networkPinsUndecided",
+    "placeholders": {
+      "hosts": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkPinsUnset": "Pinning was not tested. Add your own hosts to network_test: pinned_hosts in aegis.yaml. The app reached: {hosts}.",
+  "@networkPinsUnset": {
+    "description": "Network test: networkPinsUnset",
+    "placeholders": {
+      "hosts": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkRefusedPins": "Refused a swapped certificate that the device trusts: {hosts}.",
+  "@networkRefusedPins": {
+    "description": "Network test: networkRefusedPins",
+    "placeholders": {
+      "hosts": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkRefusedUntrusted": "Refused a certificate that no device trusts: {hosts}.",
+  "@networkRefusedUntrusted": {
+    "description": "Network test: networkRefusedUntrusted",
+    "placeholders": {
+      "hosts": {
+        "type": "Object"
+      }
+    }
+  },
+  "networkCheckTitle": "Swapped TLS certificate",
+  "@networkCheckTitle": {
+    "description": "Network test: networkCheckTitle"
+  },
+  "networkNotReached": "The probe did not get to the network test: {reason}",
+  "@networkNotReached": {
+    "description": "Network test: networkNotReached",
+    "placeholders": {
+      "reason": {
+        "type": "Object"
+      }
+    }
   }
 }

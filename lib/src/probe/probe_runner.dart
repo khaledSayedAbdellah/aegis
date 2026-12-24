@@ -9,6 +9,7 @@ library;
 
 import 'device.dart';
 import '../l10n/messages.g.dart';
+import '../model.dart' show Bilingual;
 import 'observation.dart';
 import 'probe_model.dart';
 
@@ -16,12 +17,18 @@ class ProbeRunner {
   ProbeRunner(
     this.dev, {
     this.rootDevice,
+    this.networkTest,
     this.wait = const Duration(seconds: 8),
     Future<void> Function(Duration)? sleep,
   }) : _sleep = sleep ?? Future<void>.delayed;
 
   final ProbeDevice dev;
   final ProbeDevice? rootDevice;
+
+  /// Runs the network test on the rooted emulator, with the app installed and
+  /// adb as root. Null when it is not part of this run.
+  final Future<NetworkTestResult> Function(ProbeDevice rooted, String package)?
+      networkTest;
 
   /// How long to let the app settle before reading its state.
   final Duration wait;
@@ -262,6 +269,7 @@ class ProbeRunner {
           }
         }
       });
+      final network = await _network(package, rootApks, workDir, only, emit);
       await check('repackage', (check) async {
         if (!controlRestored) {
           return ProbeResult(check, ProbeStatus.inconclusive,
@@ -276,12 +284,51 @@ class ProbeRunner {
           baselineAlive: true,
           results: results,
           platformObservations: platformObservations,
-          platformObserverAttempts: observerAttempts);
+          platformObserverAttempts: observerAttempts,
+          network: network);
     } catch (e) {
       return allInconclusive(En.androidSetupFailed(error: e),
           noteAr: Ar.androidSetupFailed(error: e), emulatorError: '$e');
     } finally {
       if (installedOnControl) await dev.uninstall(package);
+    }
+  }
+
+  Future<NetworkTestResult?> _network(String package, List<String> apks,
+      String workDir, Set<String>? only, void Function(String) emit) async {
+    final rooted = rootDevice, test = networkTest;
+    if (rooted == null ||
+        test == null ||
+        only != null && !only.contains('network')) {
+      return null;
+    }
+    NetworkTestResult failed(Object error) => NetworkTestResult(
+        problem: Bilingual(En.networkSetupFailed(error: error),
+            Ar.networkSetupFailed(error: error)));
+    emit('check: Network (TLS and pinning)…');
+    var installed = false;
+    try {
+      final boot = await rooted.bootEmulator(
+          log: emit, logPath: '$workDir/root-emulator.log');
+      if (boot != null) return failed(boot);
+      await rooted.uninstall(package);
+      final install = await _install(rooted, apks);
+      if (install != null) return failed(install);
+      installed = true;
+      final root = await rooted.setAdbRoot(true);
+      if (root != null) return failed(root);
+      return await test(rooted, package);
+    } catch (e) {
+      return failed(e);
+    } finally {
+      try {
+        if (installed) {
+          await rooted.setAdbRoot(false);
+          await rooted.uninstall(package);
+        }
+      } catch (e) {
+        emit('network: $e');
+      }
     }
   }
 

@@ -2,7 +2,8 @@
 /// interface so the logic can be tested with a fake machine
 /// (`test/support/fake_host.dart`).
 ///
-/// This is the only file in `lib/src/probe/` that imports `dart:io`.
+/// This is the only file in `lib/src/probe/` that imports `dart:io`; the
+/// network test's relay is in `lib/src/services/tls_relay.dart`.
 library;
 
 import 'dart:async';

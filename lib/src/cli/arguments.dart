@@ -246,6 +246,13 @@ ArgParser probeParser() => _iosOptions(ArgParser()
   ..addOption('root-avd',
       help: 'Dedicated rooted Aegis AVD for the root comparison.')
   ..addMultiOption('only',
-      allowed: ['root', 'jailbreak', 'debugger', 'hooking', 'repackage'],
+      allowed: [
+        'root',
+        'jailbreak',
+        'debugger',
+        'hooking',
+        'repackage',
+        'network'
+      ],
       help: 'Run only these checks.')
   ..addFlag('help', abbr: 'h', negatable: false, help: 'Show this help.'));

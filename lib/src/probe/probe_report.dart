@@ -48,6 +48,45 @@ String probeCheckTitle(ProbeCheck c, String lang) {
   };
 }
 
+String _hosts(List<String> hosts) => hosts.length <= 12
+    ? hosts.join(', ')
+    : '${hosts.take(12).join(', ')}, +${hosts.length - 12}';
+
+/// The network test as one line of the probe's table.
+ProbeStatus networkStatus(NetworkTestResult n) => n.accepted
+    ? ProbeStatus.notBlocked
+    : n.passed
+        ? ProbeStatus.blocked
+        : ProbeStatus.inconclusive;
+
+/// What the app did with the swapped certificates, in [lang].
+String networkEvidence(NetworkTestResult n, String lang) {
+  final l = L10n(lang);
+  List<String> refused(Map<String, HostOutcome> m) => [
+        for (final e in m.entries)
+          if (e.value == HostOutcome.refused) e.key
+      ];
+  final pins = refused(n.trusted), untrusted = refused(n.untrusted);
+  return [
+    for (final h in n.acceptedUntrusted) l.networkAcceptedUntrusted(host: h),
+    for (final h in n.acceptedTrusted) l.networkAcceptedTrusted(host: h),
+    if (pins.isNotEmpty) l.networkRefusedPins(hosts: _hosts(pins)),
+    if (untrusted.isNotEmpty)
+      l.networkRefusedUntrusted(hosts: _hosts(untrusted)),
+  ].join(' ');
+}
+
+/// What the network test could not decide, or null.
+String? networkNote(NetworkTestResult n, String lang) {
+  final l = L10n(lang);
+  if (n.problem case final problem?) return problem.of(lang);
+  if (n.pinnedHosts.isEmpty) {
+    return l.networkPinsUnset(hosts: _hosts(n.contacted));
+  }
+  final open = n.undecidedPins;
+  return open.isEmpty ? null : l.networkPinsUndecided(hosts: _hosts(open));
+}
+
 String probeResultMark(ProbeResult r) => probeMark(r.observedStatus);
 
 String probeResultTitle(ProbeResult r, String lang) => r.partialStatus == null
@@ -153,6 +192,14 @@ String renderProbe(ProbeReport r,
     if (probeNote(x, lang) != null) b.writeln('       ${probeNote(x, lang)}');
   }
 
+  if (r.network case final network?) {
+    b.writeln('  ${probeMark(networkStatus(network)).trim()} '
+        '${L10n(lang).networkCheckTitle}  ${networkEvidence(network, lang)}');
+    if (networkNote(network, lang) case final note?) {
+      b.writeln('       $note');
+    }
+  }
+
   b.writeln('');
   final reacted =
       r.scored.where((x) => x.observedStatus == ProbeStatus.blocked).length;
@@ -188,10 +235,17 @@ String renderProbe(ProbeReport r,
 }
 
 /// Exit code 2 when an applicable check is incomplete, 1 when a resilience profile
-/// has a real gap, else 0.
+/// has a real gap or the app accepted a swapped certificate, else 0.
 int probeExitCode(ProbeReport r, {required bool resilienceProfile}) {
   if (r.emulatorError != null) return 2;
   if (!r.baselineAlive) return 2;
+  final network = r.network;
+  if (network != null && network.accepted) return 1;
+  if (network != null && network.pinnedHosts.isNotEmpty && !network.passed) {
+    return 2;
+  }
+  // `--only network` has no other check to judge.
+  if (network != null && r.scored.isEmpty) return 0;
   if (r.scored
           .any((x) => x.applicable && x.status == ProbeStatus.inconclusive) ||
       r.scored.every((x) => !x.applicable)) {

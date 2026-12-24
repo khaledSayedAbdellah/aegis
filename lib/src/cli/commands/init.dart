@@ -147,6 +147,12 @@ custom_rules: []
 #    message: "Plain HTTP URL: {match}"
 #    fix: Use https.
 
+# The Android probe opens the app behind a swapped TLS certificate (AEG-R09).
+# It runs on its own; these two tell it more. See doc/network-test.md.
+network_test:
+  pinned_hosts: []  # Your own hosts that use certificate pinning. Example: [api.example.com]
+  flow: <path-to-file>  # Optional Maestro flow, when the app calls them only after some steps.
+
 # Opt-in application-specific network/storage scenario. No host security changes.
 # See doc/runtime-security.md. command is an argument list, never a shell string.
 # It runs only when enabled here AND `aegis run --runtime-scenario` is passed.
