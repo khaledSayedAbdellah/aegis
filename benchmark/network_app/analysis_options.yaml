@@ -1,0 +1,7 @@
+# Not the repository's options, which need package:lints.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+  language:
+    strict-casts: false

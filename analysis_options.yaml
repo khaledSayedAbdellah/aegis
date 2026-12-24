@@ -3,4 +3,5 @@ include: package:lints/recommended.yaml
 analyzer:
   exclude:
     - example/vulnerable_app/**
+    - benchmark/network_app/**
     - build/**

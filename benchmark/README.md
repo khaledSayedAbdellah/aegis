@@ -27,3 +27,27 @@ dart run benchmark/run.dart --update        # save results.json
 
 The run exits with code 1 when an expected rule is missed or a regression
 shows up.
+
+## The network test
+
+`run.dart` never opens an app, so the network test (`AEG-R09`) has its own
+benchmark, on a real emulator:
+
+```bash
+dart run benchmark/network.dart
+```
+
+It needs Flutter, internet access and `aegis setup --android`, and takes about
+three minutes. Run it before a release that changes the probe. It is not in the
+weekly workflow, which has no emulator.
+
+- `network_app` is a small Flutter app that calls nine public hosts, each with
+  a different TLS setup: no pinning, code that only looks like pinning, and
+  the common ways to pin in Dart, Kotlin and OkHttp.
+- `network.dart` lists what aegis must say about each host, and fails when a
+  result differs. It first checks that every call works with nothing changed,
+  since a wrong pin refuses a swapped certificate too.
+- `network_app/assets/pins.json` holds the pins, and the app reads them from
+  there. The hosts renew their certificates every few weeks, so each run first
+  updates that file and builds the app again. To update only the file:
+  `dart run benchmark/network_pins.dart`. When a run changed it, commit it.

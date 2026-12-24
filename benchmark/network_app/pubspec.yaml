@@ -1,0 +1,16 @@
+name: network_app
+description: The app of benchmark/network.dart. Each host is called with a different kind of TLS setup.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http_certificate_pinning: 3.0.2
+
+flutter:
+  assets:
+    - assets/pins.json
