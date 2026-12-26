@@ -6,9 +6,9 @@ later and aegis 2.1.0 or later.
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/v2.2.1/ci/gitlab/aegis.yml
+  - remote: https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/v2.3.0/ci/gitlab/aegis.yml
     inputs:
-      version: 2.2.1   # from pub.dev; keep it equal to the tag above
+      version: 2.3.0   # from pub.dev; keep it equal to the tag above
       fail-on: high
 ```
 
@@ -37,7 +37,7 @@ repository. Code Quality needs one, so it is shown on `pubspec.yaml` (or
 | Input | Default | |
 |---|---|---|
 | `project-dir` | `.` | Folder of the app, with `aegis.yaml` and `aegis-baseline.json`. |
-| `version` | latest | From pub.dev, e.g. `2.2.1`. Pin it so a new release can't change your pipeline. |
+| `version` | latest | From pub.dev, e.g. `2.3.0`. Pin it so a new release can't change your pipeline. |
 | `profile` | from `aegis.yaml` | `l1`, `l2`, `l1+r`, `l2+r` or a preset. |
 | `apk`, `ipa` | | Release APK, AAB or IPA to audit as well. |
 | `lang` | `en` | `en` or `ar`, for the HTML and Markdown reports. |
@@ -59,9 +59,9 @@ downloads the artifacts of earlier stages.
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/v2.2.1/ci/gitlab/aegis.yml
+  - remote: https://raw.githubusercontent.com/khaledSayedAbdellah/aegis/v2.3.0/ci/gitlab/aegis.yml
     inputs:
-      version: 2.2.1
+      version: 2.3.0
       job-name: aegis-apk
       output-dir: aegis-apk-report
       stage: deploy

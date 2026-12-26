@@ -1,4 +1,6 @@
-## Unreleased
+## 2.3.0
+
+aegis tests by itself whether the app refuses a swapped TLS certificate, on Android and the iOS Simulator, and `aegis.yaml` can choose what `aegis run` audits.
 
 * `aegis run` tests the app's network connections by itself (`AEG-R09`): with `--mode apk` or `aab` on the rooted emulator, and with `--mode ipa` on the iOS Simulator. aegis swaps the TLS certificate of each server the app calls. An app that still sends its request gets a high finding, so its score can go down. To test certificate pinning, name your hosts in the new `network_test: pinned_hosts` setting; an app that calls them only after some steps can add a Maestro `flow`. Nothing new to install. See [the network test](https://github.com/khaledSayedAbdellah/aegis/blob/main/doc/network-test.md).
 * `mode:` and `ios_target:` in `aegis.yaml` choose once what `aegis run` audits and where the tests of an IPA run, so `aegis run` needs no options and asks nothing. `--mode` and `--ios-target` override them. `aegis probe` follows them too.

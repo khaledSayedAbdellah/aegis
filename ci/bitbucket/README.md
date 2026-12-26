@@ -34,7 +34,7 @@ turns the option off.
 
 | Setting | In the file | |
 |---|---|---|
-| `AEGIS_VERSION` | `2.2.1` | From pub.dev. Empty installs the latest. |
+| `AEGIS_VERSION` | `2.3.0` | From pub.dev. Empty installs the latest. |
 | `AEGIS_PROJECT` | `.` | Folder of the app, with `aegis.yaml` and `aegis-baseline.json`. |
 | `AEGIS_PROFILE` | | `l1`, `l2`, `l1+r`, `l2+r` or a preset. |
 | `AEGIS_APK`, `AEGIS_IPA` | | Release APK, AAB or IPA to audit as well. |

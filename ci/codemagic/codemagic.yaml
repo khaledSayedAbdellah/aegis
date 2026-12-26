@@ -16,7 +16,7 @@ definitions:
   # Settings. Codemagic takes no empty values: leave out what you don't need,
   # and aegis.yaml applies.
   aegis_vars: &aegis_vars
-    AEGIS_VERSION: '2.2.1'          # from pub.dev; without it, the latest
+    AEGIS_VERSION: '2.3.0'          # from pub.dev; without it, the latest
     AEGIS_FAIL_ON: high             # critical, high, medium, low, or config for aegis.yaml
     # AEGIS_PROJECT: apps/shop      # folder of the app, if not the repository's root
     # AEGIS_PROFILE: l2             # l1, l2, l1+r, l2+r or a preset (banking...)
