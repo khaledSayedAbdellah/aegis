@@ -154,9 +154,8 @@ void main() {
     });
   });
 
-  /// An app without pinning, on a device that trusts the relay's CA, accepts
-  /// the certificate for each of these names. If it refused, that would look
-  /// like pinning.
+  /// The certificate names each of these as a real one would. If it didn't, an
+  /// app without pinning would refuse it, which looks like pinning.
   Future<void> namesFit(String? keytool) async {
     final dir = Directory.systemTemp.createTempSync('aegis-relay-test-');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -170,10 +169,23 @@ void main() {
     expect(await relay.createCertificates(hosts), isNull);
     relay.begin(hosts.toSet());
     for (final host in hosts) {
+      // Only on Apple systems does Dart accept a "_", also from a real server:
+      // elsewhere it checks names itself, and refuses them.
+      final checks = host == 'api.test' || Platform.isMacOS;
       final app = await SecureSocket.secure(
           await Socket.connect(InternetAddress.loopbackIPv4, relay.port),
           host: host,
-          context: SecurityContext()..setTrustedCertificates(relay.caPath));
+          context: SecurityContext()..setTrustedCertificates(relay.caPath),
+          onBadCertificate: checks ? null : (_) => true);
+      // As they are in the certificate: a type, a length and the name.
+      final der = latin1.decode(app.peerCertificate!.der);
+      for (final name in [
+        [0x82, 8, ...ascii.encode('api.test')],
+        [0x82, 9, ...ascii.encode('*.s3.test')],
+        [0x87, 4, 127, 0, 0, 1],
+      ]) {
+        expect(der, contains(latin1.decode(name)));
+      }
       app.write('GET / HTTP/1.1\r\n\r\n');
       await app.flush();
       await Future<void>.delayed(const Duration(milliseconds: 200));
