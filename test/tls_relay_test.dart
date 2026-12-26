@@ -219,6 +219,46 @@ void main() {
           ? false
           : 'no openssl on this computer');
 
+  test('without the real server, the app still gets a protocol it speaks',
+      () async {
+    final dir = Directory.systemTemp.createTempSync('aegis-relay-test-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final relay = await TlsRelay.start(
+        host: SystemHost(),
+        keytool: null,
+        directory: dir.path,
+        // Such as a server whose certificate is not from a public CA.
+        connectTls: (_, __) => throw const HandshakeException('self-signed'));
+    addTearDown(relay.close);
+    expect(await relay.createCertificates(['api.test']), isNull);
+    for (final (offered, chosen) in [
+      (['h2', 'http/1.1'], 'http/1.1'),
+      (['http/1.1'], 'http/1.1'),
+      // gRPC: it closes the connection without a request when it gets no h2,
+      // which would look like refusing the certificate.
+      (['h2'], 'h2'),
+      (['grpc-exp', 'h2'], 'h2'),
+      (['other'], 'other'),
+      (<String>[], null),
+    ]) {
+      relay.begin({'api.test'});
+      final app = await SecureSocket.secure(
+          await Socket.connect(InternetAddress.loopbackIPv4, relay.port),
+          host: 'api.test',
+          onBadCertificate: (_) => true,
+          supportedProtocols: offered.isEmpty ? null : offered);
+      expect(app.selectedProtocol, chosen, reason: '$offered');
+      app.write('PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n');
+      await app.flush();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      app.destroy();
+      expect(relay.traffic['api.test']!.sent, isTrue, reason: '$offered');
+    }
+  },
+      skip: File('/usr/bin/openssl').existsSync()
+          ? false
+          : 'no openssl on this computer');
+
   group('with certificates', () {
     late Directory dir;
     late TlsRelay relay, real;

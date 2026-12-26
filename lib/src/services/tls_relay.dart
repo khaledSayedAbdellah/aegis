@@ -296,9 +296,13 @@ class TlsRelay implements TrafficRelay {
       return;
     }
     sub.pause();
-    final protocol = server == null
-        ? hello.protocols.where((x) => x == 'http/1.1').firstOrNull
-        : server.selectedProtocol;
+    // An app that speaks only HTTP/2 hangs up when it isn't chosen, which would
+    // look like refusing the certificate.
+    final offered = hello.protocols;
+    final protocol = server != null
+        ? server.selectedProtocol
+        : ['http/1.1', 'h2'].where(offered.contains).firstOrNull ??
+            offered.firstOrNull;
     final SecureSocket secure;
     try {
       secure = _track(await SecureSocket.secureServer(
