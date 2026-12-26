@@ -5473,6 +5473,15 @@
       }
     }
   },
+  "networkHostsUndecided": "No answer for these hosts, so they may accept a swapped certificate: {hosts}. The app did not reach them once certificates were swapped, or it closed.",
+  "@networkHostsUndecided": {
+    "description": "Network test: networkHostsUndecided",
+    "placeholders": {
+      "hosts": {
+        "type": "Object"
+      }
+    }
+  },
   "networkPinsUnset": "Pinning was not tested. Add your own hosts to network_test: pinned_hosts in aegis.yaml. The app reached: {hosts}.",
   "@networkPinsUnset": {
     "description": "Network test: networkPinsUnset",

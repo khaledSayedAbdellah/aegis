@@ -1843,6 +1843,9 @@ class L10n {
   String networkFlowFailed({required Object? error}) => isArabic
       ? Ar.networkFlowFailed(error: error)
       : En.networkFlowFailed(error: error);
+  String networkHostsUndecided({required Object? hosts}) => isArabic
+      ? Ar.networkHostsUndecided(hosts: hosts)
+      : En.networkHostsUndecided(hosts: hosts);
   String get networkNeedsSimulator =>
       isArabic ? Ar.networkNeedsSimulator : En.networkNeedsSimulator;
   String get networkNoTraffic =>
@@ -4446,6 +4449,10 @@ abstract final class En {
       "The flow in network_test did not finish (" +
       error.toString() +
       "), so the hosts after it were not tested.";
+  static String networkHostsUndecided({required Object? hosts}) =>
+      "No answer for these hosts, so they may accept a swapped certificate: " +
+      hosts.toString() +
+      ". The app did not reach them once certificates were swapped, or it closed.";
   static const networkNeedsSimulator =
       "The network test needs the iOS Simulator (--ios-target simulator). For a physical iPhone, use a runtime scenario (--runtime-scenario).";
   static const networkNoTraffic =
@@ -6848,6 +6855,10 @@ abstract final class Ar {
       "الـ flow اللي في network_test ما كملش (" +
       error.toString() +
       ")، فالسيرفرات اللي بعده ما اتفحصتش.";
+  static String networkHostsUndecided({required Object? hosts}) =>
+      "مفيش نتيجة للسيرفرات دي، فممكن تكون بتقبل شهادة متبدلة: " +
+      hosts.toString() +
+      ". التطبيق ما وصلهاش بعد تبديل الشهادات، أو قفل.";
   static const networkNeedsSimulator =
       "اختبار الشبكة محتاج الـ iOS Simulator (--ios-target simulator). على iPhone حقيقي، استخدم runtime scenario (--runtime-scenario).";
   static const networkNoTraffic =

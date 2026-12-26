@@ -10,7 +10,9 @@ The app runs on the rooted `aegis-probe` emulator, or on your `ios_simulator`. I
 2. **A certificate no device trusts**, for every server from step 1. An app that still sends its request has certificate validation turned off.
 3. **A certificate the device does trust**, for your `pinned_hosts` only. An app without pinning accepts it. Refusing it is what pinning is for.
 
-The app starts with cleared data before each step, and the redirect and the test certificate are removed at the end:
+Refusing one server can stop the app before it calls the next, such as a login before the API. So in steps 2 and 3 the servers it did not get to are tested again without the others: first together, then up to five of them one by one. The app is opened once more for each.
+
+The app starts with cleared data each time, and the redirect and the test certificate are removed at the end:
 
 - **Android:** both live in the emulator's memory, so a restart removes them too.
 - **iOS:** the redirect is a small library loaded into the app's process only, so your Mac's own connections are not touched. The certificate is added to that Simulator, never to your Mac's keychain, and only that one is removed again. If a run is killed halfway, the next one removes it; its private key is deleted with each run.
@@ -55,9 +57,9 @@ An app without a login needs no `flow` if it calls its servers when it opens.
 | Result | When |
 |---|---|
 | Failed | A server accepted the untrusted certificate, or a pinned host accepted the trusted one. |
-| Passed | Every host in `pinned_hosts` refused, and no server accepted the untrusted one. |
-| Incomplete | `network_test` is set, but a pinned host was not reached, the flow did not finish, the app closed, or the probe did not run. |
-| For review | `network_test` is not set, so pinning was not tested. The audit still counts as complete. |
+| Passed | Every host in `pinned_hosts` refused, and every other server the app reached refused the untrusted one. |
+| Incomplete | `network_test` is set, but a server has no answer (the report names it), the flow did not finish, the app closed, or the probe did not run. |
+| For review | `network_test` is not set, so pinning was not tested. The report also names the servers without an answer. The audit still counts as complete. |
 
 A refusal counts only while the app is running, and in step 3 only when the app can see the test certificate in the device's trust store. An app that opens the connection and then sends nothing counts as refusing only if it did send that server a request in step 1.
 

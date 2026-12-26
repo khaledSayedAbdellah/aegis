@@ -86,7 +86,9 @@ class RuntimeSecurityRule extends Rule {
             messageAr: build(Ar.networkAcceptedTrusted(host: host), 'ar')),
     ];
     if (net.passed) return RuleCheck(out);
-    final open = net.problem != null || net.undecidedPins.isNotEmpty;
+    final open = net.problem != null ||
+        net.undecidedPins.isNotEmpty ||
+        net.undecidedHosts.isNotEmpty;
     String note(String lang) => [
           networkEvidence(net, lang),
           networkNote(net, lang, simulator: simulator) ?? '',

@@ -113,7 +113,7 @@ class NetworkProbe {
   /// Seconds to watch the app after it opened (and after the flow).
   static const _minWatch = 10, _maxWatch = 25, _quiet = 5, _maxPhase = 15;
 
-  /// Pinned hosts tested one by one when they were not reached together.
+  /// Hosts tested one by one when they were not reached together.
   static const _maxRetries = 5;
 
   /// The app must be installed and adb must be root.
@@ -165,7 +165,8 @@ class NetworkProbe {
 
       emit('network: a certificate no device trusts '
           '(${contacted.length} hosts)…');
-      final untrusted = await _outcomes(package, contacted.toSet(), sent);
+      final untrusted =
+          await _settledOutcomes(package, contacted.toSet(), sent, emit);
 
       final targets = pinnedHosts.where(contacted.contains).toSet();
       if (targets.isEmpty) {
@@ -178,21 +179,8 @@ class NetworkProbe {
           '(${targets.join(', ')})…');
       final trust = await network.trustCa(relay.caPath, relay.caName);
       if (trust != null) return failed(trust, untrusted: untrusted);
-      final trusted =
-          await _outcomes(package, targets, sent, needsCa: relay.caName);
-      // Refusing one host can stop the app before it reaches the next, such as
-      // a login before the API: those are tried alone.
-      final missed = [
-        for (final e in trusted.entries)
-          if (e.value == HostOutcome.unclear) e.key
-      ];
-      if (targets.length > 1) {
-        for (final host in missed.take(_maxRetries)) {
-          emit('network: $host on its own…');
-          trusted.addAll(
-              await _outcomes(package, {host}, sent, needsCa: relay.caName));
-        }
-      }
+      final trusted = await _settledOutcomes(package, targets, sent, emit,
+          needsCa: relay.caName);
       return NetworkTestResult(
           contacted: contacted,
           pinnedHosts: pinnedHosts,
@@ -261,6 +249,33 @@ class NetworkProbe {
     }
     final alive = pid != null && await device.pidOf(package) == pid;
     return (alive: alive, pid: pid, flowError: flowError);
+  }
+
+  /// [_outcomes], and again for the hosts the app did not get to. Refusing one
+  /// host can stop the app before it reaches the next, such as a login before
+  /// the API, and the next one can still accept anything.
+  Future<Map<String, HostOutcome>> _settledOutcomes(String package,
+      Set<String> hosts, Set<String> sent, void Function(String) emit,
+      {String? needsCa}) async {
+    final outcomes = await _outcomes(package, hosts, sent, needsCa: needsCa);
+    Set<String> missed() => {
+          for (final e in outcomes.entries)
+            if (e.value == HostOutcome.unclear) e.key
+        };
+    Future<void> again(Set<String> some) async {
+      emit('network: again, only ${some.join(', ')}…');
+      outcomes.addAll(await _outcomes(package, some, sent, needsCa: needsCa));
+    }
+
+    // Without the hosts that answered, the app often reaches all the others.
+    final first = missed();
+    if (first.length > 1 && first.length < hosts.length) await again(first);
+    if (hosts.length > 1) {
+      for (final host in missed().take(_maxRetries)) {
+        await again({host});
+      }
+    }
+    return outcomes;
   }
 
   /// What the app did with the relay's certificate, for each of [hosts].

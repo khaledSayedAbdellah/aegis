@@ -150,16 +150,24 @@ class NetworkTestResult {
           if ((trusted[h] ?? HostOutcome.unclear) == HostOutcome.unclear) h
       ];
 
+  /// The other hosts without an answer. For a pinned host the trusted
+  /// certificate decides: refusing that one is the stronger answer.
+  List<String> get undecidedHosts => [
+        for (final h in _of(untrusted, HostOutcome.unclear))
+          if (!pinnedHosts.contains(h)) h
+      ];
+
   bool get accepted =>
       acceptedUntrusted.isNotEmpty || acceptedTrusted.isNotEmpty;
 
-  /// Every pinned host refused the swapped certificate, and nothing accepted
-  /// an untrusted one.
+  /// Every pinned host refused the swapped certificate, and every other host
+  /// the app reached refused an untrusted one.
   bool get passed =>
       problem == null &&
       !accepted &&
       pinnedHosts.isNotEmpty &&
-      undecidedPins.isEmpty;
+      undecidedPins.isEmpty &&
+      undecidedHosts.isEmpty;
 
   static List<String> _of(Map<String, HostOutcome> m, HostOutcome o) => [
         for (final e in m.entries)

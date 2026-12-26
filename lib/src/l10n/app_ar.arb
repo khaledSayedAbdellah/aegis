@@ -1391,6 +1391,7 @@
   "networkAcceptedUntrusted": "{host} قبل شهادة مفيش جهاز بيثق فيها، والتطبيق بعت الطلب.",
   "networkAcceptedTrusted": "{host} موجود في pinned_hosts، لكنه قبل شهادة تانية الجهاز بيثق فيها، والتطبيق بعت الطلب.",
   "networkPinsUndecided": "مفيش نتيجة للسيرفرات دي من pinned_hosts: {hosts}. التطبيق ما وصلهاش أثناء الفحص، أو قفل.",
+  "networkHostsUndecided": "مفيش نتيجة للسيرفرات دي، فممكن تكون بتقبل شهادة متبدلة: {hosts}. التطبيق ما وصلهاش بعد تبديل الشهادات، أو قفل.",
   "networkPinsUnset": "الـ pinning ما اتفحصش. ضيف سيرفراتك في network_test: pinned_hosts في aegis.yaml. التطبيق كلّم: {hosts}.",
   "networkRefusedPins": "رفض شهادة متبدلة الجهاز بيثق فيها: {hosts}.",
   "networkRefusedUntrusted": "رفض شهادة مفيش جهاز بيثق فيها: {hosts}.",

@@ -29,6 +29,9 @@ class FakeNetwork extends FakeDevice implements NetworkDevice, TrafficRelay {
 
   /// Hosts called only when this one answered, such as an API after a login.
   final after = <String, String>{};
+
+  /// Hosts called only while nothing is intercepted.
+  final onlyFirst = <String>{};
   bool closesWhenIntercepted = false;
   bool caVisible = true;
   String? redirectError, trustError, flowError, restoreError;
@@ -46,6 +49,9 @@ class FakeNetwork extends FakeDevice implements NetworkDevice, TrafficRelay {
   int unnamed = 0;
   Set<String> intercept = const {};
 
+  /// The hosts that got the relay's certificate, for each start of the app.
+  Iterable<String> get steps => calls.where((c) => c.startsWith('begin'));
+
   bool _works(String host) {
     if (!intercept.contains(host)) return true;
     return switch (hosts[host]!) {
@@ -61,6 +67,7 @@ class FakeNetwork extends FakeDevice implements NetworkDevice, TrafficRelay {
     for (final MapEntry(key: host, value: app) in hosts.entries) {
       final first = after[host];
       if (first != null && !_works(first)) continue;
+      if (onlyFirst.contains(host) && intercept.isNotEmpty) continue;
       final seen = traffic[host] = HostTraffic()..connections = 1;
       if (!intercept.contains(host)) {
         seen.sent = app != App.idle;
@@ -209,7 +216,76 @@ void main() {
         ..after['api.test'] = 'login.test';
       final r = await probe(n, pinned: ['login.test', 'api.test']);
       expect(r.trusted, {'login.test': refused, 'api.test': accepted});
-      expect(n.calls.last, isNot(contains('login.test')));
+      expect(n.steps, [
+        'begin ',
+        'begin api.test,login.test',
+        'begin api.test',
+        'begin login.test,api.test',
+        'begin api.test',
+      ]);
+    });
+
+    group('a host behind one that refused', () {
+      FakeNetwork app() => FakeNetwork({
+            'api.test': App.acceptsAll,
+            'cdn.test': App.plain,
+            'config.test': App.pinned,
+          })
+            ..after['api.test'] = 'config.test'
+            ..after['cdn.test'] = 'config.test';
+
+      test('is tried again without it, so one that accepts anything is found',
+          () async {
+        for (final pinned in [
+          <String>[],
+          ['config.test']
+        ]) {
+          final n = app();
+          final r = await probe(n, pinned: pinned);
+          expect(r.untrusted, {
+            'api.test': accepted,
+            'cdn.test': refused,
+            'config.test': refused,
+          });
+          expect(r.acceptedUntrusted, ['api.test']);
+          expect(r.passed, isFalse);
+          // Both together: one more start of the app, not one for each.
+          expect(n.steps.take(3), [
+            'begin ',
+            'begin api.test,cdn.test,config.test',
+            'begin api.test,cdn.test',
+          ]);
+        }
+      });
+
+      test('is tried on its own when they hold each other back', () async {
+        final n = app()..after['api.test'] = 'cdn.test';
+        final r = await probe(n);
+        expect(r.acceptedUntrusted, ['api.test']);
+        expect(n.steps.last, 'begin api.test');
+      });
+    });
+
+    test('a host that never gave an answer is not a pass', () async {
+      final n = FakeNetwork({'a.test': App.pinned, 'b.test': App.plain});
+      // Called at the first start only.
+      n.onlyFirst.add('b.test');
+      final r = await probe(n, pinned: ['a.test']);
+      expect(r.untrusted, {'a.test': refused, 'b.test': unclear});
+      expect(r.trusted, {'a.test': refused});
+      expect(r.undecidedHosts, ['b.test']);
+      expect(r.passed, isFalse);
+    });
+
+    test('a pinned host that refused the trusted one needs no other answer',
+        () {
+      const r = NetworkTestResult(
+          contacted: ['a.test'],
+          pinnedHosts: ['a.test'],
+          untrusted: {'a.test': unclear},
+          trusted: {'a.test': refused});
+      expect(r.undecidedHosts, isEmpty);
+      expect(r.passed, isTrue);
     });
 
     group('silence is not a refusal', () {
@@ -420,6 +496,27 @@ void main() {
           const ProbeOutcome.skipped('off', requested: false),
           yaml: asked);
       expect(r09(off).status, RuleStatus.notApplicable);
+    });
+
+    test('names the hosts without an answer, and does not pass', () async {
+      const n = NetworkTestResult(
+          contacted: ['a.test', 'b.test'],
+          pinnedHosts: ['a.test'],
+          untrusted: {'a.test': refused, 'b.test': unclear},
+          trusted: {'a.test': refused});
+      final open = r09(await audit(ran(n), yaml: asked));
+      expect(open.status, RuleStatus.incomplete);
+      expect(open.note, contains(En.networkHostsUndecided(hosts: 'b.test')));
+      expect(open.noteAr, contains(Ar.networkHostsUndecided(hosts: 'b.test')));
+      expect(networkStatus(n), ProbeStatus.inconclusive);
+      expect(probeExitCode(ran(n).report!, resilienceProfile: false), 2);
+
+      // Nobody asked for the test: a note, not an unfinished audit.
+      final bonus = r09(await audit(ran(const NetworkTestResult(
+          contacted: ['a.test', 'b.test'],
+          untrusted: {'a.test': refused, 'b.test': unclear}))));
+      expect(bonus.status, RuleStatus.evidenceOnly);
+      expect(bonus.note, contains(En.networkHostsUndecided(hosts: 'b.test')));
     });
 
     test('on the Simulator says that it is not the build that ships', () async {

@@ -142,7 +142,9 @@ class IosNetworkDevice implements AppProcess, NetworkDevice {
     }
     return [
       for (final store in _stores)
-        if (host.fileExists(p.join(_home!, store))) p.join(_home!, store)
+        // A path on the Simulator's Mac, wherever this runs.
+        if (host.fileExists(p.posix.join(_home!, store)))
+          p.posix.join(_home!, store)
     ];
   }
 
