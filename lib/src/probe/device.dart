@@ -381,7 +381,15 @@ class Device implements ProbeDevice, PlatformObserver, NetworkDevice {
   @override
   Future<String?> setAdbRoot(bool enabled) async {
     final action = enabled ? 'root' : 'unroot';
-    final command = await _run(_adb([action]));
+    var command = await _run(_adb([action]));
+    // adbd can drop the connection shortly after the emulator booted.
+    final dropped = RegExp('unable to connect|closed|offline');
+    for (var i = 0;
+        i < 5 && command?.ok == false && dropped.hasMatch(command!.text);
+        i++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      command = await _run(_adb([action]));
+    }
     if (command?.ok != true) {
       return 'adb $action failed: ${command?.text ?? 'adb unavailable'}';
     }

@@ -125,6 +125,36 @@ void main() {
           ? false
           : 'no openssl on this computer');
 
+  test('an app that gives up before it gets a certificate has not refused it',
+      () async {
+    final dir = Directory.systemTemp.createTempSync('aegis-relay-test-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final asked = Completer<void>(), answer = Completer<SecureSocket>();
+    final relay = await TlsRelay.start(
+        host: SystemHost(),
+        keytool: null,
+        directory: dir.path,
+        connectTls: (_, __) {
+          asked.complete();
+          return answer.future;
+        });
+    addTearDown(relay.close);
+    expect(await relay.createCertificates(['api.test']), isNull);
+    relay.begin({'api.test'});
+    final app = await Socket.connect(InternetAddress.loopbackIPv4, relay.port);
+    app.add(clientHello('api.test', ['h2']));
+    await asked.future;
+    app.destroy();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    answer.completeError(const SocketException('slow'));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final seen = relay.traffic['api.test']!;
+    expect((seen.connections, seen.refused, seen.completed), (1, 0, 0));
+  },
+      skip: File('/usr/bin/openssl').existsSync()
+          ? false
+          : 'no openssl on this computer');
+
   group('with certificates', () {
     late Directory dir;
     late TlsRelay relay, real;

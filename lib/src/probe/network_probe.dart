@@ -210,11 +210,13 @@ class NetworkProbe {
     // Both always run: one that fails must not leave the other in place.
     String? first;
     for (final undo in [network.stopRedirect, network.untrustCa]) {
+      String? error;
       try {
-        first ??= await undo();
+        error = await undo();
       } catch (e) {
-        first ??= '$e';
+        error = '$e';
       }
+      first ??= error;
     }
     return first;
   }
@@ -240,14 +242,20 @@ class NetworkProbe {
     for (var second = 1; second <= seconds; second++) {
       await _sleep(const Duration(seconds: 1));
       final traffic = relay.traffic;
-      if (traffic.length != seen) {
-        seen = traffic.length;
+      final connections =
+          traffic.values.fold(0, (sum, host) => sum + host.connections);
+      if (connections != seen) {
+        seen = connections;
         lastNew = second;
       }
-      if (intercept.isEmpty
-          ? second >= _minWatch && seen > 0 && second - lastNew >= _quiet
-          : intercept.every((h) =>
-              traffic[h]?.sent == true || (traffic[h]?.refused ?? 0) > 0)) {
+      // Another client of the app can call the same host later, and treat the
+      // certificate differently: one refusal does not end the watch.
+      final answered = intercept.every(
+          (h) => traffic[h]?.sent == true || (traffic[h]?.refused ?? 0) > 0);
+      if (second >= _minWatch &&
+          seen > 0 &&
+          answered &&
+          second - lastNew >= _quiet) {
         break;
       }
     }

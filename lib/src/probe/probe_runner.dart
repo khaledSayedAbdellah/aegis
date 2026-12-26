@@ -18,6 +18,7 @@ class ProbeRunner {
     this.dev, {
     this.rootDevice,
     this.networkTest,
+    this.pinnedHosts = const [],
     this.wait = const Duration(seconds: 8),
     Future<void> Function(Duration)? sleep,
   }) : _sleep = sleep ?? Future<void>.delayed;
@@ -29,6 +30,9 @@ class ProbeRunner {
   /// adb as root. Null when it is not part of this run.
   final Future<NetworkTestResult> Function(ProbeDevice rooted, String package)?
       networkTest;
+
+  /// `network_test: pinned_hosts`: they stay undecided when it can't start.
+  final List<String> pinnedHosts;
 
   /// How long to let the app settle before reading its state.
   final Duration wait;
@@ -303,6 +307,7 @@ class ProbeRunner {
       return null;
     }
     NetworkTestResult failed(Object error) => NetworkTestResult(
+        pinnedHosts: pinnedHosts,
         problem: Bilingual(En.networkSetupFailed(error: error),
             Ar.networkSetupFailed(error: error)));
     emit('check: Network (TLS and pinning)…');

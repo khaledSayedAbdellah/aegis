@@ -205,6 +205,7 @@ Future<ProbeOutcome> runAndroidProbe(
     final report = await ProbeRunner(
       device,
       rootDevice: rootDevice,
+      pinnedHosts: config.networkTest.pinnedHosts,
       // Turning its rule off turns the test off.
       networkTest: config.disabledRules.contains('AEG-R09')
           ? null

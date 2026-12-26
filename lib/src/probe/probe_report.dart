@@ -252,7 +252,9 @@ int probeExitCode(ProbeReport r, {required bool resilienceProfile}) {
     return 2;
   }
   // `--only network` has no other check to judge.
-  if (network != null && r.scored.isEmpty) return 0;
+  if (network != null && r.scored.isEmpty) {
+    return network.problem == null ? 0 : 2;
+  }
   if (r.scored
           .any((x) => x.applicable && x.status == ProbeStatus.inconclusive) ||
       r.scored.every((x) => !x.applicable)) {

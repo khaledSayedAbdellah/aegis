@@ -32,6 +32,9 @@ class FakeNetwork extends FakeDevice implements NetworkDevice, TrafficRelay {
   bool closesWhenIntercepted = false;
   bool caVisible = true;
   String? redirectError, trustError, flowError, restoreError;
+
+  /// Fails only after the test, when there is something to undo.
+  String? undoError;
   final flows = <String>[];
   List<String>? certificateFor;
   bool redirected = false, trusted = false;
@@ -110,8 +113,9 @@ class FakeNetwork extends FakeDevice implements NetworkDevice, TrafficRelay {
 
   @override
   Future<String?> stopRedirect() async {
+    final undoes = redirected;
     redirected = false;
-    return restoreError;
+    return restoreError ?? (undoes ? undoError : null);
   }
 
   @override
@@ -229,6 +233,36 @@ void main() {
       });
     });
 
+    test('a second client of the app that accepts later is not missed',
+        () async {
+      for (final second in [1, 4, 9]) {
+        final n = FakeNetwork({'a.test': App.pinned});
+        var phase = n.traffic, seconds = 0;
+        final r = await NetworkProbe(n, n, n, pinnedHosts: ['a.test'],
+            sleep: (_) async {
+          if (!identical(phase, n.traffic)) {
+            phase = n.traffic;
+            seconds = 0;
+          }
+          if (++seconds == second && n.intercept.isNotEmpty) {
+            n.traffic['a.test']!
+              ..connections = 2
+              ..completed = 1
+              ..sent = true;
+          }
+        }).run('com.x');
+        expect(r.untrusted, {'a.test': accepted}, reason: '$second s');
+        expect(r.trusted, {'a.test': accepted}, reason: '$second s');
+      }
+    });
+
+    test('a redirect that stays does not keep the CA in place', () async {
+      final n = FakeNetwork({'a.test': App.pinned})..undoError = 'left';
+      final r = await probe(n, pinned: ['a.test']);
+      expect(r.trusted, {'a.test': refused});
+      expect(n.trusted, isFalse);
+    });
+
     test('says why it stopped, and puts the emulator back', () async {
       Future<String> problem(FakeNetwork n, {String? flow}) async {
         final r = await probe(n, pinned: ['a.test'], flow: flow);
@@ -269,7 +303,7 @@ void main() {
                 networkTest: (device, package) async {
           log.add('$package ${identical(device, rooted)}');
           return const NetworkTestResult(contacted: ['a.test']);
-        }, wait: Duration.zero, sleep: (_) async {})
+        }, pinnedHosts: ['a.test'], wait: Duration.zero, sleep: (_) async {})
             .run(
                 appPath: 'app.apk',
                 package: 'com.x',
@@ -295,6 +329,8 @@ void main() {
       final r = await run(FakeDevice()..installError = 'no space', [],
           only: {'network'});
       expect(r.network!.problem!.en, contains('no space'));
+      expect(r.network!.undecidedPins, ['a.test']);
+      expect(probeExitCode(r, resilienceProfile: false), 2);
     });
   });
 
@@ -455,6 +491,11 @@ void main() {
       expect(code(n), 1);
       expect(code(const NetworkTestResult(pinnedHosts: ['a.test'])), 2);
       expect(code(const NetworkTestResult(contacted: ['a.test'])), 0);
+      // `--only network` that tested nothing is not a success.
+      expect(
+          code(const NetworkTestResult(
+              problem: Bilingual(En.networkNoTraffic, Ar.networkNoTraffic))),
+          2);
     });
   });
 

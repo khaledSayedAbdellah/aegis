@@ -19,7 +19,7 @@ The relay does not store, log or report what the app sends, only that it sent a 
 
 ## Order
 
-It runs last, and nothing is shared with the tests before it (root, debugger, Frida, re-signing). The app is opened again for each step, with no debugger attached. So an app that closes when it finds a debugger is still tested here.
+The app is installed again for this test, so nothing is shared with the other tests of the probe (root, debugger, Frida, re-signing). It is opened again for each step, with no debugger attached. So an app that closes when it finds a debugger is still tested here.
 
 On iOS the Simulator build is usually a *debug build*. That is not the same as a *debugger*, and does not fail this test by itself:
 
@@ -67,6 +67,6 @@ A refusal counts only while the app is running, and in step 3 only when the app 
 - iOS: a `WKWebView` and background downloads connect from another process, so they are not seen.
 - An app that closes on a rooted device can't be tested on Android. Test a build without that protection.
 - Only port 443, and only connections that name their server. HTTP/3 and IPv6 are blocked during the test, so the app falls back to TCP over IPv4.
-- It covers the servers the app called during the test, not every server in its code.
+- It covers the servers the app called during the test, not every server in its code. Each step watches the app for at least 10 seconds after it opened, or after the `flow`: a call that comes later is not seen.
 
 To turn it off: `rules: {AEG-R09: false}`, or `--no-probe` for the whole probe. To run only this: `aegis probe --only network`.

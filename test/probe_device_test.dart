@@ -1,4 +1,5 @@
 import 'package:aegis/src/probe/device.dart';
+import 'package:aegis/src/probe/host.dart';
 import 'package:aegis/src/probe/toolchain.dart';
 import 'package:test/test.dart';
 
@@ -18,7 +19,45 @@ ProbeTools fakeTools() => ProbeTools(
       avdName: 'aegis-probe',
     );
 
+/// `adb root` fails with each of [errors] in turn, then works.
+class RootHost extends FakeHost {
+  final errors = <String>[];
+  @override
+  Future<Proc?> run(String exe, List<String> args,
+      {Map<String, String>? environment,
+      String? input,
+      Duration? timeout}) async {
+    final done = await super.run(exe, args,
+        environment: environment, input: input, timeout: timeout);
+    return args.last == 'root' && errors.isNotEmpty
+        ? Proc(1, '', errors.removeAt(0))
+        : done;
+  }
+}
+
 void main() {
+  test('adb root is tried again only when the connection dropped', () async {
+    const shell = ['-s', 'emulator-5554', 'shell'];
+    final host = RootHost()
+      ..installed.add('/adb')
+      ..answer('/adb', ['devices'], stdout: 'emulator-5554\tdevice\n')
+      ..answer('/adb', ['-s', 'emulator-5554', 'emu', 'avd', 'name'],
+          stdout: 'aegis-probe\nOK\n')
+      ..answer('/adb', [...shell, 'getprop', 'sys.boot_completed'], stdout: '1')
+      ..answer('/adb', [...shell, 'id', '-u'], stdout: '0');
+    final device = Device(host, fakeTools());
+    expect(await device.bootEmulator(), isNull);
+    int tries() => host.log.where((l) => l.endsWith(' root')).length;
+
+    host.errors.add('adb: unable to connect for root: closed');
+    expect(await device.setAdbRoot(true), isNull);
+    expect(tries(), 2);
+
+    host.errors.add('adbd cannot run as root in production builds');
+    expect(await device.setAdbRoot(true), contains('production builds'));
+    expect(tries(), 3);
+  });
+
   group('ProbeTools', () {
     test('missing() lists only tools needed for selected checks', () {
       final t = ProbeTools(adb: '/adb', avdName: 'x');

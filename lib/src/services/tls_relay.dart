@@ -237,7 +237,7 @@ class TlsRelay implements TrafficRelay {
           final entry = seen[name] ??= HostTraffic();
           entry.connections++;
           unawaited((_intercept.contains(name)
-                  ? _answer(client, first, hello, name, entry)
+                  ? _answer(client, sub, first, hello, name, entry)
                   : _pass(client, sub, first, name, entry))
               .catchError((Object _) => client.destroy()));
         },
@@ -268,14 +268,34 @@ class TlsRelay implements TrafficRelay {
 
   /// Answers with the relay's certificate. The real server is asked first, so
   /// the app gets the protocol it would have got.
-  Future<void> _answer(Socket client, Uint8List first, ClientHello hello,
-      String name, HostTraffic entry) async {
+  Future<void> _answer(
+      Socket client,
+      StreamSubscription<Uint8List> sub,
+      Uint8List first,
+      ClientHello hello,
+      String name,
+      HostTraffic entry) async {
+    // An app that gives up while the real server is asked has not seen the
+    // certificate, so it did not refuse it.
+    var gone = false;
+    final early = BytesBuilder()..add(first);
+    sub
+      ..onData(early.add)
+      ..onDone(() => gone = true)
+      ..onError((_) => gone = true)
+      ..resume();
     SecureSocket? server;
     try {
       server = _track(await _connectTls(name, hello.protocols));
     } catch (_) {
       // Not reachable: whether the app accepts can still be seen.
     }
+    if (gone) {
+      server?.destroy();
+      client.destroy();
+      return;
+    }
+    sub.pause();
     final protocol = server == null
         ? hello.protocols.where((x) => x == 'http/1.1').firstOrNull
         : server.selectedProtocol;
@@ -283,7 +303,7 @@ class TlsRelay implements TrafficRelay {
     try {
       secure = _track(await SecureSocket.secureServer(
           client, _context(protocol),
-          bufferedData: first));
+          bufferedData: early.takeBytes()));
     } on TlsException {
       entry.refused++;
       server?.destroy();
