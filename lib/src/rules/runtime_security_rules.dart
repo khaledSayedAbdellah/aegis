@@ -88,7 +88,8 @@ class RuntimeSecurityRule extends Rule {
     if (net.passed) return RuleCheck(out);
     final open = net.problem != null ||
         net.undecidedPins.isNotEmpty ||
-        net.undecidedHosts.isNotEmpty;
+        net.undecidedHosts.isNotEmpty ||
+        net.unnamed > 0;
     String note(String lang) => [
           networkEvidence(net, lang),
           networkNote(net, lang, simulator: simulator) ?? '',

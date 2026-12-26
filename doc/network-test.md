@@ -57,9 +57,9 @@ An app without a login needs no `flow` if it calls its servers when it opens.
 | Result | When |
 |---|---|
 | Failed | A server accepted the untrusted certificate, or a pinned host accepted the trusted one. |
-| Passed | Every host in `pinned_hosts` refused, and every other server the app reached refused the untrusted one. |
-| Incomplete | `network_test` is set, but a server has no answer (the report names it), the flow did not finish, the app closed, or the probe did not run. |
-| For review | `network_test` is not set, so pinning was not tested. The report also names the servers without an answer. The audit still counts as complete. |
+| Passed | Every host in `pinned_hosts` refused, every other server the app reached refused the untrusted one, and every connection named its server. |
+| Incomplete | `network_test` is set, but a server has no answer (the report names it), a connection did not name its server, the flow did not finish, the app closed, or the probe did not run. |
+| For review | `network_test` is not set, so pinning was not tested. The report also names the servers without an answer, and says when a connection did not name its server. The audit still counts as complete. |
 
 A refusal counts only while the app is running, and in step 3 only when the app can see the test certificate in the device's trust store. An app that opens the connection and then sends nothing counts as refusing only if it did send that server a request in step 1.
 
@@ -68,7 +68,8 @@ A refusal counts only while the app is running, and in step 3 only when the app 
 - **iOS: the Simulator only.** For a physical iPhone, use [the runtime scenario](runtime-security.md). The Simulator build is usually a debug one, so code that changes TLS or pinning between debug and release (`kDebugMode`, `#if DEBUG`) is tested as debug. The report says so.
 - iOS: a `WKWebView` and background downloads connect from another process, so they are not seen.
 - An app that closes on a rooted device can't be tested on Android. Test a build without that protection.
-- Only port 443, and only connections that name their server. HTTP/3 and IPv6 are blocked during the test, so the app falls back to TCP over IPv4.
+- Only port 443. HTTP/3 and IPv6 are blocked during the test, so the app falls back to TCP over IPv4.
+- Only connections that name their server. Native code that calls an IP address, such as `https://203.0.113.10`, doesn't: aegis can't tell where that connection goes, so it closes it, and the report says so. Dart sends the address as the name, so its calls are tested.
 - It covers the servers the app called during the test, not every server in its code. Each step watches the app for at least 10 seconds after it opened, or after the `flow`: a call that comes later is not seen.
 
 To turn it off: `rules: {AEG-R09: false}`, or `--no-probe` for the whole probe. To run only this: `aegis probe --only network`.

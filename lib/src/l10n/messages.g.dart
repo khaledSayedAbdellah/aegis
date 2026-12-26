@@ -1870,6 +1870,8 @@ class L10n {
       : En.networkSetupFailed(error: error);
   String get networkSimulatorBuild =>
       isArabic ? Ar.networkSimulatorBuild : En.networkSimulatorBuild;
+  String get networkSomeUnnamed =>
+      isArabic ? Ar.networkSomeUnnamed : En.networkSomeUnnamed;
   String get networkUnnamed => isArabic ? Ar.networkUnnamed : En.networkUnnamed;
   String notificationLeak({required Object? places}) => isArabic
       ? Ar.notificationLeak(places: places)
@@ -4477,6 +4479,8 @@ abstract final class En {
       "The network test could not run: " + error.toString() + "";
   static const networkSimulatorBuild =
       "This was the Simulator build, usually a debug one: if your code changes TLS or pinning between debug and release, check the release build yourself.";
+  static const networkSomeUnnamed =
+      "The app also opened connections without a server name, such as to an IP address, which can't be tested.";
   static const networkUnnamed =
       "The app opened only connections without a server name, which can't be tested.";
   static String notificationLeak({required Object? places}) =>
@@ -6881,6 +6885,8 @@ abstract final class Ar {
       "اختبار الشبكة ما اشتغلش: " + error.toString() + "";
   static const networkSimulatorBuild =
       "دي نسخة الـ Simulator، وغالبًا بتبقى debug: لو الكود بيغيّر الـ TLS أو الـ pinning بين debug وrelease، راجع نسخة الـ release بنفسك.";
+  static const networkSomeUnnamed =
+      "التطبيق فتح كمان اتصالات من غير اسم سيرفر، زي الاتصال بـ IP على طول، ودي ما ينفعش تتفحص.";
   static const networkUnnamed =
       "التطبيق فتح اتصالات من غير اسم سيرفر بس، ودي ما ينفعش تتفحص.";
   static String notificationLeak({required Object? places}) =>

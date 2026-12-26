@@ -125,6 +125,70 @@ void main() {
           ? false
           : 'no openssl on this computer');
 
+  test('a certificate names a host as real ones do', () {
+    expect({
+      for (final host in [
+        'api.example.com',
+        'localhost',
+        // Public certificates can't have a "_", so theirs are for *.
+        'my_bucket.s3.example.com',
+        '_x.example.com',
+        '203.0.113.10',
+        // Only the first part can be a *, and never right before the last.
+        'a.b_c.example.com',
+        'a_b.com',
+        'a..b.com',
+        'example.com.',
+      ])
+        host: certificateName(host)
+    }, {
+      'api.example.com': 'DNS:api.example.com',
+      'localhost': 'DNS:localhost',
+      'my_bucket.s3.example.com': 'DNS:*.s3.example.com',
+      '_x.example.com': 'DNS:*.example.com',
+      '203.0.113.10': 'IP:203.0.113.10',
+      'a.b_c.example.com': null,
+      'a_b.com': null,
+      'a..b.com': null,
+      'example.com.': null,
+    });
+  });
+
+  /// An app without pinning, on a device that trusts the relay's CA, accepts
+  /// the certificate for each of these names. If it refused, that would look
+  /// like pinning.
+  Future<void> namesFit(String? keytool) async {
+    final dir = Directory.systemTemp.createTempSync('aegis-relay-test-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final relay = await TlsRelay.start(
+        host: SystemHost(),
+        keytool: keytool,
+        directory: dir.path,
+        connectTls: (_, __) => throw const SocketException('offline'));
+    addTearDown(relay.close);
+    const hosts = ['api.test', 'my_bucket.s3.test', '127.0.0.1'];
+    expect(await relay.createCertificates(hosts), isNull);
+    relay.begin(hosts.toSet());
+    for (final host in hosts) {
+      final app = await SecureSocket.secure(
+          await Socket.connect(InternetAddress.loopbackIPv4, relay.port),
+          host: host,
+          context: SecurityContext()..setTrustedCertificates(relay.caPath));
+      app.write('GET / HTTP/1.1\r\n\r\n');
+      await app.flush();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      app.destroy();
+      final seen = relay.traffic[host]!;
+      expect((seen.sent, seen.refused), (true, 0), reason: host);
+    }
+  }
+
+  test('a name with "_" and an IP address fit a certificate of openssl',
+      () => namesFit(null),
+      skip: File('/usr/bin/openssl').existsSync()
+          ? false
+          : 'no openssl on this computer');
+
   test('an app that gives up before it gets a certificate has not refused it',
       () async {
     final dir = Directory.systemTemp.createTempSync('aegis-relay-test-');
@@ -227,6 +291,13 @@ void main() {
     void needsJava() {
       if (keytool == null) markTestSkipped('no JDK on this computer');
     }
+
+    test('a name with "_" and an IP address fit a certificate of keytool',
+        () async {
+      needsJava();
+      if (keytool == null) return;
+      await namesFit(keytool);
+    });
 
     test('the CA gets the name Android looks for', () async {
       needsJava();

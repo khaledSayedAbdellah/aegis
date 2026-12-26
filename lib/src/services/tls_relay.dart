@@ -359,6 +359,9 @@ class TlsRelay implements TrafficRelay {
     return error;
   }
 
+  static String _names(List<String> hosts) =>
+      hosts.map(certificateName).nonNulls.toSet().join(',');
+
   Future<String?> _withOpenssl(List<String> hosts) async {
     final config = _file('network.cnf'), request = _file('network-leaf.csr');
     final caKey = _file('network-ca.key'), leafKey = _file('network-leaf.key');
@@ -373,7 +376,7 @@ subjectKeyIdentifier = hash
 [leaf]
 basicConstraints = CA:false
 extendedKeyUsage = serverAuth
-subjectAltName = ${hosts.map((h) => 'DNS:$h').join(',')}
+subjectAltName = ${_names(hosts)}
 ''');
     const key = ['-newkey', 'rsa:2048', '-nodes', '-sha256'];
     for (final args in [
@@ -433,7 +436,7 @@ subjectAltName = ${hosts.map((h) => 'DNS:$h').join(',')}
         '-gencert', '-rfc', '-alias', 'ca', '-keystore', ca, ...dates, //
         '-infile', request, '-outfile', signed,
         '-ext', 'eku=serverAuth',
-        '-ext', 'san=${hosts.map((h) => 'dns:$h').join(',')}'
+        '-ext', 'san=${_names(hosts)}'
       ],
       [
         '-importcert', '-noprompt', '-alias', 'ca', '-keystore', leaf, //

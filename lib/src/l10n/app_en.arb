@@ -5442,6 +5442,10 @@
   "@networkUnnamed": {
     "description": "Network test: networkUnnamed"
   },
+  "networkSomeUnnamed": "The app also opened connections without a server name, such as to an IP address, which can't be tested.",
+  "@networkSomeUnnamed": {
+    "description": "Network test: networkSomeUnnamed"
+  },
   "networkNoTraffic": "The app opened no HTTPS connection (port 443). If it does after some steps, set network_test: flow in aegis.yaml.",
   "@networkNoTraffic": {
     "description": "Network test: networkNoTraffic"

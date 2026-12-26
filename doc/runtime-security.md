@@ -18,7 +18,7 @@ macOS security, the host proxy, SIP, Gatekeeper or the host certificate store.
 | AEG-I11 | Explicit ATS forward secrecy exceptions |
 | AEG-B12 | ELF NX requests, W+X, RELRO, executable PIE, library paths and debug sections; canary/FORTIFY references are inventory |
 | AEG-T01 | Tracker inventory; four built-in SDK signatures plus an optional literal signature catalog |
-| AEG-R09 | Scenario-based interception with substituted TLS certificates |
+| AEG-R09 | Substituted TLS certificates: [the network test](network-test.md) on Android and the iOS Simulator, or a scenario |
 | AEG-R10 | Scenario-based synthetic marker search in app files, process logs and clipboard |
 
 Static analysis is bounded. Unreadable binaries, unknown permissions and missing
@@ -58,9 +58,11 @@ execute them. Pass `--runtime-scenario` to `aegis run` to opt in for that run:
 aegis run --mode apk --runtime-scenario
 ```
 
-Without the flag R09/R10 are reported as disabled for the run (not applicable)
-and nothing from `runtime_security` is executed; Aegis prints a notice when the
-file enables a scenario that was not run. With the flag but no usable scenario
+Without the flag nothing from `runtime_security` is executed, and Aegis prints a
+notice when the file enables a scenario that was not run. R10 is then reported as
+disabled for the run (not applicable). R09 still has the result of
+[the network test](network-test.md) on Android and the iOS Simulator; on a
+physical iPhone it is not applicable. With the flag but no usable scenario
 configured, R09/R10 are incomplete. `--no-probe` disables them along with
 resilience probes. Strict mode treats incompleteness as an incomplete audit.
 

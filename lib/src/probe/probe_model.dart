@@ -123,6 +123,7 @@ class NetworkTestResult {
     this.pinnedHosts = const [],
     this.untrusted = const {},
     this.trusted = const {},
+    this.unnamed = 0,
     this.problem,
   });
 
@@ -137,6 +138,10 @@ class NetworkTestResult {
 
   /// By pinned host, with a certificate the emulator does trust.
   final Map<String, HostOutcome> trusted;
+
+  /// Connections without a server name, such as to an IP address. Nobody can
+  /// tell where they go, so they were not tested.
+  final int unnamed;
 
   /// Why the test stopped early, or null.
   final Bilingual? problem;
@@ -160,14 +165,15 @@ class NetworkTestResult {
   bool get accepted =>
       acceptedUntrusted.isNotEmpty || acceptedTrusted.isNotEmpty;
 
-  /// Every pinned host refused the swapped certificate, and every other host
-  /// the app reached refused an untrusted one.
+  /// Every pinned host refused the swapped certificate, every other host the
+  /// app reached refused an untrusted one, and no connection went untested.
   bool get passed =>
       problem == null &&
       !accepted &&
       pinnedHosts.isNotEmpty &&
       undecidedPins.isEmpty &&
-      undecidedHosts.isEmpty;
+      undecidedHosts.isEmpty &&
+      unnamed == 0;
 
   static List<String> _of(Map<String, HostOutcome> m, HostOutcome o) => [
         for (final e in m.entries)

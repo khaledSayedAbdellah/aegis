@@ -288,6 +288,43 @@ void main() {
       expect(r.passed, isTrue);
     });
 
+    test('a connection without a server name is not a pass', () async {
+      final n = FakeNetwork({'a.test': App.pinned})..unnamed = 2;
+      final r = await probe(n, pinned: ['a.test']);
+      expect(r.trusted, {'a.test': refused});
+      expect(r.unnamed, 2);
+      expect(r.passed, isFalse);
+      // Alone, it is the reason nothing was tested.
+      final alone = await probe(FakeNetwork({})..unnamed = 1);
+      expect(alone.problem!.en, En.networkUnnamed);
+      expect(alone.unnamed, 1);
+    });
+
+    test('a host no certificate can name is left alone, and has no answer',
+        () async {
+      final n = FakeNetwork({
+        'a.test': App.pinned,
+        'my_bucket.s3.test': App.acceptsAll,
+        'a.b_c.test': App.acceptsAll,
+      });
+      final r = await probe(n, pinned: ['a.test', 'a.b_c.test']);
+      expect(n.certificateFor, ['a.test', 'my_bucket.s3.test']);
+      expect(n.steps, everyElement(isNot(contains('a.b_c.test'))));
+      expect(r.contacted, contains('a.b_c.test'));
+      expect(r.untrusted, {
+        'a.test': refused,
+        'my_bucket.s3.test': accepted,
+        'a.b_c.test': unclear,
+      });
+      expect(r.undecidedPins, ['a.b_c.test']);
+
+      final only = FakeNetwork({'a.b_c.test': App.acceptsAll});
+      final none = await probe(only);
+      expect(only.certificateFor, isNull);
+      expect(none.undecidedHosts, ['a.b_c.test']);
+      expect(none.problem, isNull);
+    });
+
     group('silence is not a refusal', () {
       test('when the app closed', () async {
         final n = FakeNetwork({'a.test': App.pinned})
@@ -517,6 +554,31 @@ void main() {
           untrusted: {'a.test': refused, 'b.test': unclear}))));
       expect(bonus.status, RuleStatus.evidenceOnly);
       expect(bonus.note, contains(En.networkHostsUndecided(hosts: 'b.test')));
+    });
+
+    test('names connections without a server name, and does not pass',
+        () async {
+      const n = NetworkTestResult(
+          contacted: ['a.test'],
+          pinnedHosts: ['a.test'],
+          untrusted: {'a.test': refused},
+          trusted: {'a.test': refused},
+          unnamed: 2);
+      final report = await audit(ran(n), yaml: asked);
+      expect(r09(report).status, RuleStatus.incomplete);
+      expect(r09(report).note, contains(En.networkSomeUnnamed));
+      expect(r09(report).noteAr, contains(Ar.networkSomeUnnamed));
+      expect(networkStatus(n), ProbeStatus.inconclusive);
+      expect(probeExitCode(ran(n).report!, resilienceProfile: false), 2);
+      final json = jsonDecode(renderJson(report)) as Map;
+      expect(
+          ((json['probe'] as Map)['network'] as Map)['unnamedConnections'], 2);
+
+      // Nobody asked for the test: a note, not an unfinished audit.
+      final bonus = r09(await audit(ran(const NetworkTestResult(
+          contacted: ['a.test'], untrusted: {'a.test': refused}, unnamed: 1))));
+      expect(bonus.status, RuleStatus.evidenceOnly);
+      expect(bonus.note, contains(En.networkSomeUnnamed));
     });
 
     test('on the Simulator says that it is not the build that ships', () async {

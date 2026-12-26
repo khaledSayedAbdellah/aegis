@@ -2,7 +2,7 @@
 
 * `aegis run` tests the app's network connections by itself (`AEG-R09`): with `--mode apk` or `aab` on the rooted emulator, and with `--mode ipa` on the iOS Simulator. aegis swaps the TLS certificate of each server the app calls. An app that still sends its request gets a high finding, so its score can go down. To test certificate pinning, name your hosts in the new `network_test: pinned_hosts` setting; an app that calls them only after some steps can add a Maestro `flow`. Nothing new to install. See [the network test](https://github.com/khaledSayedAbdellah/aegis/blob/main/doc/network-test.md).
 * `mode:` and `ios_target:` in `aegis.yaml` choose once what `aegis run` audits and where the tests of an IPA run, so `aegis run` needs no options and asks nothing. `--mode` and `--ios-target` override them. `aegis probe` follows them too.
-* `aegis probe --only network` runs only that. `aegis probe` exits with `1` when the app accepted a swapped certificate, under any profile, and with `2` when `pinned_hosts` is set and a host in it, or another one the app reached, has no answer.
+* `aegis probe --only network` runs only that. `aegis probe` exits with `1` when the app accepted a swapped certificate, under any profile, and with `2` when `pinned_hosts` is set and a host in it, or another one the app reached, has no answer, or a connection did not name its server.
 * `AEG-R09` has a new title, "The app accepts a swapped TLS certificate". `--runtime-scenario` works as before, and its findings are added to those of the network test.
 * Dart API: `ProbeReport.network`, `NetworkTestResult`, `HostOutcome`, `AegisConfig.mode`, `AegisConfig.iosTarget`, `AegisConfig.networkTest` and `NetworkTestConfig` are new. The JSON report has them under `probe.network`.
 

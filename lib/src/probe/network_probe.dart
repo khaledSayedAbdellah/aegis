@@ -19,6 +19,18 @@ import '../l10n/messages.g.dart';
 import '../model.dart' show Bilingual;
 import 'probe_model.dart';
 
+/// How a certificate names [host], as openssl and keytool take it, or null
+/// when it can't. A certificate can't contain a "_": a server with one in its
+/// name has a certificate for `*.` and the rest, so the relay does the same.
+String? certificateName(String host) {
+  if (RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(host)) return 'IP:$host';
+  const part = '[a-z0-9][a-z0-9-]*';
+  if (RegExp('^$part(\\.$part)*\$').hasMatch(host)) return 'DNS:$host';
+  // Apps don't accept a * right before the last part, such as *.com.
+  final rest = RegExp('^[a-z0-9_-]+((\\.$part){2,})\$').firstMatch(host)?[1];
+  return rest == null ? null : 'DNS:*$rest';
+}
+
 /// What the relay saw of one host since [TrafficRelay.begin].
 class HostTraffic {
   /// Connections the app opened to it.
@@ -49,8 +61,8 @@ abstract interface class TrafficRelay {
   /// Connections without a server name: they can't be tested.
   int get unnamed;
 
-  /// Makes a throwaway CA, and a certificate for [hosts] signed by it.
-  /// Returns null on success.
+  /// Makes a throwaway CA, and a certificate for [hosts] signed by it. Each
+  /// must have a [certificateName]. Returns null on success.
   Future<String?> createCertificates(List<String> hosts);
 
   /// The CA in PEM, and the file name Android gives it in its trust store.
@@ -116,6 +128,9 @@ class NetworkProbe {
   /// Hosts tested one by one when they were not reached together.
   static const _maxRetries = 5;
 
+  /// The most connections without a server name in one start of the app.
+  int _unnamed = 0;
+
   /// The app must be installed and adb must be root.
   Future<NetworkTestResult> run(String package,
       {void Function(String)? log}) async {
@@ -127,6 +142,7 @@ class NetworkProbe {
             contacted: contacted,
             pinnedHosts: pinnedHosts,
             untrusted: untrusted,
+            unnamed: _unnamed,
             problem: Bilingual(en, ar));
     NetworkTestResult failed(String error,
             {Map<String, HostOutcome> untrusted = const {}}) =>
@@ -160,20 +176,34 @@ class NetworkProbe {
             : undecided(En.networkNoTraffic, Ar.networkNoTraffic);
       }
 
-      final certificates = await relay.createCertificates(contacted);
-      if (certificates != null) return failed(certificates);
+      // The others are passed on in every step, and stay without an answer.
+      final testable = {
+        for (final host in contacted)
+          if (certificateName(host) != null) host
+      };
+      final untrusted = {
+        for (final host in contacted) host: HostOutcome.unclear
+      };
+      final others = contacted.where((h) => !testable.contains(h));
+      if (others.isNotEmpty) {
+        emit('network: no certificate can name ${others.join(', ')}');
+      }
+      if (testable.isNotEmpty) {
+        final error = await relay.createCertificates(testable.toList());
+        if (error != null) return failed(error);
 
-      emit('network: a certificate no device trusts '
-          '(${contacted.length} hosts)…');
-      final untrusted =
-          await _settledOutcomes(package, contacted.toSet(), sent, emit);
+        emit('network: a certificate no device trusts '
+            '(${testable.length} hosts)…');
+        untrusted.addAll(await _settledOutcomes(package, testable, sent, emit));
+      }
 
-      final targets = pinnedHosts.where(contacted.contains).toSet();
+      final targets = pinnedHosts.where(testable.contains).toSet();
       if (targets.isEmpty) {
         return NetworkTestResult(
             contacted: contacted,
             pinnedHosts: pinnedHosts,
-            untrusted: untrusted);
+            untrusted: untrusted,
+            unnamed: _unnamed);
       }
       emit('network: a certificate the device trusts '
           '(${targets.join(', ')})…');
@@ -185,7 +215,8 @@ class NetworkProbe {
           contacted: contacted,
           pinnedHosts: pinnedHosts,
           untrusted: untrusted,
-          trusted: trusted);
+          trusted: trusted,
+          unnamed: _unnamed);
     } catch (e) {
       return failed('$e');
     } finally {
@@ -247,6 +278,7 @@ class NetworkProbe {
         break;
       }
     }
+    if (relay.unnamed > _unnamed) _unnamed = relay.unnamed;
     final alive = pid != null && await device.pidOf(package) == pid;
     return (alive: alive, pid: pid, flowError: flowError);
   }

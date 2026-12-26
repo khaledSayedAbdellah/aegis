@@ -1387,6 +1387,7 @@
   "networkFlowFailed": "الـ flow اللي في network_test ما كملش ({error})، فالسيرفرات اللي بعده ما اتفحصتش.",
   "networkAppClosed": "التطبيق قفل على الـ emulator اللي عليه root، فما قدرناش نفحص اتصالاته.",
   "networkUnnamed": "التطبيق فتح اتصالات من غير اسم سيرفر بس، ودي ما ينفعش تتفحص.",
+  "networkSomeUnnamed": "التطبيق فتح كمان اتصالات من غير اسم سيرفر، زي الاتصال بـ IP على طول، ودي ما ينفعش تتفحص.",
   "networkNoTraffic": "التطبيق ما فتحش أي اتصال HTTPS (بورت 443). لو بيتصل بعد خطوات معينة، حدد network_test: flow في aegis.yaml.",
   "networkAcceptedUntrusted": "{host} قبل شهادة مفيش جهاز بيثق فيها، والتطبيق بعت الطلب.",
   "networkAcceptedTrusted": "{host} موجود في pinned_hosts، لكنه قبل شهادة تانية الجهاز بيثق فيها، والتطبيق بعت الطلب.",

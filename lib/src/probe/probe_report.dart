@@ -90,6 +90,7 @@ String? networkNote(NetworkTestResult n, String lang,
       l.networkPinsUndecided(hosts: _hosts(open)),
     if (n.undecidedHosts.isNotEmpty)
       l.networkHostsUndecided(hosts: _hosts(n.undecidedHosts)),
+    if (n.unnamed > 0) l.networkSomeUnnamed,
     if (simulator) l.networkSimulatorBuild,
   ];
   return notes.isEmpty ? null : notes.join(' ');

@@ -326,6 +326,7 @@ Map<String, Object?> _probeJson(ProbeOutcome o) {
         'trustedCertificate': {
           for (final e in n.trusted.entries) e.key: e.value.name
         },
+        if (n.unnamed > 0) 'unnamedConnections': n.unnamed,
         if (n.problem case final problem?) ...{
           'problem': problem.en,
           'problemAr': problem.ar,
